@@ -63,11 +63,11 @@ enum Tool: String, CaseIterable, Identifiable {
     /// The version the tool is planned for, or nil when it works now.
     var plannedVersion: String? {
         switch self {
-        case .tether, .liveView, .cameraInfo: return nil
-        case .hotPixels, .starFocus: return "0.2"
-        case .filmScan, .afFineTune: return "0.3"
+        case .tether, .liveView, .cameraInfo, .hotPixels, .afFineTune: return nil
+        case .filmScan: return "0.3"
         case .lensTest, .focusStack: return "0.4"
         case .pixelShift: return "0.5"
+        case .starFocus: return "0.6"
         }
     }
 
@@ -81,13 +81,13 @@ enum Tool: String, CaseIterable, Identifiable {
         case .cameraInfo:
             return "Model, firmware, battery and memory cards from the camera, and the shutter count from a photo."
         case .hotPixels:
-            return "Takes a dark frame and lists the pixels that are stuck bright, so you can compare over time."
+            return "Takes a dark frame with the cap on, finds the pixels that stay bright, and compares them with earlier checks."
         case .starFocus:
             return "Measures star size frame by frame while you focus, so you can find sharp focus at night."
         case .filmScan:
             return "Shoots film negatives on a light table and turns them into positives."
         case .afFineTune:
-            return "Shoots a focus chart at each fine-tune value and shows which one is sharpest."
+            return "Shoots a target at each AF Fine Adjustment value you set on the camera and shows which one is sharpest."
         case .lensTest:
             return "Shoots a test chart and measures sharpness across the frame, centre and corners."
         case .focusStack:

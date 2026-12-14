@@ -217,8 +217,11 @@ final class EventBox: @unchecked Sendable {
     var photoSaved: SavedPhoto? {
         first { (e: TetherEvent) -> SavedPhoto? in if case .photoSaved(let p) = e { return p }; return nil }
     }
-    var focusCheckSaved: SavedPhoto? {
-        first { (e: TetherEvent) -> SavedPhoto? in if case .focusCheckSaved(let p) = e { return p }; return nil }
+    func sideShotSaved(_ kind: SideShot) -> SavedPhoto? {
+        first { (e: TetherEvent) -> SavedPhoto? in
+            if case .sideShotSaved(let k, let p) = e, k == kind { return p }
+            return nil
+        }
     }
     var cameraInfo: CameraInfoReport? {
         first { (e: TetherEvent) -> CameraInfoReport? in if case .cameraInfo(let r) = e { return r }; return nil }

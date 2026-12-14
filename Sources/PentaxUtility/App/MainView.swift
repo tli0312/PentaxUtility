@@ -58,6 +58,10 @@ struct MainView: View {
             LiveViewTool(session: session, settings: settings, liveView: session.liveView)
         case .cameraInfo:
             CameraInfoTool(session: session, settings: settings)
+        case .hotPixels:
+            HotPixelTool(session: session, model: session.hotPixels)
+        case .afFineTune:
+            AFFineTuneTool(session: session, model: session.fineTune)
         default:
             PlannedToolView(tool: tool)
         }

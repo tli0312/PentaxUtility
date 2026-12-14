@@ -43,11 +43,11 @@ final class CameraInfoDatasetTests: XCTestCase {
 
 final class CameraToolsEngineTests: XCTestCase {
     private let saveFolder = URL(fileURLWithPath: "/tmp/pentaxutility-test/save", isDirectory: true)
-    private let checkFolder = URL(fileURLWithPath: "/tmp/pentaxutility-test/focus-check", isDirectory: true)
+    private let sideFolder = URL(fileURLWithPath: "/tmp/pentaxutility-test/side", isDirectory: true)
 
     private func makeEngine(_ cam: FakePentaxCamera, events: EventBox, log: LogBox = LogBox()) -> TetherEngine {
         TetherEngine(transport: cam, usbProductID: 0x0179,
-                     config: EngineConfig(folder: saveFolder, blockSize: 256 * 1024, pollInterval: 0.01, focusCheckFolder: checkFolder),
+                     config: EngineConfig(folder: saveFolder, blockSize: 256 * 1024, pollInterval: 0.01, sideShotFolder: sideFolder),
                      writer: MemoryWriter(), log: { log.add($0) }, emit: { events.add($0) })
     }
 
@@ -67,10 +67,10 @@ final class CameraToolsEngineTests: XCTestCase {
         let task = Task { await engine.run() }
         await waitFor { connected(events) != nil }
 
-        await engine.enqueue(.focusCheck)
-        await waitFor { events.focusCheckSaved != nil }
-        let check = events.focusCheckSaved
-        XCTAssertEqual(check?.url.deletingLastPathComponent().path, checkFolder.path)
+        await engine.enqueue(.sideShot(.focusCheck, autofocus: false))
+        await waitFor { events.sideShotSaved(.focusCheck) != nil }
+        let check = events.sideShotSaved(.focusCheck)
+        XCTAssertEqual(check?.url.deletingLastPathComponent().path, sideFolder.appendingPathComponent("FocusCheck").path)
         XCTAssertNil(events.photoSaved, "not counted as a photo")
         let capture: PTPOperation? = cam.lock.sync { cam.log.first { $0.code == PentaxOp.initiateCapture } }
         XCTAssertEqual(capture?.params, [0, 2, 0, 0, 0], "no autofocus for the focus check")
@@ -80,6 +80,33 @@ final class CameraToolsEngineTests: XCTestCase {
         await waitFor { events.photoSaved != nil }
         let saved = events.photoSaved
         XCTAssertEqual(saved?.url.deletingLastPathComponent().path, saveFolder.path)
+
+        await engine.stop()
+        await task.value
+    }
+
+    func testDarkFrameAndFineTuneShotsGoToTheirOwnFolders() async throws {
+        let cam = FakePentaxCamera(fileSize: 200_000)
+        let events = EventBox()
+        let engine = makeEngine(cam, events: events)
+        let task = Task { await engine.run() }
+        await waitFor { connected(events) != nil }
+
+        await engine.enqueue(.sideShot(.darkFrame, autofocus: false))
+        await waitFor { events.sideShotSaved(.darkFrame) != nil }
+        let dark = events.sideShotSaved(.darkFrame)
+        XCTAssertEqual(dark?.url.deletingLastPathComponent().path, sideFolder.appendingPathComponent("DarkFrame").path)
+
+        await engine.enqueue(.sideShot(.fineTune, autofocus: true))
+        await waitFor { events.sideShotSaved(.fineTune) != nil }
+        let test = events.sideShotSaved(.fineTune)
+        XCTAssertEqual(test?.url.deletingLastPathComponent().path, sideFolder.appendingPathComponent("FineTune").path)
+        XCTAssertNil(events.photoSaved, "side shots aren't counted as photos")
+
+        let captures: [PTPOperation] = cam.lock.sync { cam.log.filter { $0.code == PentaxOp.initiateCapture } }
+        XCTAssertEqual(captures.count, 2)
+        XCTAssertEqual(captures.first?.params, [0, 2, 0, 0, 0], "no autofocus with the cap on")
+        XCTAssertEqual(captures.last?.params, [0, 3, 0, 0, 0], "autofocus, then the shot")
 
         await engine.stop()
         await task.value

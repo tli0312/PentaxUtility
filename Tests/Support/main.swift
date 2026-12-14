@@ -23,6 +23,7 @@ await runTest("EngineTests.testUnknownModelFallsBackToBasicMode") { try await En
 await runTest("CameraInfoDatasetTests.testStorageInfo") { try CameraInfoDatasetTests().testStorageInfo() }
 await runTest("CameraInfoDatasetTests.testBatteryReading") { try CameraInfoDatasetTests().testBatteryReading() }
 await runTest("CameraToolsEngineTests.testFocusCheckShotStaysOutOfTheSaveFolder") { try await CameraToolsEngineTests().testFocusCheckShotStaysOutOfTheSaveFolder() }
+await runTest("CameraToolsEngineTests.testDarkFrameAndFineTuneShotsGoToTheirOwnFolders") { try await CameraToolsEngineTests().testDarkFrameAndFineTuneShotsGoToTheirOwnFolders() }
 await runTest("CameraToolsEngineTests.testCameraInfoReport") { try await CameraToolsEngineTests().testCameraInfoReport() }
 await runTest("MakerNoteTests.testJPEGWithAOCNote") { MakerNoteTests().testJPEGWithAOCNote() }
 await runTest("MakerNoteTests.testPEFLittleEndianNote") { MakerNoteTests().testPEFLittleEndianNote() }
@@ -35,6 +36,18 @@ await runTest("MakerNoteTests.testShutterCountFormulaIsItsOwnInverse") { MakerNo
 await runTest("LiveViewAnalysisTests.testHistogramAndClipping") { LiveViewAnalysisTests().testHistogramAndClipping() }
 await runTest("LiveViewAnalysisTests.testPeakingMarksSharpEdgesOnly") { LiveViewAnalysisTests().testPeakingMarksSharpEdgesOnly() }
 await runTest("LiveViewAnalysisTests.testFocusCheckCropStaysInside") { LiveViewAnalysisTests().testFocusCheckCropStaysInside() }
+await runTest("HotPixelTests.testFindsBrightSpotsAndCountsASpreadSpotOnce") { HotPixelTests().testFindsBrightSpotsAndCountsASpreadSpotOnce() }
+await runTest("HotPixelTests.testSensitivityChangesTheThreshold") { HotPixelTests().testSensitivityChangesTheThreshold() }
+await runTest("HotPixelTests.testRGBAUsesTheBrightestChannel") { HotPixelTests().testRGBAUsesTheBrightestChannel() }
+await runTest("HotPixelTests.testLitFrameIsFlagged") { HotPixelTests().testLitFrameIsFlagged() }
+await runTest("HotPixelTests.testCountStopsAtTheMaximum") { HotPixelTests().testCountStopsAtTheMaximum() }
+await runTest("HotPixelTests.testCompareFindsNewStillAndGone") { HotPixelTests().testCompareFindsNewStillAndGone() }
+await runTest("HotPixelTests.testTinyOrShortInputDoesNotCrash") { HotPixelTests().testTinyOrShortInputDoesNotCrash() }
+await runTest("SharpnessTests.testSharpScoresHigherThanBlurred") { SharpnessTests().testSharpScoresHigherThanBlurred() }
+await runTest("SharpnessTests.testFlatPatchScoresZero") { SharpnessTests().testFlatPatchScoresZero() }
+await runTest("SharpnessTests.testBestFindsThePeakBetweenSettings") { SharpnessTests().testBestFindsThePeakBetweenSettings() }
+await runTest("SharpnessTests.testBestAtTheEdgeHasNoFit") { SharpnessTests().testBestAtTheEdgeHasNoFit() }
+await runTest("SharpnessTests.testBestIgnoresEmptySettings") { SharpnessTests().testBestIgnoresEmptySettings() }
 await runTest("ImageFormatsTests.testPentaxAndCommonFormatsAreCandidates") { ImageFormatsTests().testPentaxAndCommonFormatsAreCandidates() }
 await runTest("ImageFormatsTests.testHiddenMetadataAndOtherFilesAreSkipped") { ImageFormatsTests().testHiddenMetadataAndOtherFilesAreSkipped() }
 await runTest("ImageFormatsTests.testRawDetection") { ImageFormatsTests().testRawDetection() }
@@ -55,5 +68,5 @@ await runTest("LaunchOptionsTests.testSystemArgumentsAreIgnored") { LaunchOption
 await runTest("LaunchOptionsTests.testTildeIsExpanded") { LaunchOptionsTests().testTildeIsExpanded() }
 
 let failures = TestLog.shared.failureCount
-print(failures == 0 ? "All 49 tests passed" : "\(failures) checks failed")
+print(failures == 0 ? "All 62 tests passed" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)

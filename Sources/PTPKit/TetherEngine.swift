@@ -12,14 +12,30 @@ public enum TetherCommand: Sendable {
     case refreshControls
     /// PC live view through 0xD035 and 0x9006.
     case liveView(Bool)
-    /// Takes a photo without autofocus and saves it to the focus check folder
-    /// instead of the save folder, so it can be looked at 100% and thrown away.
-    case focusCheck
+    /// Takes a photo for one of the tools and saves it to that tool's folder
+    /// instead of the save folder, so the viewer and the photo list never see it.
+    case sideShot(SideShot, autofocus: Bool)
     /// Reads model, firmware, battery and memory cards for Camera Info.
     case readCameraInfo
     /// Tells the camera to drop a captured file that couldn't be downloaded.
     case discardStuckPhoto
     case diagnostics(environment: String)
+}
+
+/// Photos a tool takes for its own use (a focus check, a dark frame, an AF
+/// fine-tune test shot). Each kind has its own folder outside the save folder.
+public enum SideShot: String, Sendable, CaseIterable {
+    case focusCheck = "FocusCheck"
+    case darkFrame = "DarkFrame"
+    case fineTune = "FineTune"
+
+    public var what: String {
+        switch self {
+        case .focusCheck: return "A focus check shot"
+        case .darkFrame: return "A dark frame"
+        case .fineTune: return "An AF fine-tune test shot"
+        }
+    }
 }
 
 public struct EngineConfig: Sendable {
@@ -29,17 +45,21 @@ public struct EngineConfig: Sendable {
     /// Swap near and far for focus commands, in case a body's sign is the other way.
     public var reverseFocus: Bool
     public var pollInterval: TimeInterval
-    /// Where focus check shots go. Kept apart from the save folder so the
-    /// viewer and the photo list never see them.
-    public var focusCheckFolder: URL
+    /// Side shots go in a subfolder of this, one per kind. Kept apart from the
+    /// save folder so the viewer and the photo list never see them.
+    public var sideShotFolder: URL
 
     public init(folder: URL, blockSize: Int = 2 * 1024 * 1024, reverseFocus: Bool = false, pollInterval: TimeInterval = 0.15,
-                focusCheckFolder: URL = FileManager.default.temporaryDirectory.appendingPathComponent("PentaxUtility-FocusCheck", isDirectory: true)) {
+                sideShotFolder: URL = FileManager.default.temporaryDirectory.appendingPathComponent("PentaxUtility", isDirectory: true)) {
         self.folder = folder
         self.blockSize = blockSize
         self.reverseFocus = reverseFocus
         self.pollInterval = pollInterval
-        self.focusCheckFolder = focusCheckFolder
+        self.sideShotFolder = sideShotFolder
+    }
+
+    public func folder(for kind: SideShot) -> URL {
+        sideShotFolder.appendingPathComponent(kind.rawValue, isDirectory: true)
     }
 }
 
@@ -121,8 +141,8 @@ public enum TetherEvent: Sendable {
     case controls([ExposureControl])
     case capture(CaptureState)
     case photoSaved(SavedPhoto)
-    /// A focus check shot, saved in the focus check folder.
-    case focusCheckSaved(SavedPhoto)
+    /// A tool's own photo, saved in that tool's folder.
+    case sideShotSaved(SideShot, SavedPhoto)
     case cameraInfo(CameraInfoReport)
     case liveViewFrame(Data)
     case liveViewActive(Bool)
@@ -177,10 +197,11 @@ public actor TetherEngine {
     private var failedHandles: [UInt32: Int] = [:]
     private var ignoredHandles: Set<UInt32> = []
     private var liveView = false
-    /// While set, downloads are focus check shots: until the deadline for the
-    /// first file, then only the RAW or JPEG partner of that file.
-    private var focusCheckUntil: Date?
-    private var focusCheckBaseName: String?
+    /// While set, downloads are side shots of this kind: until the deadline
+    /// for the first file, then only the RAW or JPEG partner of that file.
+    private var sideShot: SideShot?
+    private var sideShotUntil: Date?
+    private var sideShotBaseName: String?
     private var liveViewErrors = 0
     private var consecutiveFailures = 0
     private var photosThisSession = 0
@@ -346,7 +367,7 @@ public actor TetherEngine {
         switch command {
         case .capture(let autofocus): await capture(focusMode: autofocus ? 3 : 2)
         case .autofocusOnly: await capture(focusMode: 1)
-        case .focusCheck: await capture(focusMode: 2, focusCheck: true)
+        case .sideShot(let kind, let autofocus): await capture(focusMode: autofocus ? 3 : 2, sideShot: kind)
         case .readCameraInfo: await readCameraInfo()
         case .focus(let steps): await focus(steps: steps)
         case .setProperty(let code, let value): await setProperty(code: code, value: value)
@@ -364,12 +385,13 @@ public actor TetherEngine {
 
     // MARK: Capture and download
 
-    private func capture(focusMode: UInt32, focusCheck: Bool = false) async {
-        guard requireVendorMode(focusCheck ? "A focus check shot" : focusMode == 1 ? "Autofocus" : "Taking a photo") else { return }
+    private func capture(focusMode: UInt32, sideShot kind: SideShot? = nil) async {
+        guard requireVendorMode(kind?.what ?? (focusMode == 1 ? "Autofocus" : "Taking a photo")) else { return }
         if focusMode != 1 {
-            // A normal shot ends any focus check that is still waiting.
-            focusCheckUntil = nil
-            focusCheckBaseName = nil
+            // A new shot ends any side shot that is still waiting.
+            sideShot = nil
+            sideShotUntil = nil
+            sideShotBaseName = nil
         }
         do {
             var c = try await camera.conditions()
@@ -406,7 +428,10 @@ public actor TetherEngine {
             guard focusMode != 1 else { return }
             let shutter = controls.first { $0.kind == .shutter }.flatMap { PentaxFormat.shutterSeconds($0.current) } ?? 0
             pendingCaptureDeadline = Date().addingTimeInterval(20 + max(0, shutter) * 1.5)
-            if focusCheck { focusCheckUntil = pendingCaptureDeadline }
+            if let kind {
+                sideShot = kind
+                sideShotUntil = pendingCaptureDeadline
+            }
             emit(.capture(.waitingForCamera))
         } catch {
             emit(.problem("Taking the photo failed: \(error)"))
@@ -418,7 +443,7 @@ public actor TetherEngine {
         do {
             let info = try await camera.candidateInfo()
             let name = info.fileName ?? FileNaming.generatedName(extension: info.formatExtension)
-            let forFocusCheck = isFocusCheckFile(name)
+            let side = sideShotKind(for: name)
             log("Candidate 0x\(String(handle, radix: 16)): \(name) format=\(info.format) quality=\(info.quality) size=\(info.sizeCode)")
             emit(.capture(.downloading(name: name, received: 0)))
 
@@ -463,18 +488,18 @@ public actor TetherEngine {
             }
             guard !assembler.data.isEmpty else { throw PTPError.malformed("the camera sent an empty file") }
             let check = FileCheck.describe(assembler.data)
-            let url = try writer.write(assembler.data, folder: forFocusCheck ? config.focusCheckFolder : config.folder, preferredName: name)
+            let url = try writer.write(assembler.data, folder: side.map { config.folder(for: $0) } ?? config.folder, preferredName: name)
             let seconds = Date().timeIntervalSince(started)
-            log((forFocusCheck ? "Focus check shot saved as " : "Saved ") + "\(url.lastPathComponent): \(assembler.data.count) bytes in \(String(format: "%.2f", seconds)) s, \(commands) file commands, \(check)")
+            log((side.map { "\($0.what) saved as " } ?? "Saved ") + "\(url.lastPathComponent): \(assembler.data.count) bytes in \(String(format: "%.2f", seconds)) s, \(commands) file commands, \(check)")
             try await camera.finalizeCandidate()
             failedHandles[handle] = nil
             pendingCaptureDeadline = nil
             let saved = SavedPhoto(url: url, bytes: assembler.data.count, seconds: seconds, check: check)
-            if forFocusCheck {
+            if let side {
                 // Wait a few seconds more for the other half of a RAW+JPEG pair.
-                focusCheckBaseName = TetherEngine.baseName(name)
-                focusCheckUntil = Date().addingTimeInterval(5)
-                emit(.focusCheckSaved(saved))
+                sideShotBaseName = TetherEngine.baseName(name)
+                sideShotUntil = Date().addingTimeInterval(5)
+                emit(.sideShotSaved(side, saved))
             } else {
                 photosThisSession += 1
                 emit(.photoSaved(saved))
@@ -495,18 +520,19 @@ public actor TetherEngine {
         }
     }
 
-    /// Whether a file arriving now belongs to the focus check shot. After the
-    /// first file only its RAW or JPEG partner (same name, other extension)
-    /// counts, so a photo taken on the camera straight after isn't caught.
-    private func isFocusCheckFile(_ name: String) -> Bool {
-        guard let until = focusCheckUntil else { return false }
+    /// Which side shot a file arriving now belongs to, if any. After the first
+    /// file only its RAW or JPEG partner (same name, other extension) counts,
+    /// so a photo taken on the camera straight after isn't caught.
+    private func sideShotKind(for name: String) -> SideShot? {
+        guard let kind = sideShot, let until = sideShotUntil else { return nil }
         guard Date() < until else {
-            focusCheckUntil = nil
-            focusCheckBaseName = nil
-            return false
+            sideShot = nil
+            sideShotUntil = nil
+            sideShotBaseName = nil
+            return nil
         }
-        if let base = focusCheckBaseName { return TetherEngine.baseName(name) == base }
-        return true
+        if let base = sideShotBaseName { return TetherEngine.baseName(name) == base ? kind : nil }
+        return kind
     }
 
     static func baseName(_ name: String) -> String {

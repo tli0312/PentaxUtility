@@ -119,9 +119,19 @@ The Live View tool uses these. They were the Experimental section of PentaxTethe
 
 Focus needs the lens set to AF. Commands not used on purpose: 0x9004 (card writing), 0x9013 (Green button).
 
-## Focus check shot
+## Side shots: focus check, dark frame, AF fine-tune test
 
-The Live View tool's focus check is an ordinary capture, InitiateCapture 0x9011 with focus mode 2 (no autofocus), downloaded the usual way. The engine sends the file to a separate folder (`~/Library/Caches/PentaxUtility/FocusCheck`) instead of the save folder. After the first file only its partner with the same name (the other half of RAW+JPEG) counts as part of the focus check, for up to 5 s, so a photo taken on the camera straight after still goes to the save folder. Any normal shot ends the focus check. The cache folder is emptied before each focus check and when the app starts or quits. The file stays on the memory card.
+Some tools take photos that belong to the tool, not to your shoot. Each is an ordinary capture, InitiateCapture 0x9011, downloaded the usual way, but the engine sends the file to a folder for that kind under `~/Library/Caches/PentaxUtility/` instead of the save folder:
+
+| Kind | Folder | Focus mode |
+| --- | --- | --- |
+| Live View's focus check | `FocusCheck` | 2, no autofocus |
+| Hot Pixel Check's dark frame | `DarkFrame` | 2, no autofocus (the cap is on) |
+| AF Fine-Tune Helper's test shot | `FineTune` | 3, autofocus then the shot |
+
+After the first file only its partner with the same name (the other half of RAW+JPEG) counts as part of the side shot, for up to 5 s, so a photo taken on the camera straight after still goes to the save folder. Any other shot ends the side shot. A kind's folder is emptied before its next shot (for AF fine-tune, before each series) and when the app starts or quits. The files stay on the memory card.
+
+Before a dark frame or a fine-tune shot the app turns live view off (0xD035), because live view keeps the mirror up and its contrast autofocus ignores AF Fine Adjustment. With "Turn focus away first" on, each fine-tune shot is preceded by a focus step of 5, alternating near and far, so the camera focuses from scratch. Whether the cameras accept focus steps with live view off is still to be checked.
 
 ## Camera Info
 

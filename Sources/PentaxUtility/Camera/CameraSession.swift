@@ -50,6 +50,10 @@ final class CameraSession: ObservableObject {
     let log = FileLog()
     /// The live view picture and what is worked out from it.
     let liveView: LiveViewModel
+    /// Hot Pixel Check's dark frames and history.
+    let hotPixels: HotPixelModel
+    /// AF Fine-Tune Helper's test series.
+    let fineTune: FineTuneModel
 
     @Published private(set) var mode: Mode = .searching
     @Published private(set) var statusText = "Starting…"
@@ -88,12 +92,13 @@ final class CameraSession: ObservableObject {
     /// More new files than this in one go means something other than a shot.
     private static let basicBatchLimit = 8
 
-    /// Focus check shots go here, never into the save folder, and are deleted
-    /// when the next one is taken and when the app starts or quits.
-    static let focusCheckFolder: URL = {
+    /// Side shots (focus checks, dark frames, AF fine-tune test shots) go in
+    /// a folder per kind under here, never into the save folder. Each kind's
+    /// folder is emptied when a new one is taken and when the app starts or quits.
+    static let sideShotFolder: URL = {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
-        return caches.appendingPathComponent("PentaxUtility/FocusCheck", isDirectory: true)
+        return caches.appendingPathComponent("PentaxUtility", isDirectory: true)
     }()
     private var focusCheckURLs: [URL] = []
     private var focusCheckLoad: Task<Void, Never>?
@@ -102,6 +107,10 @@ final class CameraSession: ObservableObject {
         let settings = AppSettings()
         self.settings = settings
         liveView = LiveViewModel(settings: settings)
+        hotPixels = HotPixelModel()
+        fineTune = FineTuneModel()
+        hotPixels.session = self
+        fineTune.session = self
     }
 
     var hasCamera: Bool { device != nil }
@@ -130,7 +139,7 @@ final class CameraSession: ObservableObject {
         record(SystemInfo.summary)
         record("Save folder: \(settings.folderURL.path)")
         record("Log file: \(log.url.path)")
-        clearFocusCheckFiles()
+        SideShot.allCases.forEach(clearSideShotFiles)
         let browser = CameraBrowser { [weak self] event in self?.handle(event) }
         self.browser = browser
         browser.start()
@@ -253,7 +262,7 @@ final class CameraSession: ObservableObject {
 
     private func engineConfig() -> EngineConfig {
         EngineConfig(folder: settings.folderURL, blockSize: max(64, settings.blockSizeKB) * 1024, reverseFocus: settings.reverseFocus,
-                     focusCheckFolder: CameraSession.focusCheckFolder)
+                     sideShotFolder: CameraSession.sideShotFolder)
     }
 
     /// Call after a setting changes.
@@ -288,9 +297,18 @@ final class CameraSession: ObservableObject {
                      detail: String(format: "%.1f MB in %.1f s", mb, photo.seconds),
                      url: photo.url)
             problem = nil
-        case .focusCheckSaved(let photo):
-            record("Focus check shot ready: \(photo.url.lastPathComponent)")
-            focusCheckArrived(photo.url)
+        case .sideShotSaved(let kind, let photo):
+            switch kind {
+            case .focusCheck:
+                record("Focus check shot ready: \(photo.url.lastPathComponent)")
+                focusCheckArrived(photo.url)
+            case .darkFrame:
+                record("Dark frame ready: \(photo.url.lastPathComponent)")
+                hotPixels.arrived(photo.url)
+            case .fineTune:
+                record("AF fine-tune test shot ready: \(photo.url.lastPathComponent)")
+                fineTune.arrived(photo.url)
+            }
         case .cameraInfo(let report):
             cameraInfo = report
             readingCameraInfo = false
@@ -382,11 +400,11 @@ final class CameraSession: ObservableObject {
             return
         }
         focusCheckLoad?.cancel()
-        clearFocusCheckFiles()
+        clearSideShotFiles(.focusCheck)
         focusCheckURLs = []
         focusCheck = .waiting
         record("Taking a focus check shot")
-        Task { await engine?.enqueue(.focusCheck) }
+        Task { await engine?.enqueue(.sideShot(.focusCheck, autofocus: false)) }
     }
 
     func dismissFocusCheck() {
@@ -417,10 +435,33 @@ final class CameraSession: ObservableObject {
         }
     }
 
-    private func clearFocusCheckFiles() {
+    func clearSideShotFiles(_ kind: SideShot) {
         let fm = FileManager.default
-        guard let items = try? fm.contentsOfDirectory(at: Self.focusCheckFolder, includingPropertiesForKeys: nil) else { return }
+        let folder = engineConfig().folder(for: kind)
+        guard let items = try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) else { return }
         for item in items { try? fm.removeItem(at: item) }
+    }
+
+    // MARK: Side shots for Hot Pixel Check and AF Fine-Tune Helper
+
+    /// Takes a photo for a tool. Stops live view first, because the dark frame
+    /// needs the shutter closed and the AF test needs the viewfinder's AF.
+    /// Returns false when the camera isn't in Pentax control mode.
+    @discardableResult
+    func takeSideShot(_ kind: SideShot, autofocus: Bool, focusOffFirst: Int = 0, clearFirst: Bool = true) -> Bool {
+        guard isTethered, let engine else {
+            showProblem("This needs a camera in Pentax control mode.")
+            return false
+        }
+        if clearFirst { clearSideShotFiles(kind) }
+        record("Taking \(kind.what.prefix(1).lowercased() + kind.what.dropFirst())")
+        let stopLiveView = liveViewActive
+        Task {
+            if stopLiveView { await engine.enqueue(.liveView(false)) }
+            if focusOffFirst != 0 { await engine.enqueue(.focus(steps: focusOffFirst)) }
+            await engine.enqueue(.sideShot(kind, autofocus: autofocus))
+        }
+        return true
     }
 
     // MARK: Camera Info
@@ -494,7 +535,7 @@ final class CameraSession: ObservableObject {
     func shutdown(then done: @escaping @MainActor () -> Void) {
         stopInterval()
         viewer?.stop()
-        clearFocusCheckFiles()
+        SideShot.allCases.forEach(clearSideShotFiles)
         guard let engine, let task = engineTask else {
             browser?.closeSession()
             log.flush()

@@ -2,24 +2,26 @@
 
 Native Apple silicon tools for Pentax cameras on macOS. No Java, no Rosetta and no driver: it talks to the camera over USB through macOS's own Image Capture framework (ImageCaptureCore).
 
-Version 0.1.0 (development) · macOS 14 Sonoma or later · arm64 · unsigned by default · GPLv3
+Version 0.2.0 (development) · macOS 14 Sonoma or later · arm64 · unsigned by default · GPLv3
 
-PentaxUtility grew out of PentaxTether and Tether Viewer, and puts both in one app. The main window has a sidebar of tools. Tether, Live View and Camera Info work now, and the viewer is a window of the app. The other tools are placeholders that say which version they are planned for.
+PentaxUtility grew out of PentaxTether and Tether Viewer, and puts both in one app. The main window has a sidebar of tools. Tether, Live View, Camera Info, Hot Pixel Check and AF Fine-Tune Helper work now, and the viewer is a window of the app. The other tools are placeholders that say which version they are planned for.
 
-## Status: 0.1, Live View and Camera Info
+## Status: 0.2, Hot Pixel Check and AF Fine-Tune Helper
 
-0.0.1 moved the PentaxTether 0.1.2 code into the new app and was checked on a Mac. 0.1 adds the first two new tools. They have not been tried with a camera yet; [docs/TESTING.md](docs/TESTING.md) lists what to try.
+0.0.1 moved the PentaxTether 0.1.2 code into the new app. 0.1 added Live View and Camera Info, which were checked with a camera. 0.2 adds Hot Pixel Check and AF Fine-Tune Helper, not yet tried with a camera; [docs/TESTING.md](docs/TESTING.md) lists what to try.
 
 | Tool | Status |
 | --- | --- |
 | Tether | Works, as in PentaxTether 0.1.2 |
 | Viewer (Window > Open Viewer, ⇧⌘T) | Works, as Tether Viewer did, inside the app |
-| Live View | New in 0.1, to be tried with a camera |
-| Camera Info | New in 0.1, to be tried with a camera |
-| Hot Pixel Check, Star Focus Meter | Planned for 0.2 |
-| Film Scanning, AF Fine-Tune Helper | Planned for 0.3 |
+| Live View | Works (0.1) |
+| Camera Info | Works (0.1) |
+| Hot Pixel Check | New in 0.2, to be tried with a camera |
+| AF Fine-Tune Helper | New in 0.2, to be tried with a camera |
+| Film Scanning | Planned for 0.3 |
 | Lens Test, Focus Stacking | Planned for 0.4 (merging stacks is left to Helicon Focus, Zerene Stacker or similar) |
 | Pixel Shift | Planned for 0.5 (merging is left to RawTherapee or similar for now) |
+| Star Focus Meter | Planned for 0.6, the last tool |
 
 Cameras: camera control is aimed at the K-1, K-1 Mark II, KP and K-3 Mark III. Older bodies will get the tools that work on files.
 
@@ -47,6 +49,26 @@ From the camera: model, firmware, whether Pentax control mode is on, battery lev
 
 From a photo: the shutter count and camera temperature that Pentax bodies write into each photo. It reads the newest photo in the save folder, or any Pentax JPEG, PEF or DNG you drop on the window or choose. The shutter count counts mechanical shutter releases only, not live view or video, and a service can reset it.
 
+## Hot Pixel Check
+
+Finds the pixels that stay bright in a dark frame, a photo taken with the lens cap on. With the camera in Pentax control mode, set the shutter speed and ISO in the tool and press **Take Dark Frame** (⌘↩). The tool takes the shot without autofocus and keeps it out of your save folder. You can also drop or choose a dark frame you took yourself.
+
+For a fair count, turn off Long Exposure NR and High-ISO NR in the camera and shoot RAW. With RAW+JPEG the RAW file is measured. RAW files are rendered with noise reduction and sharpening off, so single hot pixels aren't smoothed away; the count is what a RAW converter shows, which may differ a little from the sensor itself.
+
+The result shows the count, a map of the frame and the brightest pixels. Each check is saved on this Mac (`~/Library/Application Support/PentaxUtility/HotPixels/`, without the serial number) and compared with the previous check of the same camera, so you can see which pixels are new, still there or gone, for example after running Pixel Mapping in the camera. A photo that is too bright to be a dark frame is measured but not saved.
+
+## AF Fine-Tune Helper
+
+Finds the AF Fine Adjustment value that gives the sharpest focus with a lens. The camera doesn't let a computer change that value, so you set it on the camera and the tool does the rest.
+
+1. Put the camera on a tripod in front of a flat, detailed target at your usual distance, with the lens wide open and AF-S on the centre point.
+2. Choose a series (−8 to +8 in steps of 4 to start) and the shots per value, then press **Start Series**.
+3. For each value the tool asks for, set AF Fine Adjustment on the camera and press **Shoot** (⌘↩). The tool turns live view off (fine adjustment applies to the viewfinder's autofocus), turns the focus a few steps away, then autofocuses and shoots, once per shot.
+4. Each shot is measured in a small square at the centre of the frame; click the latest shot to move the square. The chart shows every shot and each value's average.
+5. When the series ends, the tool names the sharpest value and where between values the curve peaks. **Refine Around** runs a second series one step apart.
+
+The test shots stay out of your save folder. Remember whether the camera applies the value to all lenses or only this one.
+
 ## What changed from PentaxTether and Tether Viewer
 
 - **One app.** The tether window is now the Tether tool in a sidebar. Tether Viewer is now the viewer window, opened with Window > Open Viewer (⇧⌘T) or the Open Viewer button.
@@ -67,7 +89,7 @@ You need the Xcode Command Line Tools (or full Xcode). If `swift --version` does
 bash scripts/make-dmg.sh
 ```
 
-This builds `build/PentaxUtility.app` (arm64, ad-hoc signed) and `build/PentaxUtility-0.1.0.dmg`. To build only the app, run `bash scripts/build-app.sh`.
+This builds `build/PentaxUtility.app` (arm64, ad-hoc signed) and `build/PentaxUtility-0.2.0.dmg`. To build only the app, run `bash scripts/build-app.sh`.
 
 To run the tests:
 
@@ -75,7 +97,7 @@ To run the tests:
 swift run RunTests
 ```
 
-They include a full connect, shoot and download run against a simulated camera, the focus check and Camera Info reads, the shutter count reader, the histogram and peaking, and the viewer's folder logic. They are a small program rather than `swift test`, because `swift test` needs XCTest, which comes only with full Xcode, not with the Command Line Tools.
+They include a full connect, shoot and download run against a simulated camera, the focus check, dark frame and fine-tune shots, the Camera Info reads, the shutter count reader, the histogram and peaking, the hot pixel finder and the sharpness measure, and the viewer's folder logic. They are a small program rather than `swift test`, because `swift test` needs XCTest, which comes only with full Xcode, not with the Command Line Tools.
 
 ## Before using it with the camera
 
@@ -87,11 +109,11 @@ They include a full connect, shoot and download run against a simulated camera, 
 
 - `Sources/PTPKit`: the camera protocol and the tethering loop, unchanged from PentaxTether. Foundation only, tested with a simulated camera (`Tests/PTPKitTests`, run by `swift run RunTests`). [docs/PROTOCOL.md](docs/PROTOCOL.md) lists each command.
 - `Sources/CameraKit`: finding and opening the camera (`CameraBrowser`), sending commands through ImageCaptureCore (`ICCTransport`), and the log files.
-- `Sources/ImageKit`: the viewer's folder logic (which files are photos, when a file has finished copying, RAW+JPEG pairs), tested in `Tests/ImageKitTests`. It also holds the live view analysis (histogram, peaking) and the maker note reader for the shutter count.
+- `Sources/ImageKit`: the viewer's folder logic (which files are photos, when a file has finished copying, RAW+JPEG pairs), tested in `Tests/ImageKitTests`. It also holds the live view analysis (histogram, peaking), the maker note reader for the shutter count, the hot pixel finder and the sharpness measure.
 - `Sources/PentaxUtility`: the app.
   - `App/`: the app, its settings, the sidebar and the list of tools.
   - `Camera/CameraSession.swift`: the one object that owns the camera connection, so only one thing sends commands at a time. Every tool goes through it.
-  - `Tools/`: one folder per tool (`Tether/`, `LiveView/`, `CameraInfo/`).
+  - `Tools/`: one folder per tool (`Tether/`, `LiveView/`, `CameraInfo/`, `HotPixels/`, `AFFineTune/`), and `Shared/` for reading photos into pixels.
   - `Viewer/`: the viewer window, folder watching and image decoding.
 
 ## Distribution and signing
