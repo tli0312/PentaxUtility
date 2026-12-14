@@ -345,3 +345,55 @@ public enum FocusStackPlan {
         return r / step + (r % step == 0 ? 1 : 2)
     }
 }
+
+/// What live view showed around one gap of a focus stack: how sharp the
+/// picture was before the focus move, after it, and after the shot that
+/// followed. Used to find out whether the camera keeps the new focus
+/// through a shot, or puts the lens back (or refocuses) when it shoots.
+public struct FocusGapCheck: Equatable, Sendable {
+    public var beforeMove: Double
+    public var afterMove: Double
+    public var afterShot: Double
+
+    public init(beforeMove: Double, afterMove: Double, afterShot: Double) {
+        self.beforeMove = beforeMove
+        self.afterMove = afterMove
+        self.afterShot = afterShot
+    }
+
+    /// The move changed the picture's sharpness by more than live view's
+    /// own frame-to-frame noise (about 8%).
+    public var moveShowed: Bool {
+        abs(afterMove - beforeMove) > 0.08 * max(beforeMove, afterMove, 1e-9)
+    }
+
+    /// After the shot the sharpness was back near where it was before the
+    /// move, instead of where the move took it.
+    public var cameBack: Bool {
+        guard moveShowed else { return false }
+        return abs(afterShot - beforeMove) < 0.4 * abs(afterMove - beforeMove)
+    }
+
+    public enum Verdict: Equatable, Sendable {
+        /// Too few gaps with a visible change to say.
+        case unclear
+        /// The moves showed in live view and stayed through the shots.
+        case held
+        /// Most gaps went back to the old focus after the shot.
+        case cameBack
+        /// The moves made no visible change in live view.
+        case noVisibleMove
+    }
+
+    public static func verdict(_ checks: [FocusGapCheck]) -> Verdict {
+        guard checks.count >= 2 else { return .unclear }
+        let shown = checks.filter { $0.moveShowed }
+        if shown.count * 4 < checks.count { return .noVisibleMove }
+        guard shown.count >= 2 else { return .unclear }
+        let back = shown.filter { $0.cameBack }.count
+        if back * 2 > shown.count { return .cameBack }
+        if back * 4 <= shown.count { return .held }
+        return .unclear
+    }
+}
+

@@ -89,8 +89,8 @@ struct FocusStackTool: View {
             }
             HStack(spacing: 6) {
                 Text("Fine").font(.headline)
-                nudgeButton("◀", -1, .leftArrow, .option, "Nearer by one focus step, to set the start (⌥←)")
-                nudgeButton("▶", 1, .rightArrow, .option, "Farther by one focus step, to set the start (⌥→)")
+                nudgeButton("◀", -1, .leftArrow, .option, "Nearer by a small move, to set the start (⌥←)")
+                nudgeButton("▶", 1, .rightArrow, .option, "Farther by a small move, to set the start (⌥→)")
                 Text("One gap is \(model.stepSize) focus steps, the move between two shots.")
                     .font(.caption)
                     .foregroundStyle(.secondary)

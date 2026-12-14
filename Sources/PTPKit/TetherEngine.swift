@@ -682,9 +682,15 @@ public actor TetherEngine {
                 }
                 let unit = Int(c.openAvNum) * 5 / 6
                 let displacement = Int32(clamping: unit * magnitude * (far ? 1 : -1))
-                let way = far ? "far" : "near"
-                log("Focus move: \(magnitude) steps \(way), displacement \(displacement) (\(unit) per step)")
+                let asked = steps > 0 ? "farther" : "nearer"
+                let sent = far ? "far" : "near"
+                let reversed = config.reverseFocus ? ", reversed by the Reverse focus setting" : ""
+                log("Focus move: \(magnitude) steps \(asked), sent as \(sent)\(reversed), displacement \(displacement) (\(unit) per step)")
                 result = try await camera.focusNew(displacement: displacement)
+                if result.code == 0xA00C {
+                    emit(.problem("The camera refused a focus move of \(magnitude) steps (displacement \(displacement)), most likely as too small. Moves of 3 steps work on the KP."))
+                    return
+                }
             }
             if !result.isOK {
                 emit(.problem("The camera answered the focus step with \(PTPCode.responseName(result.code))."))

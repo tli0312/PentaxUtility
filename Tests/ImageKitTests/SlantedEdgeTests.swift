@@ -140,4 +140,19 @@ final class SlantedEdgeTests: XCTestCase {
         XCTAssertEqual(FocusStackPlan.back(9, sign: -1, gaps: 2), [7, 2, 7, 2])
         XCTAssertEqual(FocusStackPlan.back(3, sign: 1, gaps: 0), [])
     }
+
+    func testFocusGapCheckVerdicts() {
+        let held = FocusGapCheck(beforeMove: 10, afterMove: 7, afterShot: 7.2)
+        XCTAssertTrue(held.moveShowed)
+        XCTAssertFalse(held.cameBack)
+        let back = FocusGapCheck(beforeMove: 10, afterMove: 7, afterShot: 9.8)
+        XCTAssertTrue(back.cameBack)
+        let still = FocusGapCheck(beforeMove: 10, afterMove: 10.3, afterShot: 9.9)
+        XCTAssertFalse(still.moveShowed)
+        XCTAssertFalse(still.cameBack)
+        XCTAssertEqual(FocusGapCheck.verdict([held, held, held]), .held)
+        XCTAssertEqual(FocusGapCheck.verdict([back, back, held]), .cameBack)
+        XCTAssertEqual(FocusGapCheck.verdict([still, still, still, still]), .noVisibleMove)
+        XCTAssertEqual(FocusGapCheck.verdict([held]), .unclear)
+    }
 }

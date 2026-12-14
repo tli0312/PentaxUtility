@@ -42,13 +42,20 @@ final class FocusStackModel: ObservableObject {
     private var quiet: Task<Void, Never>?
     private var timeout: Task<Void, Never>?
     private var stopAfterShot = false
+    /// Waits for the focus move and the settle time before the shot.
+    private var shotTimer: Task<Void, Never>?
+    /// Live view sharpness before this gap's move and after it.
+    private var scoreBeforeMove: Double?
+    private var scoreAfterMove: Double?
+    /// What live view showed around each gap of this series.
+    private var gapChecks: [FocusGapCheck] = []
 
-    nonisolated static let stepRange = 1...40
+    nonisolated static let stepRange = 2...60
     nonisolated static let shotRange = 2...300
 
     init() {
         let d = UserDefaults.standard
-        stepSize = min(Self.stepRange.upperBound, max(1, d.object(forKey: "stackStepSize") as? Int ?? 3))
+        stepSize = min(Self.stepRange.upperBound, max(Self.stepRange.lowerBound, d.object(forKey: "stackStepSize") as? Int ?? 3))
         shotCount = min(Self.shotRange.upperBound, max(2, d.object(forKey: "stackShotCount") as? Int ?? 15))
         direction = Direction(rawValue: d.string(forKey: "stackDirection") ?? "") ?? .farther
         settle = min(5, max(0, d.object(forKey: "stackSettle") as? Double ?? 1))
@@ -86,11 +93,16 @@ final class FocusStackModel: ObservableObject {
         if let offset = markedOffset { markedOffset = offset + gaps }
     }
 
-    /// One focus step, for setting where the series starts. Not used while
+    /// The smallest move the KP accepts (it refuses a single step), for
+    /// setting where the series starts. Not used while measuring, since the
+    /// series couldn't repeat it.
+    nonisolated static let fineSteps = 3
+
+    /// A fine move, for setting where the series starts. Not used while
     /// measuring, since the series couldn't repeat it.
     func nudge(_ steps: Int) {
         guard let session, !isShooting, markedOffset == nil, steps != 0 else { return }
-        session.send(FocusStackPlan.moves(steps).map { TetherCommand.focus(steps: $0) }, stopLiveView: false)
+        session.send(FocusStackPlan.moves(steps * Self.fineSteps).map { TetherCommand.focus(steps: $0) }, stopLiveView: false)
     }
 
     /// Starts counting gaps from here, the first end of the range.
@@ -131,6 +143,9 @@ final class FocusStackModel: ObservableObject {
         message = nil
         markedOffset = nil
         stopAfterShot = false
+        gapChecks = []
+        scoreBeforeMove = nil
+        scoreAfterMove = nil
         session.clearSideShotFiles(.focusStack)
         let gap = FocusStackPlan.shotStep(stepSize, sign: direction.sign).map { String($0) }.joined(separator: ", ")
         session.record("Focus stack: \(shotCount) shots, \(stepSize) steps apart, \(direction.title.lowercased()), into \(folder.lastPathComponent). Each gap is the focus command(s) \(gap), after a take-up move to remove slack in the focus drive")
@@ -146,19 +161,39 @@ final class FocusStackModel: ObservableObject {
         guard let session else { return }
         phase = .shooting(shot: index + 1, of: shotCount)
         shotFiles = 0
-        var commands: [TetherCommand] = []
+        let moves: [Int]
         if index > 0 {
-            commands += FocusStackPlan.shotStep(stepSize, sign: direction.sign).map { TetherCommand.focus(steps: $0) }
+            moves = FocusStackPlan.shotStep(stepSize, sign: direction.sign)
+            scoreBeforeMove = liveScore()
         } else {
             // Take up the slack first: a lens that last moved the other way
             // loses part of its first move to the play in its focus drive.
-            commands += FocusStackPlan.takeUp(stepSize, sign: direction.sign).map { TetherCommand.focus(steps: $0) }
+            moves = FocusStackPlan.takeUp(stepSize, sign: direction.sign)
+            scoreBeforeMove = nil
         }
-        commands.append(.pause(seconds: settle))
-        commands.append(.sideShot(.focusStack, autofocus: false))
+        scoreAfterMove = nil
         // The whole series is shot in live view, the only time the camera
-        // moves the lens on command.
-        guard session.send(commands, stopLiveView: false, startLiveView: true) else {
+        // moves the lens on command. The move goes first on its own, so
+        // live view keeps running while the lens settles and the app can
+        // see what the move did before the shot.
+        let startsLive = !session.liveViewActive
+        guard session.send(moves.map { TetherCommand.focus(steps: $0) }, stopLiveView: false, startLiveView: true) else {
+            phase = files.isEmpty ? .idle : .finished
+            return
+        }
+        let wait = (startsLive ? CameraSession.liveViewStartPause : 0) + Double(moves.count) * 0.3 + max(0.5, settle)
+        shotTimer?.cancel()
+        shotTimer = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+            guard let self, !Task.isCancelled, self.isShooting else { return }
+            self.shoot(index)
+        }
+    }
+
+    private func shoot(_ index: Int) {
+        guard let session else { return }
+        if index > 0 { scoreAfterMove = liveScore() }
+        guard session.send([.sideShot(.focusStack, autofocus: false)], stopLiveView: false, startLiveView: true) else {
             phase = files.isEmpty ? .idle : .finished
             return
         }
@@ -169,6 +204,43 @@ final class FocusStackModel: ObservableObject {
             self.message = "No photo arrived for shot \(index + 1). Check the camera and the memory card. The shots so far are kept."
             self.phase = self.files.isEmpty ? .idle : .finished
         }
+    }
+
+    /// Notes what live view showed around the gap before shot `shot`, now
+    /// that the shot is in and live view is back.
+    private func checkGap(shot: Int) {
+        guard shot > 1, let before = scoreBeforeMove, let after = scoreAfterMove, let now = liveScore() else { return }
+        let check = FocusGapCheck(beforeMove: before, afterMove: after, afterShot: now)
+        gapChecks.append(check)
+        let note = check.cameBack ? "went back after the shot" : (check.moveShowed ? "held through the shot" : "no visible change")
+        session?.record("Focus stack gap \(shot - 1): live view sharpness \(Self.format(before)) before the move, \(Self.format(after)) after it, \(Self.format(now)) after the shot (\(note))")
+    }
+
+    private static func format(_ value: Double) -> String {
+        String(format: "%.2f", value)
+    }
+
+    /// Sharpness of the newest live view frame, for comparing frames of the
+    /// same scene. Nil when live view has no frame.
+    private func liveScore() -> Double? {
+        guard let image = session?.liveView.frame else { return nil }
+        return Self.sharpness(of: image)
+    }
+
+    nonisolated static func sharpness(of image: CGImage) -> Double? {
+        let width = 320
+        let height = max(3, image.height * width / max(1, image.width))
+        var pixels = [UInt8](repeating: 0, count: width * height)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                          bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
+                                          bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+            context.interpolationQuality = .medium
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return nil }
+        return Sharpness.score(luma: pixels, width: width, height: height)
     }
 
     /// A shot from the camera. With RAW+JPEG both files arrive; the next
@@ -187,6 +259,7 @@ final class FocusStackModel: ObservableObject {
         quiet = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 2_000_000_000)
             guard let self, !Task.isCancelled else { return }
+            self.checkGap(shot: shot)
             if shot >= total || self.stopAfterShot {
                 self.finish(stoppedEarly: shot < total)
             } else {
@@ -198,8 +271,22 @@ final class FocusStackModel: ObservableObject {
     private func finish(stoppedEarly: Bool) {
         phase = .finished
         stopAfterShot = false
-        message = stoppedEarly ? "Stopped after \(shotsTaken) shots." : nil
-        session?.record("Focus stack finished: \(files.count) files")
+        shotTimer?.cancel()
+        var notes: [String] = []
+        if stoppedEarly { notes.append("Stopped after \(shotsTaken) shots.") }
+        let verdict = FocusGapCheck.verdict(gapChecks)
+        switch verdict {
+        case .cameBack:
+            notes.append("Live view showed each focus move, but after most shots the picture went back to how it looked before the move. The camera seems to put the lens back, or refocus, when it shoots, so the shots may all be focused alike.")
+        case .noVisibleMove:
+            notes.append("Live view barely changed between shots, so the moves may be too small to see. Try more steps between shots.")
+        case .held, .unclear:
+            break
+        }
+        message = notes.isEmpty ? nil : notes.joined(separator: " ")
+        let shown = gapChecks.filter { $0.moveShowed }.count
+        let back = gapChecks.filter { $0.cameBack }.count
+        session?.record("Focus stack finished: \(files.count) files. Live view check: \(gapChecks.count) gaps measured, \(shown) changed the picture, \(back) went back after the shot (\(verdict))")
     }
 
     /// How many shots the series has, counting a RAW+JPEG pair once.
