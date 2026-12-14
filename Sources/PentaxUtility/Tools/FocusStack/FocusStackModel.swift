@@ -55,7 +55,7 @@ final class FocusStackModel: ObservableObject {
 
     init() {
         let d = UserDefaults.standard
-        stepSize = min(Self.stepRange.upperBound, max(Self.stepRange.lowerBound, d.object(forKey: "stackStepSize") as? Int ?? 3))
+        stepSize = min(Self.stepRange.upperBound, max(Self.stepRange.lowerBound, d.object(forKey: "stackStepSize") as? Int ?? 8))
         shotCount = min(Self.shotRange.upperBound, max(2, d.object(forKey: "stackShotCount") as? Int ?? 15))
         direction = Direction(rawValue: d.string(forKey: "stackDirection") ?? "") ?? .farther
         settle = min(5, max(0, d.object(forKey: "stackSettle") as? Double ?? 1))
@@ -279,7 +279,7 @@ final class FocusStackModel: ObservableObject {
         case .cameBack:
             notes.append("Live view showed each focus move, but after most shots the picture went back to how it looked before the move. The camera seems to put the lens back, or refocus, when it shoots, so the shots may all be focused alike.")
         case .noVisibleMove:
-            notes.append("Live view barely changed between shots, so the moves may be too small to see. Try more steps between shots.")
+            notes.append("Live view barely changed between shots, so each gap may be too small for this lens and distance. Try more steps between shots.")
         case .held, .unclear:
             break
         }

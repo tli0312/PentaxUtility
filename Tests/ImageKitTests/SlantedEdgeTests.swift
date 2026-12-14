@@ -119,7 +119,10 @@ final class SlantedEdgeTests: XCTestCase {
     func testFocusStackPlan() {
         XCTAssertEqual(FocusStackPlan.moves(0), [])
         XCTAssertEqual(FocusStackPlan.moves(5), [5])
-        XCTAssertEqual(FocusStackPlan.moves(16), [7, 7, 2])
+        XCTAssertEqual(FocusStackPlan.moves(16), [6, 5, 5])
+        XCTAssertEqual(FocusStackPlan.moves(8), [4, 4])
+        XCTAssertEqual(FocusStackPlan.moves(-15), [-5, -5, -5])
+        XCTAssertEqual(FocusStackPlan.moves(7), [7])
         XCTAssertEqual(FocusStackPlan.moves(-14), [-7, -7])
         XCTAssertEqual(FocusStackPlan.shots(range: 30, step: 3), 11)
         XCTAssertEqual(FocusStackPlan.shots(range: -31, step: 3), 12)
@@ -130,14 +133,14 @@ final class SlantedEdgeTests: XCTestCase {
     func testFocusStackGapsUseTheSameCommands() {
         XCTAssertEqual(FocusStackPlan.shotStep(3, sign: 1), [3])
         XCTAssertEqual(FocusStackPlan.shotStep(3, sign: -1), [-3])
-        XCTAssertEqual(FocusStackPlan.shotStep(10, sign: -1), [-7, -3])
+        XCTAssertEqual(FocusStackPlan.shotStep(10, sign: -1), [-5, -5])
         XCTAssertEqual(FocusStackPlan.shotStep(0, sign: 1), [])
         // Take-up: against the series first, then with it, ending the way it runs.
         XCTAssertEqual(FocusStackPlan.takeUp(3, sign: 1), [-3, 3])
         XCTAssertEqual(FocusStackPlan.takeUp(4, sign: -1), [4, -4])
         // Going back repeats each gap's own commands, not one long move.
         XCTAssertEqual(FocusStackPlan.back(3, sign: 1, gaps: 3), [-3, -3, -3])
-        XCTAssertEqual(FocusStackPlan.back(9, sign: -1, gaps: 2), [7, 2, 7, 2])
+        XCTAssertEqual(FocusStackPlan.back(9, sign: -1, gaps: 2), [5, 4, 5, 4])
         XCTAssertEqual(FocusStackPlan.back(3, sign: 1, gaps: 0), [])
     }
 
@@ -147,7 +150,10 @@ final class SlantedEdgeTests: XCTestCase {
         XCTAssertFalse(held.cameBack)
         let back = FocusGapCheck(beforeMove: 10, afterMove: 7, afterShot: 9.8)
         XCTAssertTrue(back.cameBack)
-        let still = FocusGapCheck(beforeMove: 10, afterMove: 10.3, afterShot: 9.9)
+        let still = FocusGapCheck(beforeMove: 10, afterMove: 10.05, afterShot: 9.98)
+        // A real KP gap: 5.24 to 5.00, the same after the shot.
+        XCTAssertFalse(FocusGapCheck(beforeMove: 5.24, afterMove: 5.00, afterShot: 5.01).cameBack)
+        XCTAssertTrue(FocusGapCheck(beforeMove: 5.24, afterMove: 5.00, afterShot: 5.01).moveShowed)
         XCTAssertFalse(still.moveShowed)
         XCTAssertFalse(still.cameBack)
         XCTAssertEqual(FocusGapCheck.verdict([held, held, held]), .held)

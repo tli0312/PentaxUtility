@@ -302,18 +302,17 @@ public enum FocusStackPlan {
     /// The most focus steps the camera takes in one command.
     public static let maximumPerCommand = 7
 
-    /// The moves for `steps` focus steps, none larger than the camera takes.
+    /// The moves for `steps` focus steps, none larger than the camera takes,
+    /// split as evenly as possible: a small leftover part could be refused
+    /// (the KP refuses a single step), so 8 goes as 4 and 4, not 7 and 1.
     public static func moves(_ steps: Int) -> [Int] {
         guard steps != 0 else { return [] }
         let sign = steps > 0 ? 1 : -1
-        var left = abs(steps)
-        var out: [Int] = []
-        while left > 0 {
-            let move = min(maximumPerCommand, left)
-            out.append(move * sign)
-            left -= move
-        }
-        return out
+        let total = abs(steps)
+        let parts = (total + maximumPerCommand - 1) / maximumPerCommand
+        let base = total / parts
+        let extra = total % parts
+        return (0..<parts).map { ($0 < extra ? base + 1 : base) * sign }
     }
 
     /// The moves for one gap between shots: `step` focus steps toward
@@ -362,9 +361,9 @@ public struct FocusGapCheck: Equatable, Sendable {
     }
 
     /// The move changed the picture's sharpness by more than live view's
-    /// own frame-to-frame noise (about 8%).
+    /// own frame-to-frame noise (on the KP well under 1% between frames).
     public var moveShowed: Bool {
-        abs(afterMove - beforeMove) > 0.08 * max(beforeMove, afterMove, 1e-9)
+        abs(afterMove - beforeMove) > 0.01 * max(beforeMove, afterMove, 1e-9)
     }
 
     /// After the shot the sharpness was back near where it was before the
