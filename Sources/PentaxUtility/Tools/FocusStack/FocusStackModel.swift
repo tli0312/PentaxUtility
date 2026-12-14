@@ -76,7 +76,7 @@ final class FocusStackModel: ObservableObject {
     /// Moves focus; counted when a range is being measured.
     func move(_ steps: Int) {
         guard let session, !isShooting else { return }
-        for part in FocusStackPlan.moves(steps) { session.focus(steps: part) }
+        session.send(FocusStackPlan.moves(steps).map { TetherCommand.focus(steps: $0) }, stopLiveView: false)
         if let offset = markedOffset { markedOffset = offset + steps }
     }
 
@@ -137,7 +137,9 @@ final class FocusStackModel: ObservableObject {
         }
         commands.append(.pause(seconds: settle))
         commands.append(.sideShot(.focusStack, autofocus: false))
-        guard session.send(commands) else {
+        // The whole series is shot in live view, the only time the camera
+        // moves the lens on command.
+        guard session.send(commands, stopLiveView: false, startLiveView: true) else {
             phase = files.isEmpty ? .idle : .finished
             return
         }

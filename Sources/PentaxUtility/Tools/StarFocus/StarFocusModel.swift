@@ -203,7 +203,11 @@ final class StarFocusModel: ObservableObject {
         if steps != 0 && settle > 0 { commands.append(.pause(seconds: settle)) }
         commands.append(.sideShot(.starFocus, autofocus: false))
         session.clearSideShotFiles(.starFocus)
-        guard session.send(commands) else { return false }
+        // A sweep moves focus, which the camera does only in live view, so
+        // the whole sweep stays in live view.
+        var sweeping = false
+        if case .sweeping = phase { sweeping = true }
+        guard session.send(commands, stopLiveView: !sweeping, startLiveView: sweeping) else { return false }
         position += steps
         timeout?.cancel()
         timeout = Task { @MainActor [weak self] in

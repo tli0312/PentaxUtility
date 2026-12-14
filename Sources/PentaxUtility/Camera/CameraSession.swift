@@ -431,7 +431,7 @@ final class CameraSession: ObservableObject {
     }
 
     func focus(steps: Int) {
-        Task { await engine?.enqueue(.focus(steps: steps)) }
+        send([.focus(steps: steps)])
     }
 
     func set(_ control: ExposureControl, to value: Int64) {
@@ -512,27 +512,61 @@ final class CameraSession: ObservableObject {
         }
         if clearFirst { clearSideShotFiles(kind) }
         record("Taking \(kind.what.prefix(1).lowercased() + kind.what.dropFirst())")
-        let stopLiveView = liveViewActive
+        let wasLive = liveViewActive
         Task {
-            if stopLiveView { await engine.enqueue(.liveView(false)) }
-            if focusOffFirst != 0 { await engine.enqueue(.focus(steps: focusOffFirst)) }
+            if focusOffFirst != 0 {
+                // The camera moves the lens on command only in live view, so
+                // the move comes before live view stops.
+                if !wasLive {
+                    await engine.enqueue(.liveView(true))
+                    await engine.enqueue(.pause(seconds: Self.liveViewStartPause))
+                }
+                await engine.enqueue(.focus(steps: focusOffFirst))
+                await engine.enqueue(.pause(seconds: 0.5))
+                await engine.enqueue(.liveView(false))
+            } else if wasLive {
+                await engine.enqueue(.liveView(false))
+            }
             await engine.enqueue(.sideShot(kind, autofocus: autofocus))
         }
         return true
     }
 
+    /// How long to wait after starting live view before moving focus. The
+    /// camera answers busy for a moment after live view starts.
+    static let liveViewStartPause = 1.5
+
     /// Sends a tool's commands to the camera in order, stopping live view
     /// first when asked. Returns false when the camera isn't in Pentax
     /// control mode.
+    ///
+    /// Pentax bodies move the lens on command only in live view: outside it
+    /// they answer OK and do nothing. So when the commands move focus, live
+    /// view is started first if it's off and stays on for any shot that
+    /// follows, whatever `stopLiveView` says. `startLiveView` starts it for
+    /// commands that don't move focus, so a series stays in live view from
+    /// its first shot.
     @discardableResult
-    func send(_ commands: [TetherCommand], stopLiveView: Bool = true) -> Bool {
+    func send(_ commands: [TetherCommand], stopLiveView: Bool = true, startLiveView: Bool = false) -> Bool {
         guard isTethered, let engine else {
             showProblem("This needs a camera in Pentax control mode.")
             return false
         }
-        let stop = stopLiveView && liveViewActive
+        let movesFocus = commands.contains { command in
+            if case .focus = command { return true }
+            return false
+        }
+        let live = liveViewActive
+        let keepLive = movesFocus || startLiveView
+        let stop = stopLiveView && live && !keepLive
+        let start = keepLive && !live
+        if start { record("Starting live view, since the camera moves focus only in live view") }
         Task {
             if stop { await engine.enqueue(.liveView(false)) }
+            if start {
+                await engine.enqueue(.liveView(true))
+                await engine.enqueue(.pause(seconds: Self.liveViewStartPause))
+            }
             for command in commands { await engine.enqueue(command) }
         }
         return true

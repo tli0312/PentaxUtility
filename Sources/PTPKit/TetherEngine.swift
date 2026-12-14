@@ -663,6 +663,9 @@ public actor TetherEngine {
                 emit(.problem("Focus control needs the camera and lens set to AF."))
                 return
             }
+            if !liveView {
+                log("Focus step sent with live view off: Pentax bodies answer OK but don't move the lens")
+            }
             var far = steps > 0
             if config.reverseFocus { far.toggle() }
             let magnitude = min(abs(steps), 7)

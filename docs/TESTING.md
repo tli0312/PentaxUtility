@@ -1,4 +1,4 @@
-# Trying 0.8 with a camera
+# Trying 0.8.1 with a camera
 
 A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6 and Sensor Dust Check in 0.8, and these are still to be tried. The camera clock from 0.7 was checked on a KP. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
@@ -58,7 +58,7 @@ Before you start: `swift run RunTests` should end with "All 111 tests passed".
 
 1. Tripod, a flat target with fine detail at 2 to 5 m, lens wide open, AF-S, centre point.
 2. Start a series with −8 −4 0 +4 +8 and 3 shots each. Set the camera to −8 and press Shoot.
-3. Watch that live view turns off, the focus moves away and back, and three shots arrive. Note any problem banner about focus steps; if focus steps fail, turn off "Turn focus away first" and note the body.
+3. Watch that live view comes on for a moment while the focus moves away, then turns off, the camera focuses back, and three shots arrive (0.8.1 change: before, the move away happened with live view off and did nothing). Note any problem banner about focus steps; if focus steps fail, turn off "Turn focus away first" and note the body.
 4. Go through the values. Check the chart fills in and the shots stay out of the save folder.
 5. Click a different detail on the latest shot. Every dot should move as the shots are measured again.
 6. At the end, note the value it names, then press Refine Around and run the second series.
@@ -83,7 +83,7 @@ Before you start: `swift run RunTests` should end with "All 111 tests passed".
 1. Tripod, a small subject with depth (a flower, a watch) at close range, an autofocus lens set to AF, the camera in manual exposure. RAW+JPEG is fine.
 2. Open Focus Stacking, press Start Live View, and check the focus buttons and arrow keys move focus.
 3. Focus on the nearest part, press Mark Start, move to the farthest part and press Mark End. Check the message gives a number of steps and shots, and the direction reads Nearer.
-4. Set 3 to 5 steps between shots and a 1 second settle, then press Start Series. Check live view stops, the shots arrive one by one, and the focus moves between them.
+4. Set 3 to 5 steps between shots and a 1 second settle, then press Start Series. Check live view stays on, the shots arrive one by one, and the focus visibly moves between them in live view and in the shots. (0.8.0 and earlier stopped live view, so focus never moved.)
 5. Check the files are in `Focus Stacks/<date and time>` in the save folder and not among your normal photos, with RAW and JPEG counted as one shot.
 6. Try Stop After This Shot on a second series and check it stops after one more shot.
 7. Press Return Focus and check the focus goes back to where the series started.
@@ -121,7 +121,7 @@ On a clear night, with the camera on a tripod pointed at a part of the sky with 
 1. Start Live View, point at a bright star, and draw a box around it. Check a green circle sits on it and the number changes as you turn the focus ring (or press ← and →), smallest when the star looks sharpest.
 2. Note the smallest live view number, then switch to Test shots. Set a few seconds at a high ISO on the camera and press Take Test Shot. Check the shot appears, it doesn't show up in the save folder or the viewer, circles sit on the stars in the box, and the number is close to the live view one or smaller.
 3. Turn on Repeat and turn the ring a little between shots. Check the graph shows the number dropping toward focus and rising past it. Press Stop and check it stops after the shot under way.
-4. With an autofocus lens, focus roughly, press Set to 0, then Find Best Focus. Check the lens steps between shots, the progress counts the shots, and at the end focus moves to the best position. Take a test shot and check the number is near the smallest in the sweep. Note the steps between shots that suit each lens.
+4. With an autofocus lens, focus roughly, press Set to 0, then Find Best Focus. Check live view stays on during the sweep (0.8.1 change), the lens steps between shots, the progress counts the shots, and at the end focus moves to the best position. Take a test shot and check the number is near the smallest in the sweep. Note the steps between shots that suit each lens.
 5. Graph by Focus position after a sweep and check the curve has its low point where the orange line is.
 6. Try RAW only (no JPEG), and check the measuring still works, just more slowly.
 7. Note anything odd, such as circles on things that aren't stars, a number that jumps a lot from shot to shot, or focus that ends up somewhere else than the sweep said.
