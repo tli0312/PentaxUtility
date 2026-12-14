@@ -34,11 +34,32 @@ let package = Package(
         // unit tested on its own.
         .target(name: "ImageKit"),
 
+        // LibRaw (ThirdParty/LibRaw, LGPL 2.1 or CDDL 1.0, unchanged) reads the
+        // four frames of a Pixel Shift file, behind a small C interface
+        // (ThirdParty/LibRawBridge) that Swift can import. It is compiled from
+        // source with the app, so the first build takes a little longer.
+        .target(
+            name: "LibRawBridge",
+            path: "ThirdParty",
+            exclude: [
+                "LibRaw/src/Makefile",
+                "LibRaw/src/postprocessing/postprocessing_ph.cpp",
+                "LibRaw/src/preprocessing/preprocessing_ph.cpp",
+                "LibRaw/src/write/write_ph.cpp",
+            ],
+            sources: ["LibRaw/src", "LibRawBridge/LibRawBridge.cpp"],
+            publicHeadersPath: "LibRawBridge/include",
+            cxxSettings: [
+                .headerSearchPath("LibRaw"),
+                .unsafeFlags(["-w"]),
+            ]
+        ),
+
         // The app: SwiftUI main window with a sidebar of tools, the AppKit
         // viewer window, folder watching (FSEvents) and image decoding (ImageIO).
         .executableTarget(
             name: "PentaxUtility",
-            dependencies: ["PTPKit", "CameraKit", "ImageKit"],
+            dependencies: ["PTPKit", "CameraKit", "ImageKit", "LibRawBridge"],
             linkerSettings: [
                 .linkedFramework("AppKit"),
                 .linkedFramework("CoreServices"),
@@ -57,5 +78,6 @@ let package = Package(
             dependencies: ["PTPKit", "ImageKit"],
             path: "Tests"
         ),
-    ]
+    ],
+    cxxLanguageStandard: .cxx17
 )

@@ -1,8 +1,8 @@
-# Trying 0.4 with a camera
+# Trying 0.5 with a camera
 
-A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. The new tools in 0.4 are Focus Stacking and Lens Test. Nothing here changes a camera setting except the ones you change yourself. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
+A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4 and are still to be tried; 0.5 adds Pixel Shift. Nothing here changes a camera setting except the ones you change yourself. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
-Before you start: `swift run RunTests` should end with "All 82 tests passed".
+Before you start: `swift run RunTests` should end with "All 88 tests passed".
 
 ## Live View
 
@@ -82,6 +82,18 @@ Before you start: `swift run RunTests` should end with "All 82 tests passed".
 7. Switch to Light falloff and check the middle and corners read darker wide open and less so stopped down.
 8. Drop a few of your own chart shots, a PEF and a JPEG, and check they are measured with the aperture from the file.
 9. Press Save CSV… and open the file.
+
+## Pixel Shift (new in 0.5)
+
+1. Before the camera, drop a Pixel Shift PEF you already have on the picture. Check a merged picture appears, the line under it names the camera and says whether the frame order was found, and `Pixel Shift/<name>-pixelshift.tif` beside the file opens in Preview, upright and 16-bit.
+2. Compare it at 100% with the camera's own JPEG or an ordinary shot: fine detail should be crisper, with no colour moiré. Note how long the merge took.
+3. Drop an ordinary (not Pixel Shift) RAW file and check the message says it isn't a Pixel Shift file.
+4. Turn on Show movement. On a still subject, little or nothing should be red. Try a scene with moving leaves, water or people: those places should be red, and in the TIFF they should look like a normal photo with no colour fringes. Try Low and High, and Off, with Merge Again, and note which looks best.
+5. Move the Exposure slider, check the preview follows, then press Merge Again and check the TIFF is brighter or darker.
+6. With the camera in Pentax control mode, turn on Pixel Shift Resolution in the camera, shoot with Shoot, and check the RAW file is merged as it arrives. With RAW+JPEG, only the RAW file should be merged.
+7. Try a DNG Pixel Shift file if your camera can save them, and a shot in portrait orientation.
+8. Use Merge Folder… on a folder with a mix of files and check the message counts the merged ones. Try Stop partway.
+9. Note anything that looks wrong, such as colour casts, a checkerboard or zigzag pattern in fine detail (which would mean the frame order was wrong), or red marks where nothing moved.
 
 ## Hot Pixel Check (0.3 addition)
 

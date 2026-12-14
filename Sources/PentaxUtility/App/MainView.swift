@@ -68,6 +68,8 @@ struct MainView: View {
             FocusStackTool(session: session, model: session.focusStack, liveView: session.liveView)
         case .lensTest:
             LensTestTool(session: session, model: session.lensTest)
+        case .pixelShift:
+            PixelShiftTool(session: session, model: session.pixelShift)
         default:
             PlannedToolView(tool: tool)
         }

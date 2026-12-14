@@ -87,6 +87,12 @@ await runTest("LaunchOptionsTests.testLoopAndDisplay") { LaunchOptionsTests().te
 await runTest("LaunchOptionsTests.testSystemArgumentsAreIgnored") { LaunchOptionsTests().testSystemArgumentsAreIgnored() }
 await runTest("LaunchOptionsTests.testTildeIsExpanded") { LaunchOptionsTests().testTildeIsExpanded() }
 
+await runTest("PixelShiftTests.testCandidatesForBayerSensorsOnly") { PixelShiftTests().testCandidatesForBayerSensorsOnly() }
+await runTest("PixelShiftTests.testFindsHowTheFramesWereShifted") { PixelShiftTests().testFindsHowTheFramesWereShifted() }
+await runTest("PixelShiftTests.testStillSceneMergesToFullColour") { PixelShiftTests().testStillSceneMergesToFullColour() }
+await runTest("PixelShiftTests.testMovementIsFoundAndFilledFromOneFrame") { PixelShiftTests().testMovementIsFoundAndFilledFromOneFrame() }
+await runTest("PixelShiftTests.testRenderAppliesBalanceExposureAndCurve") { PixelShiftTests().testRenderAppliesBalanceExposureAndCurve() }
+await runTest("PixelShiftTests.testDownsampleAndUpright") { PixelShiftTests().testDownsampleAndUpright() }
 let failures = TestLog.shared.failureCount
-print(failures == 0 ? "All 82 tests passed" : "\(failures) checks failed")
+print(failures == 0 ? "All 88 tests passed" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)

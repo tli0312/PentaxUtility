@@ -2,13 +2,13 @@
 
 Native Apple silicon tools for Pentax cameras on macOS. No Java, no Rosetta and no driver: it talks to the camera over USB through macOS's own Image Capture framework (ImageCaptureCore).
 
-Version 0.4.0 (development) · macOS 14 Sonoma or later · arm64 · unsigned by default · GPLv3
+Version 0.5.0 (development) · macOS 14 Sonoma or later · arm64 · unsigned by default · GPLv3
 
-PentaxUtility grew out of PentaxTether and Tether Viewer, and puts both in one app. The main window has a sidebar of tools. Tether, Live View, Camera Info, Hot Pixel Check, AF Fine-Tune Helper and Film Scanning work now, and the viewer is a window of the app. The other tools are placeholders that say which version they are planned for.
+PentaxUtility grew out of PentaxTether and Tether Viewer, and puts both in one app. The main window has a sidebar of tools. Tether, Live View, Camera Info, Hot Pixel Check, AF Fine-Tune Helper, Film Scanning, Focus Stacking, Lens Test and Pixel Shift are built, and the viewer is a window of the app. The other tools are placeholders that say which version they are planned for.
 
-## Status: 0.4, Focus Stacking and Lens Test
+## Status: 0.5, Pixel Shift
 
-0.0.1 moved the PentaxTether 0.1.2 code into the new app. 0.1 added Live View and Camera Info, which were checked with a camera. 0.2 added Hot Pixel Check and AF Fine-Tune Helper, which were checked with a camera. 0.3 added Film Scanning, which was tried with film. 0.4 adds Focus Stacking and Lens Test, not yet tried with a camera; [docs/TESTING.md](docs/TESTING.md) lists what to try.
+0.0.1 moved the PentaxTether 0.1.2 code into the new app. 0.1 added Live View and Camera Info, which were checked with a camera. 0.2 added Hot Pixel Check and AF Fine-Tune Helper, which were checked with a camera. 0.3 added Film Scanning, which was tried with film. 0.4 added Focus Stacking and Lens Test, not yet tried with a camera. 0.5 adds Pixel Shift, which merges the camera's four frames itself. [docs/TESTING.md](docs/TESTING.md) lists what to try.
 
 | Tool | Status |
 | --- | --- |
@@ -19,9 +19,9 @@ PentaxUtility grew out of PentaxTether and Tether Viewer, and puts both in one a
 | Hot Pixel Check | Works (0.2); 0.3 adds a split by brightness |
 | AF Fine-Tune Helper | Works (0.2) |
 | Film Scanning | Works (0.3) |
-| Focus Stacking | New in 0.4, to be tried with a camera (merging is left to Helicon Focus, Zerene Stacker or similar) |
-| Lens Test | New in 0.4, to be tried with a camera |
-| Pixel Shift | Planned for 0.5 (merging is left to RawTherapee or similar for now) |
+| Focus Stacking | Built in 0.4, to be tried with a camera (merging is left to Helicon Focus, Zerene Stacker or similar) |
+| Lens Test | Built in 0.4, to be tried with a camera |
+| Pixel Shift | New in 0.5, to be tried with Pixel Shift files |
 | Star Focus Meter | Planned for 0.6, the last tool |
 
 Cameras: camera control is aimed at the K-1, K-1 Mark II, KP and K-3 Mark III. Older bodies will get the tools that work on files.
@@ -111,6 +111,19 @@ Measures how sharp a lens is in the centre, halfway out and in the corners, at e
 
 RAW files are read with sharpening and noise reduction off. The numbers compare your own lenses and apertures under the same setup; they aren't lab figures, and macOS may apply the lens's own corrections to some RAW files.
 
+## Pixel Shift
+
+Merges a Pentax Pixel Shift photo into one full-colour picture. With Pixel Shift Resolution on, the camera takes four frames, moving the sensor one pixel between them, so every point is seen through red, blue and two green filters. Putting them together gives each pixel its own red, green and blue with no demosaicing, so fine detail and colour are cleaner than in a single shot. The camera saves all four frames in one PEF or DNG file.
+
+- **From the camera:** with the camera in Pentax control mode and **Merge each new shot** on, each Pixel Shift RAW file is merged as it arrives. Shoot from the camera or with **Shoot** (⌘↩). JPEGs and ordinary shots are left alone.
+- **From files:** drop PEF or DNG files on the picture, or use **Merge File…** or **Merge Folder…**. In a folder, files that aren't Pixel Shift files are passed over.
+- **Motion correction:** where something moved between the frames, the two green samples of a pixel disagree by more than the noise. Those places are filled from the first frame alone, so they show no colour fringes, at single-shot detail. **Low**, **Normal** and **High** set how small a movement counts; **Off** merges everything, for a still subject. **Show movement** tints those places red.
+- **Exposure** brightens or darkens the TIFF. The preview follows the slider; **Merge Again** saves with it.
+
+Merged pictures are saved as 16-bit TIFF files (LZW, sRGB) in a **Pixel Shift** folder beside each RAW file, named like `IMGP1234-pixelshift.tif`. A K-1 picture is about 200 MB. Merging a file again replaces its TIFF. The TIFF uses the camera's white balance and LibRaw's colour matrix for the camera, with no tone curve or sharpening, so it is a flat starting point for editing and can look darker than the camera's JPEG.
+
+The frames are read with LibRaw. The order the sensor moved in is found from the picture itself; when the picture is too plain to tell, LibRaw's order for Pentax is used.
+
 ## What changed from PentaxTether and Tether Viewer
 
 - **One app.** The tether window is now the Tether tool in a sidebar. Tether Viewer is now the viewer window, opened with Window > Open Viewer (⇧⌘T) or the Open Viewer button.
@@ -131,7 +144,7 @@ You need the Xcode Command Line Tools (or full Xcode). If `swift --version` does
 bash scripts/make-dmg.sh
 ```
 
-This builds `build/PentaxUtility.app` (arm64, ad-hoc signed) and `build/PentaxUtility-0.4.0.dmg`. To build only the app, run `bash scripts/build-app.sh`.
+This builds `build/PentaxUtility.app` (arm64, ad-hoc signed) and `build/PentaxUtility-0.5.0.dmg`. To build only the app, run `bash scripts/build-app.sh`. The first build compiles LibRaw (in `ThirdParty/LibRaw`) as well, so it takes a few minutes longer than later ones.
 
 To run the tests:
 
@@ -139,7 +152,7 @@ To run the tests:
 swift run RunTests
 ```
 
-They include a full connect, shoot and download run against a simulated camera, the focus check, dark frame and fine-tune shots, the Camera Info reads, the shutter count reader, the histogram and peaking, the hot pixel finder and the sharpness measure, and the viewer's folder logic. They are a small program rather than `swift test`, because `swift test` needs XCTest, which comes only with full Xcode, not with the Command Line Tools.
+They include a full connect, shoot and download run against a simulated camera, the focus check, dark frame and fine-tune shots, the Camera Info reads, the shutter count reader, the histogram and peaking, the hot pixel finder, the sharpness measure and the Pixel Shift merge, and the viewer's folder logic. They are a small program rather than `swift test`, because `swift test` needs XCTest, which comes only with full Xcode, not with the Command Line Tools.
 
 ## Before using it with the camera
 
@@ -151,11 +164,12 @@ They include a full connect, shoot and download run against a simulated camera, 
 
 - `Sources/PTPKit`: the camera protocol and the tethering loop, unchanged from PentaxTether. Foundation only, tested with a simulated camera (`Tests/PTPKitTests`, run by `swift run RunTests`). [docs/PROTOCOL.md](docs/PROTOCOL.md) lists each command.
 - `Sources/CameraKit`: finding and opening the camera (`CameraBrowser`), sending commands through ImageCaptureCore (`ICCTransport`), and the log files.
-- `Sources/ImageKit`: the viewer's folder logic (which files are photos, when a file has finished copying, RAW+JPEG pairs), tested in `Tests/ImageKitTests`. It also holds the live view analysis (histogram, peaking), the maker note reader for the shutter count, the hot pixel finder and the sharpness measure.
+- `Sources/ImageKit`: the viewer's folder logic (which files are photos, when a file has finished copying, RAW+JPEG pairs), tested in `Tests/ImageKitTests`. It also holds the live view analysis (histogram, peaking), the maker note reader for the shutter count, the hot pixel finder, the sharpness measure and the Pixel Shift merge.
+- `ThirdParty/LibRaw`: LibRaw 0.22.3, unchanged, for reading the frames of Pixel Shift files. `ThirdParty/LibRawBridge` is the small C interface the app calls it through.
 - `Sources/PentaxUtility`: the app.
   - `App/`: the app, its settings, the sidebar and the list of tools.
   - `Camera/CameraSession.swift`: the one object that owns the camera connection, so only one thing sends commands at a time. Every tool goes through it.
-  - `Tools/`: one folder per tool (`Tether/`, `LiveView/`, `CameraInfo/`, `HotPixels/`, `AFFineTune/`), and `Shared/` for reading photos into pixels.
+  - `Tools/`: one folder per tool (`Tether/`, `LiveView/`, `CameraInfo/`, `HotPixels/`, `AFFineTune/`, `FilmScan/`, `FocusStack/`, `LensTest/`, `PixelShift/`), and `Shared/` for reading photos into pixels.
   - `Viewer/`: the viewer window, folder watching and image decoding.
 
 ## Distribution and signing
@@ -171,3 +185,5 @@ SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" NOTARY_PROFILE=your
 PentaxUtility is free software under the GNU GPL version 3 (see [LICENSE](LICENSE)).
 
 The camera command formats come from published documentation and testing in the ian-morgan99 fork of libgphoto2 (LGPL-2.1), which describes Ricoh IMAGE Transmitter 2's USB protocol, and from PentaxWifi's USB feature list. No code from either project, and nothing from Ricoh's closed camera SDK, is included.
+
+Pixel Shift files are read with [LibRaw](https://www.libraw.org) 0.22.3, copyright LibRaw LLC, included unchanged in `ThirdParty/LibRaw` and used under the GNU LGPL version 2.1 (see `ThirdParty/LibRaw/LICENSE.LGPL` and `ThirdParty/LibRaw/COPYRIGHT`). The Pixel Shift merge itself is PentaxUtility's own code.

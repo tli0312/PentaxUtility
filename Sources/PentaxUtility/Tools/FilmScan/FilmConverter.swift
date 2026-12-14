@@ -199,8 +199,9 @@ enum FilmConverter {
         let errorDescription: String?
     }
 
-    /// 16 bits per channel RGB, LZW compressed, tagged sRGB.
-    static func writeTIFF(_ rgb: [UInt16], width: Int, height: Int, to url: URL) throws {
+    /// 16 bits per channel RGB, LZW compressed, tagged sRGB. `orientation`
+    /// is the TIFF orientation tag (1 upright).
+    static func writeTIFF(_ rgb: [UInt16], width: Int, height: Int, to url: URL, orientation: Int = 1) throws {
         let data = rgb.withUnsafeBufferPointer { Data(buffer: $0) }
         guard let provider = CGDataProvider(data: data as CFData),
               let image = CGImage(width: width, height: height, bitsPerComponent: 16, bitsPerPixel: 48,
@@ -212,9 +213,10 @@ enum FilmConverter {
         guard let destination = CGImageDestinationCreateWithURL(url as CFURL, UTType.tiff.identifier as CFString, 1, nil) else {
             throw WriteError(errorDescription: "the file couldn't be created")
         }
-        let properties: [CFString: Any] = [
+        var properties: [CFString: Any] = [
             kCGImagePropertyTIFFDictionary: [kCGImagePropertyTIFFCompression: 5], // LZW
         ]
+        if orientation != 1 { properties[kCGImagePropertyOrientation] = orientation }
         CGImageDestinationAddImage(destination, image, properties as CFDictionary)
         guard CGImageDestinationFinalize(destination) else {
             throw WriteError(errorDescription: "the file couldn't be written")

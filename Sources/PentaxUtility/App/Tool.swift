@@ -63,8 +63,7 @@ enum Tool: String, CaseIterable, Identifiable {
     /// The version the tool is planned for, or nil when it works now.
     var plannedVersion: String? {
         switch self {
-        case .tether, .liveView, .cameraInfo, .hotPixels, .afFineTune, .filmScan, .lensTest, .focusStack: return nil
-        case .pixelShift: return "0.5"
+        case .tether, .liveView, .cameraInfo, .hotPixels, .afFineTune, .filmScan, .lensTest, .focusStack, .pixelShift: return nil
         case .starFocus: return "0.6"
         }
     }
@@ -91,14 +90,14 @@ enum Tool: String, CaseIterable, Identifiable {
         case .focusStack:
             return "Shoots a series with the focus moving a set number of steps each time, into its own folder, ready to merge in another app."
         case .pixelShift:
-            return "Helps shoot Pixel Shift photos and hands them to an app that merges them."
+            return "Merges the four frames of a Pixel Shift RAW file into one full-colour 16-bit TIFF, with motion correction, as each shot arrives or from files."
         }
     }
 
     /// A note shown on the placeholder until the tool is built.
     var note: String? {
         switch self {
-        case .focusStack, .pixelShift:
+        case .focusStack:
             return "Merging the photos is left to apps made for it, such as Helicon Focus, Zerene Stacker or RawTherapee."
         default:
             return nil

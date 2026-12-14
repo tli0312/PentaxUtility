@@ -60,6 +60,7 @@ final class CameraSession: ObservableObject {
     let focusStack: FocusStackModel
     /// Lens Test's series and results.
     let lensTest: LensTestModel
+    let pixelShift: PixelShiftModel
 
     @Published private(set) var mode: Mode = .searching
     @Published private(set) var statusText = "Starting…"
@@ -118,11 +119,13 @@ final class CameraSession: ObservableObject {
         filmScan = FilmScanModel()
         focusStack = FocusStackModel()
         lensTest = LensTestModel()
+        pixelShift = PixelShiftModel()
         hotPixels.session = self
         fineTune.session = self
         filmScan.session = self
         focusStack.session = self
         lensTest.session = self
+        pixelShift.session = self
     }
 
     var hasCamera: Bool { device != nil }
@@ -310,6 +313,7 @@ final class CameraSession: ObservableObject {
                      url: photo.url)
             problem = nil
             filmScan.photoArrived(photo.url)
+            pixelShift.photoArrived(photo.url)
         case .sideShotSaved(let kind, let photo):
             switch kind {
             case .focusCheck:
