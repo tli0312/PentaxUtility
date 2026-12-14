@@ -54,6 +54,8 @@ final class CameraSession: ObservableObject {
     let hotPixels: HotPixelModel
     /// AF Fine-Tune Helper's test series.
     let fineTune: FineTuneModel
+    /// Film Scanning's state, so it hears about each new photo.
+    let filmScan: FilmScanModel
 
     @Published private(set) var mode: Mode = .searching
     @Published private(set) var statusText = "Starting…"
@@ -109,8 +111,10 @@ final class CameraSession: ObservableObject {
         liveView = LiveViewModel(settings: settings)
         hotPixels = HotPixelModel()
         fineTune = FineTuneModel()
+        filmScan = FilmScanModel()
         hotPixels.session = self
         fineTune.session = self
+        filmScan.session = self
     }
 
     var hasCamera: Bool { device != nil }
@@ -297,6 +301,7 @@ final class CameraSession: ObservableObject {
                      detail: String(format: "%.1f MB in %.1f s", mb, photo.seconds),
                      url: photo.url)
             problem = nil
+            filmScan.photoArrived(photo.url)
         case .sideShotSaved(let kind, let photo):
             switch kind {
             case .focusCheck:

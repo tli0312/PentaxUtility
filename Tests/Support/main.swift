@@ -48,6 +48,17 @@ await runTest("SharpnessTests.testFlatPatchScoresZero") { SharpnessTests().testF
 await runTest("SharpnessTests.testBestFindsThePeakBetweenSettings") { SharpnessTests().testBestFindsThePeakBetweenSettings() }
 await runTest("SharpnessTests.testBestAtTheEdgeHasNoFit") { SharpnessTests().testBestAtTheEdgeHasNoFit() }
 await runTest("SharpnessTests.testBestIgnoresEmptySettings") { SharpnessTests().testBestIgnoresEmptySettings() }
+await runTest("NegativeConversionTests.testBaseIsTheClearFilm") { NegativeConversionTests().testBaseIsTheClearFilm() }
+await runTest("NegativeConversionTests.testLevelsSpanEachChannel") { NegativeConversionTests().testLevelsSpanEachChannel() }
+await runTest("NegativeConversionTests.testClearFilmBecomesBlackAndDenseBecomesWhite") { NegativeConversionTests().testClearFilmBecomesBlackAndDenseBecomesWhite() }
+await runTest("NegativeConversionTests.testGreyComesOutGreyWithoutTheOrangeCast") { NegativeConversionTests().testGreyComesOutGreyWithoutTheOrangeCast() }
+await runTest("NegativeConversionTests.testBlackAndWhiteGivesEqualChannels") { NegativeConversionTests().testBlackAndWhiteGivesEqualChannels() }
+await runTest("NegativeConversionTests.testAdjustmentsMoveTheMiddle") { NegativeConversionTests().testAdjustmentsMoveTheMiddle() }
+await runTest("NegativeConversionTests.testSampledBaseIsTheAverageAroundThePoint") { NegativeConversionTests().testSampledBaseIsTheAverageAroundThePoint() }
+await runTest("NegativeConversionTests.testFourValuesPerPixelWork") { NegativeConversionTests().testFourValuesPerPixelWork() }
+await runTest("NegativeConversionTests.testEmptyAndBlackInputDoNotCrash") { NegativeConversionTests().testEmptyAndBlackInputDoNotCrash() }
+await runTest("NegativeConversionTests.testSRGBToLinear") { NegativeConversionTests().testSRGBToLinear() }
+await runTest("NegativeConversionTests.testHotPixelBands") { NegativeConversionTests().testHotPixelBands() }
 await runTest("ImageFormatsTests.testPentaxAndCommonFormatsAreCandidates") { ImageFormatsTests().testPentaxAndCommonFormatsAreCandidates() }
 await runTest("ImageFormatsTests.testHiddenMetadataAndOtherFilesAreSkipped") { ImageFormatsTests().testHiddenMetadataAndOtherFilesAreSkipped() }
 await runTest("ImageFormatsTests.testRawDetection") { ImageFormatsTests().testRawDetection() }
@@ -68,5 +79,5 @@ await runTest("LaunchOptionsTests.testSystemArgumentsAreIgnored") { LaunchOption
 await runTest("LaunchOptionsTests.testTildeIsExpanded") { LaunchOptionsTests().testTildeIsExpanded() }
 
 let failures = TestLog.shared.failureCount
-print(failures == 0 ? "All 62 tests passed" : "\(failures) checks failed")
+print(failures == 0 ? "All 73 tests passed" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)

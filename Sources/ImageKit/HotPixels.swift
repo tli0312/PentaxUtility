@@ -198,3 +198,25 @@ public enum Sharpness {
         return (top.key, peak)
     }
 }
+
+/// Hot pixels grouped by how bright they are. Only the bright ones show as
+/// coloured dots in normal photos; faint ones hide in the noise unless the
+/// picture is pushed hard.
+public struct HotPixelBands: Sendable, Equatable {
+    /// Level 200 and up.
+    public var bright: Int
+    /// Level 100 to 199.
+    public var middle: Int
+    /// Below 100.
+    public var faint: Int
+
+    public init(_ pixels: [HotPixel]) {
+        var bright = 0, middle = 0, faint = 0
+        for pixel in pixels {
+            if pixel.level >= 200 { bright += 1 } else if pixel.level >= 100 { middle += 1 } else { faint += 1 }
+        }
+        self.bright = bright
+        self.middle = middle
+        self.faint = faint
+    }
+}

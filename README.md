@@ -2,13 +2,13 @@
 
 Native Apple silicon tools for Pentax cameras on macOS. No Java, no Rosetta and no driver: it talks to the camera over USB through macOS's own Image Capture framework (ImageCaptureCore).
 
-Version 0.2.0 (development) · macOS 14 Sonoma or later · arm64 · unsigned by default · GPLv3
+Version 0.3.0 (development) · macOS 14 Sonoma or later · arm64 · unsigned by default · GPLv3
 
-PentaxUtility grew out of PentaxTether and Tether Viewer, and puts both in one app. The main window has a sidebar of tools. Tether, Live View, Camera Info, Hot Pixel Check and AF Fine-Tune Helper work now, and the viewer is a window of the app. The other tools are placeholders that say which version they are planned for.
+PentaxUtility grew out of PentaxTether and Tether Viewer, and puts both in one app. The main window has a sidebar of tools. Tether, Live View, Camera Info, Hot Pixel Check, AF Fine-Tune Helper and Film Scanning work now, and the viewer is a window of the app. The other tools are placeholders that say which version they are planned for.
 
-## Status: 0.2, Hot Pixel Check and AF Fine-Tune Helper
+## Status: 0.3, Film Scanning
 
-0.0.1 moved the PentaxTether 0.1.2 code into the new app. 0.1 added Live View and Camera Info, which were checked with a camera. 0.2 adds Hot Pixel Check and AF Fine-Tune Helper, not yet tried with a camera; [docs/TESTING.md](docs/TESTING.md) lists what to try.
+0.0.1 moved the PentaxTether 0.1.2 code into the new app. 0.1 added Live View and Camera Info, which were checked with a camera. 0.2 added Hot Pixel Check and AF Fine-Tune Helper, which were checked with a camera. 0.3 adds Film Scanning, not yet tried with film; [docs/TESTING.md](docs/TESTING.md) lists what to try.
 
 | Tool | Status |
 | --- | --- |
@@ -16,9 +16,9 @@ PentaxUtility grew out of PentaxTether and Tether Viewer, and puts both in one a
 | Viewer (Window > Open Viewer, ⇧⌘T) | Works, as Tether Viewer did, inside the app |
 | Live View | Works (0.1) |
 | Camera Info | Works (0.1) |
-| Hot Pixel Check | New in 0.2, to be tried with a camera |
-| AF Fine-Tune Helper | New in 0.2, to be tried with a camera |
-| Film Scanning | Planned for 0.3 |
+| Hot Pixel Check | Works (0.2); 0.3 adds a split by brightness |
+| AF Fine-Tune Helper | Works (0.2) |
+| Film Scanning | New in 0.3, to be tried with film |
 | Lens Test, Focus Stacking | Planned for 0.4 (merging stacks is left to Helicon Focus, Zerene Stacker or similar) |
 | Pixel Shift | Planned for 0.5 (merging is left to RawTherapee or similar for now) |
 | Star Focus Meter | Planned for 0.6, the last tool |
@@ -57,6 +57,8 @@ For a fair count, turn off Long Exposure NR and High-ISO NR in the camera and sh
 
 The result shows the count, a map of the frame and the brightest pixels. Each check is saved on this Mac (`~/Library/Application Support/PentaxUtility/HotPixels/`, without the serial number) and compared with the previous check of the same camera, so you can see which pixels are new, still there or gone, for example after running Pixel Mapping in the camera. A photo that is too bright to be a dark frame is measured but not saved.
 
+The result also splits the count by brightness. The very bright ones (200 and up) are the dots you'd see in a long exposure; faint ones usually stay hidden in the noise. A check is most useful as a record: compare one taken now with one after a Pixel Mapping, after a season of long exposures, or on a used body you're thinking of buying. Heat raises the count, so compare checks taken at a similar camera temperature.
+
 ## AF Fine-Tune Helper
 
 Finds the AF Fine Adjustment value that gives the sharpest focus with a lens. The camera doesn't let a computer change that value, so you set it on the camera and the tool does the rest.
@@ -68,6 +70,23 @@ Finds the AF Fine Adjustment value that gives the sharpest focus with a lens. Th
 5. When the series ends, the tool names the sharpest value and where between values the curve peaks. **Refine Around** runs a second series one step apart.
 
 The test shots stay out of your save folder. Remember whether the camera applies the value to all lenses or only this one.
+
+## Film Scanning
+
+Turns film negatives shot with the camera into positives. Put the negative on an even light (a light pad, or a phone or tablet at full white in a dark room) in a holder that keeps it flat, and use a macro lens.
+
+- **Live:** with the camera in Pentax control mode, Start Live View shows the negative as a positive, balanced frame by frame, for framing and focus. It comes from the camera's small processed JPEG, so its colour is only a guide.
+- **Shoot** (⌘↩) takes the frame into your save folder as usual. With **Convert each new shot** on, the tool converts it straight away and shows the positive. With RAW+JPEG it waits a moment for the RAW file and converts that.
+- **Film base:** the clear orange film between frames sets where black is. The tool finds it in each frame when some clear film edge shows and no bare light does. If the sprocket holes or bare light are in the frame, press **Pick Base…** and click the film edge once per roll.
+- **Same colour for the whole roll:** each frame is balanced on its own until you turn this on with a well balanced frame showing; then every frame uses that frame's colour.
+- **Adjust:** brightness, contrast, warmth and tint change the preview at once. **Convert Again** saves the shot with them.
+- **Black and white** film uses one channel mix and ignores warmth and tint.
+- **Convert Folder…** converts every scan in a folder with the current settings, the RAW file where there is one.
+- Rotate and flip turn the picture and convert the last shot again.
+
+Positives are saved as 16-bit TIFF files (LZW, sRGB) in a **Positives** folder beside each scan, named like `IMGP1234-positive.tif`. A K-1 frame is about 200 MB. Converting a frame again replaces its TIFF. RAW files are read with macOS's own RAW engine with the tone curve off, so the conversion works on the light that came through the film.
+
+The conversion is a straightforward one (film base, a density curve per channel, a stretch from the darkest to the brightest part of each channel), meant to give a good starting point for editing. Negative Lab Pro, RawTherapee's film negative tool or darktable's negadoctor go further if a roll needs it.
 
 ## What changed from PentaxTether and Tether Viewer
 
@@ -89,7 +108,7 @@ You need the Xcode Command Line Tools (or full Xcode). If `swift --version` does
 bash scripts/make-dmg.sh
 ```
 
-This builds `build/PentaxUtility.app` (arm64, ad-hoc signed) and `build/PentaxUtility-0.2.0.dmg`. To build only the app, run `bash scripts/build-app.sh`.
+This builds `build/PentaxUtility.app` (arm64, ad-hoc signed) and `build/PentaxUtility-0.3.0.dmg`. To build only the app, run `bash scripts/build-app.sh`.
 
 To run the tests:
 

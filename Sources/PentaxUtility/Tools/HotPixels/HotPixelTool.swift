@@ -15,6 +15,10 @@ struct HotPixelTool: View {
             VStack(alignment: .leading, spacing: 18) {
                 CameraHeader(session: session)
                 ProblemBanner(session: session)
+                Text("A hot pixel is a sensor pixel that glows on its own, so it shows as a bright coloured dot in long exposures and night shots. A check now gives you a record to compare with later: after a Pixel Mapping, after a hot summer of long exposures, or when you're looking at a used body. Heat matters, so compare checks taken at a similar camera temperature.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 darkFrameSection
                 fileSection
                 resultSection
@@ -144,6 +148,7 @@ struct HotPixelTool: View {
                         row("Camera", record.model)
                         row("Taken at", [record.exposure, record.iso.map { "ISO \($0)" }].compactMap { $0 }.joined(separator: ", ").nonEmpty ?? "Not recorded")
                         if let temperature = record.temperature { row("Camera temperature", "\(temperature) °C") }
+                        bandsRow(record)
                         row("Size", "\(record.width) × \(record.height)")
                         row("Counted from", "level \(record.threshold) of 255 (\(record.sensitivity) sensitivity, background \(String(format: "%.1f", record.backgroundMean)))")
                         if let comparison = model.comparison {
@@ -163,6 +168,21 @@ struct HotPixelTool: View {
                 HotPixelMap(record: record, comparison: model.comparison)
                     .frame(maxWidth: 760)
                 legend
+            }
+        }
+    }
+
+    private func bandsRow(_ record: HotPixelRecord) -> some View {
+        let bands = HotPixelBands(record.pixels)
+        return GridRow(alignment: .top) {
+            Text("By brightness").foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(bands.bright) very bright (200 and up)")
+                if record.threshold < 200 { Text("\(bands.middle) bright (\(max(100, record.threshold)) to 199)") }
+                if record.threshold < 100 { Text("\(bands.faint) faint (\(record.threshold) to 99)") }
+                Text("The very bright ones are the dots you'd see in a photo. Faint ones usually stay hidden in the noise.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
     }

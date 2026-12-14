@@ -1,8 +1,8 @@
-# Trying 0.2 with a camera
+# Trying 0.3 with a camera
 
-A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1; the new tools in 0.2 are Hot Pixel Check and AF Fine-Tune Helper. Nothing here changes a camera setting except the ones you change yourself. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
+A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, and Hot Pixel Check and AF Fine-Tune Helper in 0.2. The new tool in 0.3 is Film Scanning, and Hot Pixel Check gains a split by brightness. Nothing here changes a camera setting except the ones you change yourself. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
-Before you start: `swift run RunTests` should end with "All 62 tests passed".
+Before you start: `swift run RunTests` should end with "All 73 tests passed".
 
 ## Live View
 
@@ -44,5 +44,23 @@ Before you start: `swift run RunTests` should end with "All 62 tests passed".
 5. Click a different detail on the latest shot. Every dot should move as the shots are measured again.
 6. At the end, note the value it names, then press Refine Around and run the second series.
 7. Compare the result with what you know of the lens, or with a live view check at 100%.
+
+## Film Scanning
+
+1. Set up a negative on a light, in a holder, with the camera on a copy stand or tripod. Set the camera to RAW+JPEG, base ISO, f/5.6 to f/8.
+2. Open Film Scanning, press Start Live View, and check that the negative shows as a positive. Rotate and flip it if needed. Note the frame rate.
+3. Expose so the clear film edge is bright but not clipped (the histogram in Live View helps), then press Shoot.
+4. Check that the RAW and JPEG go to the save folder as usual, the tool waits for the RAW file, and a positive appears. Check `Positives/<name>-positive.tif` beside the scan opens in Preview and is 16-bit.
+5. If the colours look off, press Pick Base… and click the clear film edge. Note whether it helped.
+6. Move the sliders and check the preview follows. Press Convert Again and check the TIFF changes.
+7. With a well balanced frame showing, turn on "Same colour for the whole roll" and shoot the next frames. Note whether the colour stays steady.
+8. Try a black and white negative with the film set to Black and white.
+9. Turn off "Convert each new shot", shoot, and check nothing is converted. Then use Convert Folder… on the roll's folder and try Stop partway.
+10. Leave the tool and check that live view stops.
+11. Compare one frame with another converter you use, and note what differs.
+
+## Hot Pixel Check (0.3 addition)
+
+1. Read your earlier dark frame again by dropping it. The result should split the count into very bright, bright and faint.
 
 What to send back: which body, which step, what you saw, and the matching part of the log.

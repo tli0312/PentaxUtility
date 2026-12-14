@@ -62,6 +62,8 @@ struct MainView: View {
             HotPixelTool(session: session, model: session.hotPixels)
         case .afFineTune:
             AFFineTuneTool(session: session, model: session.fineTune)
+        case .filmScan:
+            FilmScanTool(session: session, model: session.filmScan, liveView: session.liveView)
         default:
             PlannedToolView(tool: tool)
         }
