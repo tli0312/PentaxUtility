@@ -1,8 +1,8 @@
-# Trying 0.5 with a camera
+# Trying 0.6 with a camera
 
-A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4 and are still to be tried; 0.5 adds Pixel Shift. Nothing here changes a camera setting except the ones you change yourself. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
+A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5 and Star Focus Meter in 0.6, and all four are still to be tried. Nothing here changes a camera setting except the ones you change yourself. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
-Before you start: `swift run RunTests` should end with "All 88 tests passed".
+Before you start: `swift run RunTests` should end with "All 97 tests passed".
 
 ## Live View
 
@@ -83,7 +83,7 @@ Before you start: `swift run RunTests` should end with "All 88 tests passed".
 8. Drop a few of your own chart shots, a PEF and a JPEG, and check they are measured with the aperture from the file.
 9. Press Save CSV… and open the file.
 
-## Pixel Shift (new in 0.5)
+## Pixel Shift (0.5)
 
 1. Before the camera, drop a Pixel Shift PEF you already have on the picture. Check a merged picture appears, the line under it names the camera and says whether the frame order was found, and `Pixel Shift/<name>-pixelshift.tif` beside the file opens in Preview, upright and 16-bit.
 2. Compare it at 100% with the camera's own JPEG or an ordinary shot: fine detail should be crisper, with no colour moiré. Note how long the merge took.
@@ -94,6 +94,18 @@ Before you start: `swift run RunTests` should end with "All 88 tests passed".
 7. Try a DNG Pixel Shift file if your camera can save them, and a shot in portrait orientation.
 8. Use Merge Folder… on a folder with a mix of files and check the message counts the merged ones. Try Stop partway.
 9. Note anything that looks wrong, such as colour casts, a checkerboard or zigzag pattern in fine detail (which would mean the frame order was wrong), or red marks where nothing moved.
+
+## Star Focus Meter (new in 0.6)
+
+On a clear night, with the camera on a tripod pointed at a part of the sky with some bright stars.
+
+1. Start Live View, point at a bright star, and draw a box around it. Check a green circle sits on it and the number changes as you turn the focus ring (or press ← and →), smallest when the star looks sharpest.
+2. Note the smallest live view number, then switch to Test shots. Set a few seconds at a high ISO on the camera and press Take Test Shot. Check the shot appears, it doesn't show up in the save folder or the viewer, circles sit on the stars in the box, and the number is close to the live view one or smaller.
+3. Turn on Repeat and turn the ring a little between shots. Check the graph shows the number dropping toward focus and rising past it. Press Stop and check it stops after the shot under way.
+4. With an autofocus lens, focus roughly, press Set to 0, then Find Best Focus. Check the lens steps between shots, the progress counts the shots, and at the end focus moves to the best position. Take a test shot and check the number is near the smallest in the sweep. Note the steps between shots that suit each lens.
+5. Graph by Focus position after a sweep and check the curve has its low point where the orange line is.
+6. Try RAW only (no JPEG), and check the measuring still works, just more slowly.
+7. Note anything odd, such as circles on things that aren't stars, a number that jumps a lot from shot to shot, or focus that ends up somewhere else than the sweep said.
 
 ## Hot Pixel Check (0.3 addition)
 

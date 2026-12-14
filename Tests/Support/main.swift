@@ -93,6 +93,16 @@ await runTest("PixelShiftTests.testStillSceneMergesToFullColour") { PixelShiftTe
 await runTest("PixelShiftTests.testMovementIsFoundAndFilledFromOneFrame") { PixelShiftTests().testMovementIsFoundAndFilledFromOneFrame() }
 await runTest("PixelShiftTests.testRenderAppliesBalanceExposureAndCurve") { PixelShiftTests().testRenderAppliesBalanceExposureAndCurve() }
 await runTest("PixelShiftTests.testDownsampleAndUpright") { PixelShiftTests().testDownsampleAndUpright() }
+
+await runTest("StarMeasureTests.testGaussianStarsMeasureTheirSize") { StarMeasureTests().testGaussianStarsMeasureTheirSize() }
+await runTest("StarMeasureTests.testSharperStarsGiveASmallerNumber") { StarMeasureTests().testSharperStarsGiveASmallerNumber() }
+await runTest("StarMeasureTests.testHotPixelAndEmptySkyGiveNoReading") { StarMeasureTests().testHotPixelAndEmptySkyGiveNoReading() }
+await runTest("StarMeasureTests.testStarCutByTheEdgeIsSkipped") { StarMeasureTests().testStarCutByTheEdgeIsSkipped() }
+await runTest("StarMeasureTests.testClippedStarIsLeftOutWhenOthersAreMeasured") { StarMeasureTests().testClippedStarIsLeftOutWhenOthersAreMeasured() }
+await runTest("StarMeasureTests.testSweepIsCentredOnFocus") { StarMeasureTests().testSweepIsCentredOnFocus() }
+await runTest("StarMeasureTests.testBestFocusIsTheBottomOfTheCurve") { StarMeasureTests().testBestFocusIsTheBottomOfTheCurve() }
+await runTest("StarMeasureTests.testBestAtTheEndOfTheRangeIsFlagged") { StarMeasureTests().testBestAtTheEndOfTheRangeIsFlagged() }
+await runTest("StarMeasureTests.testLinearLuma") { StarMeasureTests().testLinearLuma() }
 let failures = TestLog.shared.failureCount
-print(failures == 0 ? "All 88 tests passed" : "\(failures) checks failed")
+print(failures == 0 ? "All 97 tests passed" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)

@@ -60,13 +60,9 @@ enum Tool: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The version the tool is planned for, or nil when it works now.
-    var plannedVersion: String? {
-        switch self {
-        case .tether, .liveView, .cameraInfo, .hotPixels, .afFineTune, .filmScan, .lensTest, .focusStack, .pixelShift: return nil
-        case .starFocus: return "0.6"
-        }
-    }
+    /// The version the tool is planned for, or nil when it works now. Every
+    /// tool works now; this stays for tools added later.
+    var plannedVersion: String? { nil }
 
     /// What the tool will do, in a sentence.
     var summary: String {
@@ -80,7 +76,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .hotPixels:
             return "Takes a dark frame with the cap on, finds the pixels that stay bright, and compares them with earlier checks."
         case .starFocus:
-            return "Measures star size frame by frame while you focus, so you can find sharp focus at night."
+            return "Measures star size in a box you draw, from live view or full-size test shots, with a graph, and can step an autofocus lens to the sharpest point."
         case .filmScan:
             return "Shows a negative as a positive in live view, and turns each shot or a whole folder of scans into 16-bit positive TIFFs."
         case .afFineTune:

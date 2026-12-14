@@ -61,6 +61,7 @@ final class CameraSession: ObservableObject {
     /// Lens Test's series and results.
     let lensTest: LensTestModel
     let pixelShift: PixelShiftModel
+    let starFocus: StarFocusModel
 
     @Published private(set) var mode: Mode = .searching
     @Published private(set) var statusText = "Starting…"
@@ -120,12 +121,14 @@ final class CameraSession: ObservableObject {
         focusStack = FocusStackModel()
         lensTest = LensTestModel()
         pixelShift = PixelShiftModel()
+        starFocus = StarFocusModel()
         hotPixels.session = self
         fineTune.session = self
         filmScan.session = self
         focusStack.session = self
         lensTest.session = self
         pixelShift.session = self
+        starFocus.session = self
     }
 
     var hasCamera: Bool { device != nil }
@@ -331,6 +334,8 @@ final class CameraSession: ObservableObject {
             case .lensTest:
                 record("Lens test shot ready: \(photo.url.lastPathComponent)")
                 lensTest.arrived(photo.url)
+            case .starFocus:
+                starFocus.arrived(photo.url)
             }
         case .cameraInfo(let report):
             cameraInfo = report

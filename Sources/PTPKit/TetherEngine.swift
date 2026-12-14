@@ -33,6 +33,7 @@ public enum SideShot: String, Sendable, CaseIterable {
     case fineTune = "FineTune"
     case focusStack = "FocusStack"
     case lensTest = "LensTest"
+    case starFocus = "StarFocus"
 
     public var what: String {
         switch self {
@@ -41,6 +42,7 @@ public enum SideShot: String, Sendable, CaseIterable {
         case .fineTune: return "An AF fine-tune test shot"
         case .focusStack: return "A focus stack shot"
         case .lensTest: return "A lens test shot"
+        case .starFocus: return "A star focus test shot"
         }
     }
 }

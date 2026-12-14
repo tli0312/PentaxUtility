@@ -2,13 +2,13 @@
 
 Native Apple silicon tools for Pentax cameras on macOS. No Java, no Rosetta and no driver: it talks to the camera over USB through macOS's own Image Capture framework (ImageCaptureCore).
 
-Version 0.5.0 (development) · macOS 14 Sonoma or later · arm64 · unsigned by default · GPLv3
+Version 0.6.0 (development) · macOS 14 Sonoma or later · arm64 · unsigned by default · GPLv3
 
-PentaxUtility grew out of PentaxTether and Tether Viewer, and puts both in one app. The main window has a sidebar of tools. Tether, Live View, Camera Info, Hot Pixel Check, AF Fine-Tune Helper, Film Scanning, Focus Stacking, Lens Test and Pixel Shift are built, and the viewer is a window of the app. The other tools are placeholders that say which version they are planned for.
+PentaxUtility grew out of PentaxTether and Tether Viewer, and puts both in one app. The main window has a sidebar of tools. All ten tools are built: Tether, Live View, Camera Info, Hot Pixel Check, Star Focus Meter, AF Fine-Tune Helper, Film Scanning, Focus Stacking, Lens Test and Pixel Shift, and the viewer is a window of the app.
 
-## Status: 0.5, Pixel Shift
+## Status: 0.6, Star Focus Meter
 
-0.0.1 moved the PentaxTether 0.1.2 code into the new app. 0.1 added Live View and Camera Info, which were checked with a camera. 0.2 added Hot Pixel Check and AF Fine-Tune Helper, which were checked with a camera. 0.3 added Film Scanning, which was tried with film. 0.4 added Focus Stacking and Lens Test, not yet tried with a camera. 0.5 adds Pixel Shift, which merges the camera's four frames itself. [docs/TESTING.md](docs/TESTING.md) lists what to try.
+0.0.1 moved the PentaxTether 0.1.2 code into the new app. 0.1 added Live View and Camera Info, which were checked with a camera. 0.2 added Hot Pixel Check and AF Fine-Tune Helper, which were checked with a camera. 0.3 added Film Scanning, which was tried with film. 0.4 added Focus Stacking and Lens Test, not yet tried with a camera. 0.5 added Pixel Shift, which merges the camera's four frames itself. 0.6 adds Star Focus Meter, the last of the planned tools. 0.4 to 0.6 are still to be tried. [docs/TESTING.md](docs/TESTING.md) lists what to try.
 
 | Tool | Status |
 | --- | --- |
@@ -21,8 +21,8 @@ PentaxUtility grew out of PentaxTether and Tether Viewer, and puts both in one a
 | Film Scanning | Works (0.3) |
 | Focus Stacking | Built in 0.4, to be tried with a camera (merging is left to Helicon Focus, Zerene Stacker or similar) |
 | Lens Test | Built in 0.4, to be tried with a camera |
-| Pixel Shift | New in 0.5, to be tried with Pixel Shift files |
-| Star Focus Meter | Planned for 0.6, the last tool |
+| Pixel Shift | Built in 0.5, to be tried with Pixel Shift files |
+| Star Focus Meter | New in 0.6, to be tried under the night sky |
 
 Cameras: camera control is aimed at the K-1, K-1 Mark II, KP and K-3 Mark III. Older bodies will get the tools that work on files.
 
@@ -124,6 +124,18 @@ Merged pictures are saved as 16-bit TIFF files (LZW, sRGB) in a **Pixel Shift** 
 
 The frames are read with LibRaw. The order the sensor moved in is found from the picture itself; when the picture is too plain to tell, LibRaw's order for Pentax is used.
 
+## Star Focus Meter
+
+Helps you focus on stars at night. It shows one number, the half-flux radius of the stars in a box you draw: the radius in pixels that holds half of each star's light, as a median over the stars. It falls as the stars get sharper, so focus is best where it is smallest. A graph shows every reading, so the low point is easy to see while you turn the ring or step focus.
+
+- **The box:** drag on the picture to draw it around a few stars, away from the edges and from anything bright on the ground. **Whole Frame** measures everything. Green circles mark the stars measured; orange ones are clipped and are left out when enough others are measured.
+- **Live view:** with the camera in Pentax control mode, **Start Live View** and the number updates a few times a second. Live view is 720 × 480, so only bright stars register; point at one and draw the box around it.
+- **Test shots:** **Take Test Shot** (⌘↩) takes a full-resolution shot with the exposure set on the camera and measures it. It is slower but much more precise, and fainter stars count. **Repeat** keeps shooting until you press **Stop**, so you can turn the ring between shots. Test shots are kept apart from your photos, so they don't land in the save folder or the viewer, and each one replaces the last. With RAW+JPEG the JPEG is measured, because it opens much faster.
+- **Focus buttons:** with an autofocus lens, the buttons (or the arrow keys, as in Live View) step focus and count the position. **Set to 0** starts the count again and clears the readings. With a manual lens, turn the ring and watch the number.
+- **Find Best Focus:** with an autofocus lens, the camera steps focus through a range centred on where it is now (9 shots, 2 steps apart to start), takes a test shot at each, fits a curve to the star sizes and moves to the bottom of it, coming back from the same side to take up play in the focus drive. If the smallest stars were at one end of the range, it says so; sweep again from there.
+
+The number compares focus from one reading to the next. It depends on the lens, exposure and seeing, so it isn't an absolute measure, and wind or poor seeing make it jump; look at the trend rather than one reading.
+
 ## What changed from PentaxTether and Tether Viewer
 
 - **One app.** The tether window is now the Tether tool in a sidebar. Tether Viewer is now the viewer window, opened with Window > Open Viewer (⇧⌘T) or the Open Viewer button.
@@ -144,7 +156,7 @@ You need the Xcode Command Line Tools (or full Xcode). If `swift --version` does
 bash scripts/make-dmg.sh
 ```
 
-This builds `build/PentaxUtility.app` (arm64, ad-hoc signed) and `build/PentaxUtility-0.5.0.dmg`. To build only the app, run `bash scripts/build-app.sh`. The first build compiles LibRaw (in `ThirdParty/LibRaw`) as well, so it takes a few minutes longer than later ones.
+This builds `build/PentaxUtility.app` (arm64, ad-hoc signed) and `build/PentaxUtility-0.6.0.dmg`. To build only the app, run `bash scripts/build-app.sh`. The first build compiles LibRaw (in `ThirdParty/LibRaw`) as well, so it takes a few minutes longer than later ones.
 
 To run the tests:
 
@@ -164,12 +176,12 @@ They include a full connect, shoot and download run against a simulated camera, 
 
 - `Sources/PTPKit`: the camera protocol and the tethering loop, unchanged from PentaxTether. Foundation only, tested with a simulated camera (`Tests/PTPKitTests`, run by `swift run RunTests`). [docs/PROTOCOL.md](docs/PROTOCOL.md) lists each command.
 - `Sources/CameraKit`: finding and opening the camera (`CameraBrowser`), sending commands through ImageCaptureCore (`ICCTransport`), and the log files.
-- `Sources/ImageKit`: the viewer's folder logic (which files are photos, when a file has finished copying, RAW+JPEG pairs), tested in `Tests/ImageKitTests`. It also holds the live view analysis (histogram, peaking), the maker note reader for the shutter count, the hot pixel finder, the sharpness measure and the Pixel Shift merge.
+- `Sources/ImageKit`: the viewer's folder logic (which files are photos, when a file has finished copying, RAW+JPEG pairs), tested in `Tests/ImageKitTests`. It also holds the live view analysis (histogram, peaking), the maker note reader for the shutter count, the hot pixel finder, the sharpness measure, the Pixel Shift merge and the star size measure.
 - `ThirdParty/LibRaw`: LibRaw 0.22.3, unchanged, for reading the frames of Pixel Shift files. `ThirdParty/LibRawBridge` is the small C interface the app calls it through.
 - `Sources/PentaxUtility`: the app.
   - `App/`: the app, its settings, the sidebar and the list of tools.
   - `Camera/CameraSession.swift`: the one object that owns the camera connection, so only one thing sends commands at a time. Every tool goes through it.
-  - `Tools/`: one folder per tool (`Tether/`, `LiveView/`, `CameraInfo/`, `HotPixels/`, `AFFineTune/`, `FilmScan/`, `FocusStack/`, `LensTest/`, `PixelShift/`), and `Shared/` for reading photos into pixels.
+  - `Tools/`: one folder per tool (`Tether/`, `LiveView/`, `CameraInfo/`, `HotPixels/`, `AFFineTune/`, `FilmScan/`, `FocusStack/`, `LensTest/`, `PixelShift/`, `StarFocus/`), and `Shared/` for reading photos into pixels.
   - `Viewer/`: the viewer window, folder watching and image decoding.
 
 ## Distribution and signing

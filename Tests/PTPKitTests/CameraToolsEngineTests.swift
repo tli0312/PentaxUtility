@@ -131,6 +131,11 @@ final class CameraToolsEngineTests: XCTestCase {
         await waitFor { events.sideShotSaved(.lensTest) != nil }
         let lens = events.sideShotSaved(.lensTest)
         XCTAssertEqual(lens?.url.deletingLastPathComponent().path, sideFolder.appendingPathComponent("LensTest").path)
+
+        await engine.enqueue(.sideShot(.starFocus, autofocus: false))
+        await waitFor { events.sideShotSaved(.starFocus) != nil }
+        let star = events.sideShotSaved(.starFocus)
+        XCTAssertEqual(star?.url.deletingLastPathComponent().path, sideFolder.appendingPathComponent("StarFocus").path)
         XCTAssertNil(events.photoSaved, "side shots aren't counted as photos")
 
         await engine.stop()
