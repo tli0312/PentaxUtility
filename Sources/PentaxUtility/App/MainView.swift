@@ -5,16 +5,16 @@ import SwiftUI
 struct MainView: View {
     @ObservedObject var session: CameraSession
     @ObservedObject var settings: AppSettings
-    @SceneStorage("selectedTool") private var selectedTool = Tool.tether.rawValue
-
-    private var selection: Binding<Tool?> {
-        Binding(get: { Tool(rawValue: selectedTool) ?? .tether },
-                set: { selectedTool = ($0 ?? .tether).rawValue })
-    }
+    /// The tool last shown, kept between launches.
+    @SceneStorage("selectedTool") private var savedTool = Tool.tether.rawValue
+    /// The sidebar selection. A plain @State, not a binding built over
+    /// @SceneStorage: with the built binding the row highlighted but the
+    /// detail pane didn't change.
+    @State private var selection: Tool? = .tether
 
     var body: some View {
         NavigationSplitView {
-            List(selection: selection) {
+            List(selection: $selection) {
                 ForEach(Tool.Group.allCases, id: \.self) { group in
                     Section(group.rawValue) {
                         ForEach(Tool.allCases.filter { $0.group == group }) { tool in
@@ -25,9 +25,19 @@ struct MainView: View {
             }
             .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 280)
         } detail: {
-            detail(for: Tool(rawValue: selectedTool) ?? .tether)
+            let tool = selection ?? .tether
+            // .id makes SwiftUI build the new tool's view instead of trying to
+            // update the old one in place, which NavigationSplitView can skip.
+            detail(for: tool)
+                .id(tool)
         }
-        .onAppear { session.start() }
+        .onAppear {
+            selection = Tool(rawValue: savedTool) ?? .tether
+            session.start()
+        }
+        .onChange(of: selection) { _, tool in
+            savedTool = (tool ?? .tether).rawValue
+        }
     }
 
     @ViewBuilder private func detail(for tool: Tool) -> some View {
