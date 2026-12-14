@@ -1,0 +1,44 @@
+import Foundation
+
+// Runs every test and exits with 1 if any check failed.
+// Usage: swift run RunTests
+
+print("PentaxUtility tests")
+await runTest("ContainerTests.testCommandContainer") { ContainerTests().testCommandContainer() }
+await runTest("ContainerTests.testResponseContainer") { ContainerTests().testResponseContainer() }
+await runTest("ContainerTests.testStripDataHeaderOnlyWhenItIsOne") { ContainerTests().testStripDataHeaderOnlyWhenItIsOne() }
+await runTest("DatasetTests.testDeviceInfo") { try DatasetTests().testDeviceInfo() }
+await runTest("DatasetTests.testBigEndianStringFromK1") { try DatasetTests().testBigEndianStringFromK1() }
+await runTest("DatasetTests.testEnumerationDescriptor") { try DatasetTests().testEnumerationDescriptor() }
+await runTest("DatasetTests.testSignedRangeDescriptor") { try DatasetTests().testSignedRangeDescriptor() }
+await runTest("DatasetTests.testConditions") { try DatasetTests().testConditions() }
+await runTest("ModelTests.testIdentify") { ModelTests().testIdentify() }
+await runTest("TransferTests.testCandidateInfo") { try TransferTests().testCandidateInfo() }
+await runTest("TransferTests.testUnsafeNamesAreRejected") { TransferTests().testUnsafeNamesAreRejected() }
+await runTest("TransferTests.testUniqueURL") { TransferTests().testUniqueURL() }
+await runTest("TransferTests.testAssemblerWithSeek") { try TransferTests().testAssemblerWithSeek() }
+await runTest("EngineTests.testConnectCaptureDownloadAndQuit") { try await EngineTests().testConnectCaptureDownloadAndQuit() }
+await runTest("EngineTests.testControlsAndSetting") { try await EngineTests().testControlsAndSetting() }
+await runTest("EngineTests.testUnknownModelFallsBackToBasicMode") { try await EngineTests().testUnknownModelFallsBackToBasicMode() }
+await runTest("ImageFormatsTests.testPentaxAndCommonFormatsAreCandidates") { ImageFormatsTests().testPentaxAndCommonFormatsAreCandidates() }
+await runTest("ImageFormatsTests.testHiddenMetadataAndOtherFilesAreSkipped") { ImageFormatsTests().testHiddenMetadataAndOtherFilesAreSkipped() }
+await runTest("ImageFormatsTests.testRawDetection") { ImageFormatsTests().testRawDetection() }
+await runTest("ImageFormatsTests.testHiddenSubfoldersAreSkipped") { ImageFormatsTests().testHiddenSubfoldersAreSkipped() }
+await runTest("SessionTests.testShotsAreOrderedByArrival") { SessionTests().testShotsAreOrderedByArrival() }
+await runTest("SessionTests.testRawAndJpegPairBecomeOneShot") { SessionTests().testRawAndJpegPairBecomeOneShot() }
+await runTest("SessionTests.testRawOnlyShotShowsRawEvenWhenJpegPreferred") { SessionTests().testRawOnlyShotShowsRawEvenWhenJpegPreferred() }
+await runTest("SessionTests.testRewriteKeepsPlaceInSession") { SessionTests().testRewriteKeepsPlaceInSession() }
+await runTest("SessionTests.testRemovingOneHalfOfPairKeepsShot") { SessionTests().testRemovingOneHalfOfPairKeepsShot() }
+await runTest("SessionTests.testReplaceAllGroupsAndSorts") { SessionTests().testReplaceAllGroupsAndSorts() }
+await runTest("StabilityTrackerTests.testGrowingFileWaitsThenBecomesReady") { StabilityTrackerTests().testGrowingFileWaitsThenBecomesReady() }
+await runTest("StabilityTrackerTests.testEmptyFileNeverReady") { StabilityTrackerTests().testEmptyFileNeverReady() }
+await runTest("StabilityTrackerTests.testVanishedFileIsGone") { StabilityTrackerTests().testVanishedFileIsGone() }
+await runTest("StabilityTrackerTests.testTrackingTwiceDoesNotRestartTheClock") { StabilityTrackerTests().testTrackingTwiceDoesNotRestartTheClock() }
+await runTest("LaunchOptionsTests.testFullscreenShStyleArguments") { LaunchOptionsTests().testFullscreenShStyleArguments() }
+await runTest("LaunchOptionsTests.testLoopAndDisplay") { LaunchOptionsTests().testLoopAndDisplay() }
+await runTest("LaunchOptionsTests.testSystemArgumentsAreIgnored") { LaunchOptionsTests().testSystemArgumentsAreIgnored() }
+await runTest("LaunchOptionsTests.testTildeIsExpanded") { LaunchOptionsTests().testTildeIsExpanded() }
+
+let failures = TestLog.shared.failureCount
+print(failures == 0 ? "All 34 tests passed" : "\(failures) checks failed")
+exit(failures == 0 ? 0 : 1)
