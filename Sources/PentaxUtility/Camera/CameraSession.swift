@@ -62,6 +62,8 @@ final class CameraSession: ObservableObject {
     let lensTest: LensTestModel
     let pixelShift: PixelShiftModel
     let starFocus: StarFocusModel
+    /// Sensor Dust Check's test shots and history.
+    let dustCheck: DustCheckModel
 
     @Published private(set) var mode: Mode = .searching
     @Published private(set) var statusText = "Starting…"
@@ -125,6 +127,7 @@ final class CameraSession: ObservableObject {
         lensTest = LensTestModel()
         pixelShift = PixelShiftModel()
         starFocus = StarFocusModel()
+        dustCheck = DustCheckModel()
         hotPixels.session = self
         fineTune.session = self
         filmScan.session = self
@@ -132,6 +135,7 @@ final class CameraSession: ObservableObject {
         lensTest.session = self
         pixelShift.session = self
         starFocus.session = self
+        dustCheck.session = self
     }
 
     var hasCamera: Bool { device != nil }
@@ -347,6 +351,9 @@ final class CameraSession: ObservableObject {
                 lensTest.arrived(photo.url)
             case .starFocus:
                 starFocus.arrived(photo.url)
+            case .dustCheck:
+                record("Dust check shot ready: \(photo.url.lastPathComponent)")
+                dustCheck.arrived(photo.url)
             }
         case .cameraInfo(let report):
             cameraInfo = report

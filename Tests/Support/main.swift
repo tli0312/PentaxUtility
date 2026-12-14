@@ -49,6 +49,15 @@ await runTest("HotPixelTests.testLitFrameIsFlagged") { HotPixelTests().testLitFr
 await runTest("HotPixelTests.testCountStopsAtTheMaximum") { HotPixelTests().testCountStopsAtTheMaximum() }
 await runTest("HotPixelTests.testCompareFindsNewStillAndGone") { HotPixelTests().testCompareFindsNewStillAndGone() }
 await runTest("HotPixelTests.testTinyOrShortInputDoesNotCrash") { HotPixelTests().testTinyOrShortInputDoesNotCrash() }
+await runTest("DustFinderTests.testFindsDustAndLeavesTheEdgeOut") { DustFinderTests().testFindsDustAndLeavesTheEdgeOut() }
+await runTest("DustFinderTests.testSensitivityDecidesTheFaintSpots") { DustFinderTests().testSensitivityDecidesTheFaintSpots() }
+await runTest("DustFinderTests.testFalloffAndGradientAloneFindNothing") { DustFinderTests().testFalloffAndGradientAloneFindNothing() }
+await runTest("DustFinderTests.testLargePhotoIsMeasuredSmallButReportedFullSize") { DustFinderTests().testLargePhotoIsMeasuredSmallButReportedFullSize() }
+await runTest("DustFinderTests.testBusyDarkAndBrightPhotosAreFlagged") { DustFinderTests().testBusyDarkAndBrightPhotosAreFlagged() }
+await runTest("DustFinderTests.testRGBAGivesTheSameSpots") { DustFinderTests().testRGBAGivesTheSameSpots() }
+await runTest("DustFinderTests.testCompareFindsNewStillAndGone") { DustFinderTests().testCompareFindsNewStillAndGone() }
+await runTest("DustFinderTests.testGradesAndVerdict") { DustFinderTests().testGradesAndVerdict() }
+await runTest("DustFinderTests.testTinyOrShortInputDoesNotCrash") { DustFinderTests().testTinyOrShortInputDoesNotCrash() }
 await runTest("SharpnessTests.testSharpScoresHigherThanBlurred") { SharpnessTests().testSharpScoresHigherThanBlurred() }
 await runTest("SharpnessTests.testFlatPatchScoresZero") { SharpnessTests().testFlatPatchScoresZero() }
 await runTest("SharpnessTests.testBestFindsThePeakBetweenSettings") { SharpnessTests().testBestFindsThePeakBetweenSettings() }
@@ -109,5 +118,5 @@ await runTest("StarMeasureTests.testBestFocusIsTheBottomOfTheCurve") { StarMeasu
 await runTest("StarMeasureTests.testBestAtTheEndOfTheRangeIsFlagged") { StarMeasureTests().testBestAtTheEndOfTheRangeIsFlagged() }
 await runTest("StarMeasureTests.testLinearLuma") { StarMeasureTests().testLinearLuma() }
 let failures = TestLog.shared.failureCount
-print(failures == 0 ? "All 102 tests passed" : "\(failures) checks failed")
+print(failures == 0 ? "All 111 tests passed" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)

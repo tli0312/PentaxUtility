@@ -1,8 +1,8 @@
-# Trying 0.7 with a camera
+# Trying 0.8 with a camera
 
-A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6 and the camera clock in 0.7, and these are still to be tried. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
+A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6 and Sensor Dust Check in 0.8, and these are still to be tried. The camera clock from 0.7 was checked on a KP. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
-Before you start: `swift run RunTests` should end with "All 102 tests passed".
+Before you start: `swift run RunTests` should end with "All 111 tests passed".
 
 ## Live View
 
@@ -42,6 +42,17 @@ Before you start: `swift run RunTests` should end with "All 102 tests passed".
 5. Try Low, Medium and High sensitivity on a dropped dark frame and note the counts.
 6. Drop an ordinary photo. It should warn that it's too bright and not add it to the history.
 7. Optional: run Pixel Mapping in the camera's setup menu, then check again and note how many are gone.
+
+## Sensor Dust Check (new in 0.8)
+
+1. Open Sensor Dust Check. Put on a lens of 50 mm or longer, switch it to manual focus and turn it to the closest distance. Set f/16 or f/22, about +1 EV, and RAW+JPEG in the tool.
+2. Point at a clear sky (or a plain white wall with focus at infinity) and press Take Test Shot. Check the result shows the RAW file's name, the aperture, a verdict, a map and the darkest spots.
+3. Check the test shot is not in the save folder or the viewer.
+4. Look at the map with Raised contrast on. The rings should sit on the dark specks you can see in the picture. Note any ring on nothing, or any clear speck without a ring.
+5. Take a second test shot without changing lenses. Nearly every spot should show as "still there".
+6. Try Low, Medium and High sensitivity on a dropped test shot and note the counts.
+7. Drop an ordinary photo with detail in it. It should say the photo isn't plain enough and not add it to the history. Try one at f/5.6 too: it should note the wide aperture.
+8. Optional: run Dust Removal in the camera's setup menu, or clean the sensor, then check again and note how many spots are gone. Try the K-1 and K-3 Mark III after a day of lens changes.
 
 ## AF Fine-Tune Helper
 
