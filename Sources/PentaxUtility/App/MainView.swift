@@ -7,37 +7,47 @@ struct MainView: View {
     @ObservedObject var settings: AppSettings
     /// The tool last shown, kept between launches.
     @SceneStorage("selectedTool") private var savedTool = Tool.tether.rawValue
-    /// The sidebar selection. A plain @State, not a binding built over
-    /// @SceneStorage: with the built binding the row highlighted but the
-    /// detail pane didn't change.
-    @State private var selection: Tool? = .tether
+    /// The tool shown on the right.
+    @State private var selection: Tool = .tether
 
     var body: some View {
         NavigationSplitView {
-            List(selection: $selection) {
+            // Each row is a button rather than a List selection: in 0.1.0 a
+            // click on a row didn't change the List's selection on a tester's Mac.
+            List {
                 ForEach(Tool.Group.allCases, id: \.self) { group in
                     Section(group.rawValue) {
                         ForEach(Tool.allCases.filter { $0.group == group }) { tool in
-                            ToolRow(tool: tool).tag(tool as Tool?)
+                            Button {
+                                choose(tool)
+                            } label: {
+                                ToolRow(tool: tool, selected: tool == selection)
+                            }
+                            .buttonStyle(.plain)
+                            .listRowInsets(EdgeInsets(top: 1, leading: 6, bottom: 1, trailing: 6))
                         }
                     }
                 }
             }
+            .listStyle(.sidebar)
             .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 280)
         } detail: {
-            let tool = selection ?? .tether
             // .id makes SwiftUI build the new tool's view instead of trying to
-            // update the old one in place, which NavigationSplitView can skip.
-            detail(for: tool)
-                .id(tool)
+            // update the old one in place.
+            detail(for: selection)
+                .id(selection)
         }
         .onAppear {
             selection = Tool(rawValue: savedTool) ?? .tether
             session.start()
         }
-        .onChange(of: selection) { _, tool in
-            savedTool = (tool ?? .tether).rawValue
-        }
+    }
+
+    private func choose(_ tool: Tool) {
+        guard tool != selection else { return }
+        session.record("Showing tool: \(tool.title)")
+        selection = tool
+        savedTool = tool.rawValue
     }
 
     @ViewBuilder private func detail(for tool: Tool) -> some View {
@@ -56,6 +66,7 @@ struct MainView: View {
 
 private struct ToolRow: View {
     let tool: Tool
+    let selected: Bool
 
     var body: some View {
         HStack {
@@ -64,11 +75,16 @@ private struct ToolRow: View {
             if let version = tool.plannedVersion {
                 Text(version)
                     .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(selected ? Color.white.opacity(0.8) : Color.secondary)
                     .help("Planned for version \(version)")
             }
         }
-        .foregroundStyle(tool.plannedVersion == nil ? Color.primary : Color.secondary)
+        .foregroundStyle(selected ? Color.white : tool.plannedVersion == nil ? Color.primary : Color.secondary)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 5).fill(selected ? Color.accentColor : Color.clear))
+        .contentShape(Rectangle())
     }
 }
 
