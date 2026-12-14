@@ -2,13 +2,13 @@
 
 Native Apple silicon tools for Pentax cameras on macOS. No Java, no Rosetta and no driver: it talks to the camera over USB through macOS's own Image Capture framework (ImageCaptureCore).
 
-Version 0.9.1 (development) · macOS 14 Sonoma or later · arm64 · unsigned by default · GPLv3
+Version 0.9.2 (development) · macOS 14 Sonoma or later · arm64 · unsigned by default · GPLv3
 
 PentaxUtility grew out of PentaxTether and Tether Viewer, and puts both in one app. The main window has a sidebar of tools. The first ten tools are built: Tether, Live View, Camera Info, Hot Pixel Check, Star Focus Meter, AF Fine-Tune Helper, Film Scanning, Focus Stacking, Lens Test and Pixel Shift, and the viewer is a window of the app. Sensor Dust Check came in 0.8 and Camera Health Log in 0.9.
 
 ## Status: 0.9, camera health log
 
-0.0.1 moved the PentaxTether 0.1.2 code into the new app. 0.1 added Live View and Camera Info, which were checked with a camera. 0.2 added Hot Pixel Check and AF Fine-Tune Helper, which were checked with a camera. 0.3 added Film Scanning, which was tried with film. 0.4 added Focus Stacking and Lens Test, not yet tried with a camera. 0.5 added Pixel Shift, which merges the camera's four frames itself. 0.6 added Star Focus Meter, the last of the first ten tools. 0.7 added setting the camera's clock from the Mac, in Camera Info, which was checked on a KP. 0.8 adds Sensor Dust Check, 0.8.1 fixes focus not moving in Focus Stacking, Star Focus Meter's sweep and the AF Fine-Tune Helper, 0.8.2 makes Focus Stacking's range buttons move exactly as far as the series does, 0.8.3 has Focus Stacking check in live view whether each move holds through the shot, and 0.8.4 splits larger gaps into even moves the KP accepts; Focus Stacking then worked on a KP, with 12 steps between shots a good fit. 0.9 adds Camera Health Log, and 0.9.1 fixes a test shot getting stuck in AF Fine-Tune Helper when the camera starts sending the file over. Lens Test, Pixel Shift, Star Focus Meter, Sensor Dust Check and Camera Health Log are still to be tried with a camera. [docs/TESTING.md](docs/TESTING.md) lists what to try.
+0.0.1 moved the PentaxTether 0.1.2 code into the new app. 0.1 added Live View and Camera Info, which were checked with a camera. 0.2 added Hot Pixel Check and AF Fine-Tune Helper, which were checked with a camera. 0.3 added Film Scanning, which was tried with film. 0.4 added Focus Stacking and Lens Test, not yet tried with a camera. 0.5 added Pixel Shift, which merges the camera's four frames itself. 0.6 added Star Focus Meter, the last of the first ten tools. 0.7 added setting the camera's clock from the Mac, in Camera Info, which was checked on a KP. 0.8 adds Sensor Dust Check, 0.8.1 fixes focus not moving in Focus Stacking, Star Focus Meter's sweep and the AF Fine-Tune Helper, 0.8.2 makes Focus Stacking's range buttons move exactly as far as the series does, 0.8.3 has Focus Stacking check in live view whether each move holds through the shot, and 0.8.4 splits larger gaps into even moves the KP accepts; Focus Stacking then worked on a KP, with 12 steps between shots a good fit. 0.9 adds Camera Health Log, and 0.9.1 fixes a test shot getting stuck in AF Fine-Tune Helper when the camera starts sending the file over. 0.9.2 fixes Lens Test leaving most apertures blank when the camera is in M: the shutter speed now follows each aperture, darker shots are still measured and named as underexposed, Pixel Shift files are recognised, and each measurement is logged. Pixel Shift merging worked with a KP file. Star Focus Meter, Sensor Dust Check and Camera Health Log are still to be tried with a camera. [docs/TESTING.md](docs/TESTING.md) lists what to try.
 
 | Tool | Status |
 | --- | --- |
@@ -22,8 +22,8 @@ PentaxUtility grew out of PentaxTether and Tether Viewer, and puts both in one a
 | AF Fine-Tune Helper | Works (0.2) |
 | Film Scanning | Works (0.3) |
 | Focus Stacking | Works on a KP (0.8.4); merging is left to Helicon Focus, Zerene Stacker or similar |
-| Lens Test | Built in 0.4, to be tried with a camera |
-| Pixel Shift | Built in 0.5, to be tried with Pixel Shift files |
+| Lens Test | Tried on a KP in 0.9.1; 0.9.2 fixes blank results in M, to be tried again |
+| Pixel Shift | Works with a KP file (0.9.1) |
 | Star Focus Meter | New in 0.6, to be tried under the night sky |
 
 Cameras: camera control is aimed at the K-1, K-1 Mark II, KP and K-3 Mark III. Older bodies will get the tools that work on files.
@@ -133,9 +133,9 @@ The camera has no focus distance it reports, so the range is counted in its own 
 Measures how sharp a lens is in the centre, halfway out and in the corners, at each aperture, and how much darker the middle and the corners are.
 
 - **Save Chart PDF…** saves a printable chart of black squares turned 5 degrees. Print it at 100%, mount it flat, and fill the frame with it, square to the camera on a tripod.
-- **Shoot each aperture:** with the camera in Pentax control mode and the lens at its A position, pick the apertures (or **Wide Open and Full Stops**) and press **Start Series** (⌘↩). The tool sets each aperture, shoots, and puts the aperture back at the end. Autofocus can run on the first shot only, on every shot, or not at all. The shots are saved in `Lens Tests/<date and time>` in the save folder.
+- **Shoot each aperture:** with the camera in Pentax control mode and the lens at its A position, pick the apertures (or **Wide Open and Full Stops**) and press **Start Series** (⌘↩). The tool sets each aperture, shoots, and puts the aperture back at the end. In Av mode the camera keeps the exposure even. In M the shutter speed follows each aperture, one stop slower for each stop down, so every shot gets the same exposure, and it goes back at the end too. Turn Pixel Shift off first: a Pixel Shift shot stops the series with a message, since each file holds four frames. Autofocus can run on the first shot only, on every shot, or not at all. The shots are saved in `Lens Tests/<date and time>` in the save folder.
 - **Drop shots:** you can also drop or choose chart shots you took yourself, PEF, DNG or JPEG. The aperture, lens and focal length come from each file.
-- **Results:** sharpness is MTF50 in line pairs per picture height (lp/ph), measured with the slanted-edge method on an edge running up and down and one running across in each of nine places, then averaged per ring. The table and chart compare the shots, the picture shows where it measured (red where no clean edge was found), and **Save CSV…** saves the numbers.
+- **Results:** sharpness is MTF50 in line pairs per picture height (lp/ph), measured with the slanted-edge method on an edge running up and down and one running across in each of nine places, then averaged per ring. The table and chart compare the shots, the picture shows where it measured (red where no clean edge was found), and **Save CSV…** saves the numbers. Every shot gets a row; the Note column says when it was underexposed, was a Pixel Shift file, or had places with no clean edge, and the log gets one line per measurement with the values and the white paper's brightness. Before 0.9.2 a series in M got darker with each stop down until no edge was found, and those rows came out blank.
 - **Light falloff** is read from the chart's white paper, in stops darker than the centre, so it only means something when the chart is lit evenly.
 
 RAW files are read with sharpening and noise reduction off. The numbers compare your own lenses and apertures under the same setup; they aren't lab figures, and macOS may apply the lens's own corrections to some RAW files.
@@ -185,7 +185,7 @@ You need the Xcode Command Line Tools (or full Xcode). If `swift --version` does
 bash scripts/make-dmg.sh
 ```
 
-This builds `build/PentaxUtility.app` (arm64, ad-hoc signed) and `build/PentaxUtility-0.9.1.dmg`. To build only the app, run `bash scripts/build-app.sh`. The first build compiles LibRaw (in `ThirdParty/LibRaw`) as well, so it takes a few minutes longer than later ones.
+This builds `build/PentaxUtility.app` (arm64, ad-hoc signed) and `build/PentaxUtility-0.9.2.dmg`. To build only the app, run `bash scripts/build-app.sh`. The first build compiles LibRaw (in `ThirdParty/LibRaw`) as well, so it takes a few minutes longer than later ones.
 
 To run the tests:
 

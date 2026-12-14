@@ -34,11 +34,18 @@ struct LensShotResult: Identifiable, Sendable {
     let focalLength: Double?
     let pictureHeight: Int
     let zones: [LensZoneResult]
+    /// What was found, in words, for the log and the table's note.
+    let report: LensTestReport
 
     var name: String { url.lastPathComponent }
     var label: String { aperture ?? (url.lastPathComponent as NSString).deletingPathExtension }
+    var note: String? { report.note }
 
     func sharpness(_ ring: LensZone.Ring) -> Double? {
+        Self.sharpness(zones, ring)
+    }
+
+    static func sharpness(_ zones: [LensZoneResult], _ ring: LensZone.Ring) -> Double? {
         let values = zones.filter { $0.zone.ring == ring }.compactMap { $0.sharpness }
         return values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
     }
@@ -59,7 +66,6 @@ final class LensTestModel: ObservableObject {
     enum Phase: Equatable {
         case idle
         case shooting(shot: Int, of: Int, aperture: String)
-        case measuring(String)
     }
 
     enum Focus: String, CaseIterable, Identifiable {
@@ -80,6 +86,9 @@ final class LensTestModel: ObservableObject {
     @Published private(set) var shown: LensShotResult?
     @Published private(set) var message: String?
     @Published private(set) var folder: URL?
+    /// The photo being measured now, and how many wait behind it.
+    @Published private(set) var measuringName: String?
+    @Published private(set) var waitingToMeasure = 0
     @Published var selected: Set<Int64> = []
     @Published var focus: Focus {
         didSet { UserDefaults.standard.set(focus.rawValue, forKey: "lensTestFocus") }
@@ -87,8 +96,12 @@ final class LensTestModel: ObservableObject {
 
     weak var session: CameraSession?
     private var plan: [(value: Int64, label: String)] = []
+    /// In M, the shutter speed for each step of the plan, so every shot gets
+    /// the same exposure.
+    private var shutterPlan: [Int64?] = []
     private var index = 0
     private var restoreValue: Int64?
+    private var restoreShutter: Int64?
     private var pending: [URL] = []
     private var quiet: Task<Void, Never>?
     private var timeout: Task<Void, Never>?
@@ -110,6 +123,49 @@ final class LensTestModel: ObservableObject {
 
     var apertureControl: ExposureControl? {
         session?.controls.first { $0.kind == .aperture }
+    }
+
+    var shutterControl: ExposureControl? {
+        session?.controls.first { $0.kind == .shutter }
+    }
+
+    /// M on the mode dial: the camera keeps the shutter speed and ISO, so each
+    /// smaller aperture would come out darker unless the shutter follows.
+    var isManualExposure: Bool {
+        session?.conditions?.exposureMode == 8
+    }
+
+    /// Shutter speeds that keep the exposure the same as now, at the
+    /// aperture `current` and the shutter's current speed, or nil for a step
+    /// the camera's speeds can't match. The note says what was done, for the
+    /// log.
+    nonisolated static func matchingShutters(apertures: [Int64], current: Int64, shutter: ExposureControl)
+        -> (values: [Int64?], note: String) {
+        guard current > 0, let start = PentaxFormat.shutterSeconds(shutter.current), start > 0 else {
+            return ([Int64?](repeating: nil, count: apertures.count), "the shutter speed couldn't be read, so it stays as set")
+        }
+        let choices = shutter.allowed.map { PentaxFormat.shutterSeconds($0) ?? 0 }
+        var values: [Int64?] = []
+        var parts: [String] = []
+        var worst = 0.0
+        for aperture in apertures {
+            let stops = ExposureMatch.stops(from: Double(current) / 100, to: Double(aperture) / 100)
+            if let match = ExposureMatch.shutter(start: start, stops: stops, choices: choices) {
+                let value = shutter.allowed[match.index]
+                values.append(value)
+                worst = max(worst, abs(match.offBy))
+                let fLabel = PentaxFormat.aperture(Double(aperture) / 100)
+                let speed = shutter.labels.indices.contains(match.index) ? shutter.labels[match.index] : PentaxFormat.shutter(value)
+                parts.append(fLabel + " " + speed)
+            } else {
+                values.append(nil)
+            }
+        }
+        var note = "shutter follows the aperture: " + parts.joined(separator: ", ")
+        if worst > 0.5 {
+            note += String(format: " (up to %.1f stops off where the camera's speeds run out)", worst)
+        }
+        return (values, note)
     }
 
     /// Wide open and each full stop, as a starting choice.
@@ -144,11 +200,25 @@ final class LensTestModel: ObservableObject {
         }
         self.folder = folder
         message = nil
+        shutterPlan = plan.map { _ in nil }
+        restoreShutter = nil
+        var exposureNote = ""
+        if isManualExposure {
+            if let shutter = shutterControl, shutter.changeable, !shutter.allowed.isEmpty {
+                let matched = Self.matchingShutters(apertures: plan.map { $0.value }, current: control.current, shutter: shutter)
+                shutterPlan = matched.values
+                restoreShutter = shutter.current
+                exposureNote = "; camera in M, " + matched.note
+            } else {
+                message = "The camera is in M and its shutter speed can't be changed from here, so each smaller aperture will be darker and may be too dark to measure. Av mode keeps the exposure even."
+                exposureNote = "; camera in M, shutter speed can't be changed, exposure will drop with each stop"
+            }
+        }
         restoreValue = control.current
         stopAfterShot = false
         index = 0
         session.clearSideShotFiles(.lensTest)
-        session.record("Lens test: \(plan.map { $0.label }.joined(separator: " ")) into \(folder.lastPathComponent)")
+        session.record("Lens test: \(plan.map { $0.label }.joined(separator: " ")) into \(folder.lastPathComponent)\(exposureNote)")
         take()
     }
 
@@ -165,9 +235,11 @@ final class LensTestModel: ObservableObject {
         phase = .shooting(shot: index + 1, of: plan.count, aperture: step.label)
         pending = []
         let autofocus = focus == .everyShot || (focus == .firstShot && index == 0)
-        let commands: [TetherCommand] = [.setProperty(code: control.code, value: step.value),
-                                         .pause(seconds: 1),
-                                         .sideShot(.lensTest, autofocus: autofocus)]
+        var commands: [TetherCommand] = [.setProperty(code: control.code, value: step.value)]
+        if index < shutterPlan.count, let speed = shutterPlan[index], let shutter = shutterControl {
+            commands.append(.setProperty(code: shutter.code, value: speed))
+        }
+        commands += [.pause(seconds: 1), .sideShot(.lensTest, autofocus: autofocus)]
         guard session.send(commands) else {
             phase = .idle
             return
@@ -195,6 +267,15 @@ final class LensTestModel: ObservableObject {
             let file = self.pending.first(where: { ImageFormats.isRaw($0) }) ?? self.pending.first
             if let file { self.enqueueMeasure(file, aperture: self.plan[self.index].label) }
             self.index += 1
+            if let file, ImageFormats.isRaw(file) {
+                let pixelShift = await Task.detached(priority: .userInitiated) { () -> Bool in
+                    LensTestModel.isPixelShift(file)
+                }.value
+                if pixelShift, self.isShooting {
+                    self.stopForPixelShift(file)
+                    return
+                }
+            }
             if self.stopAfterShot || self.index >= self.plan.count {
                 self.finish()
             } else {
@@ -203,13 +284,39 @@ final class LensTestModel: ObservableObject {
         }
     }
 
+    /// Pixel Shift puts four frames in each file, about four times the size,
+    /// so the series stops at the first one and says why.
+    private func stopForPixelShift(_ file: URL) {
+        let name = file.lastPathComponent
+        var size = ""
+        if let bytes = try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize {
+            size = " (\(bytes / 1_000_000) MB)"
+        }
+        let more = index < plan.count ? " The series stopped after this shot." : ""
+        message = "\(name)\(size) is a Pixel Shift file, so Pixel Shift is on in the camera.\(more) Turn Pixel Shift off on the camera and start the series again. This shot is still measured, but compare its numbers only with other Pixel Shift shots."
+        session?.record("Lens test: \(name) is a Pixel Shift file with 4 frames, so Pixel Shift is on in the camera; series stopped")
+        finish()
+    }
+
+    /// True when a RAW file holds more than one frame, as Pixel Shift files do.
+    nonisolated static func isPixelShift(_ url: URL) -> Bool {
+        guard ImageFormats.isRaw(url), case .success(let info) = PixelShiftMerger.info(url) else { return false }
+        return info.frameCount > 1
+    }
+
     private func finish() {
         timeout?.cancel()
         if isShooting { phase = .idle }
+        var restore: [TetherCommand] = []
         if let restoreValue, let control = apertureControl {
-            session?.send([.setProperty(code: control.code, value: restoreValue)], stopLiveView: false)
+            restore.append(.setProperty(code: control.code, value: restoreValue))
         }
+        if let restoreShutter, let shutter = shutterControl {
+            restore.append(.setProperty(code: shutter.code, value: restoreShutter))
+        }
+        if !restore.isEmpty { session?.send(restore, stopLiveView: false) }
         restoreValue = nil
+        restoreShutter = nil
         stopAfterShot = false
     }
 
@@ -222,74 +329,112 @@ final class LensTestModel: ObservableObject {
 
     private func enqueueMeasure(_ url: URL, aperture: String?) {
         measureQueue.append((url, aperture))
-        if !measuring { measureNext() }
+        if measuring {
+            waitingToMeasure = measureQueue.count
+        } else {
+            measureNext()
+        }
     }
 
+    /// Photos are measured one at a time, so a run of large RAW files doesn't
+    /// hold several decoded pictures in memory at once.
     private func measureNext() {
         guard !measureQueue.isEmpty else {
             measuring = false
-            if case .measuring = phase { phase = .idle }
+            measuringName = nil
+            waitingToMeasure = 0
             return
         }
         measuring = true
         let (url, aperture) = measureQueue.removeFirst()
-        if !isShooting { phase = .measuring(url.lastPathComponent) }
+        measuringName = url.lastPathComponent
+        waitingToMeasure = measureQueue.count
         Task { @MainActor [weak self] in
             let outcome = await Task.detached(priority: .userInitiated) { () -> MeasureOutcome in
-                LensTestModel.measureFile(url, aperture: aperture)
+                autoreleasepool { () -> MeasureOutcome in
+                    LensTestModel.measureFile(url, aperture: aperture)
+                }
             }.value
             guard let self else { return }
-            if let result = outcome.result {
-                self.results.append(result)
+            let result = outcome.result
+            self.results.append(result)
+            if outcome.preview != nil || self.shown == nil {
                 self.shown = result
                 self.preview = outcome.preview
-                let found = result.zones.filter { $0.sharpness != nil }.count
-                if found < result.zones.count {
-                    self.message = "\(result.name): no clean edge found in \(result.zones.count - found) of 9 places. Fill the frame with the chart, square to the camera."
-                }
-            } else if let error = outcome.error {
-                self.message = error
             }
+            self.session?.record(result.report.logLine)
             self.measureNext()
         }
     }
 
     private struct MeasureOutcome: @unchecked Sendable {
-        var result: LensShotResult?
+        var result: LensShotResult
         var preview: CGImage?
-        var error: String?
     }
 
     nonisolated private static func measureFile(_ url: URL, aperture: String?) -> MeasureOutcome {
+        let started = Date()
         let facts = PhotoPixels.facts(url)
-        guard let image = PhotoPixels.image(url) else {
-            return MeasureOutcome(result: nil, preview: nil, error: "Couldn't open \(url.lastPathComponent) as a photo.")
+        let pixelShift = isPixelShift(url)
+        let label = aperture ?? facts.apertureLabel
+        let name = url.lastPathComponent
+
+        func failed(_ why: String) -> MeasureOutcome {
+            let report = LensTestReport(name: name, aperture: label, seconds: Date().timeIntervalSince(started),
+                                        pixelShift: pixelShift, failure: why)
+            let result = LensShotResult(url: url, aperture: label, fNumber: facts.fNumber, lens: facts.lens,
+                                        focalLength: facts.focalLength, pictureHeight: 0, zones: [], report: report)
+            return MeasureOutcome(result: result, preview: nil)
         }
-        let extent = image.extent
-        let longEdge = Int(max(extent.width, extent.height))
-        let height = Int(min(extent.width, extent.height))
+
+        guard let image = PhotoPixels.image(url) else {
+            return failed("macOS couldn't open it as a photo.")
+        }
+        // Render the picture once; reading nine places from the RAW file
+        // directly would decode it nine times.
+        guard let whole = PhotoPixels.renderWhole(image) else {
+            return failed("macOS couldn't render its pixels.")
+        }
+        let frame = CGRect(x: 0, y: 0, width: CGFloat(whole.width), height: CGFloat(whole.height))
+        let longEdge = max(whole.width, whole.height)
+        let height = min(whole.width, whole.height)
         let window = max(32, min(96, longEdge / 100))
         var zones: [LensZoneResult] = []
+        var unreadable: [LensZone] = []
+        var noEdge: [LensZone] = []
         for zone in LensZone.allCases {
             let point = CGPoint(x: zone.point.x, y: zone.point.y)
-            let rect = PhotoPixels.patch(around: point, in: extent, fraction: zoneFraction)
-            guard let pixels = PhotoPixels.render(image, crop: rect) else { continue }
+            let rect = PhotoPixels.patch(around: point, in: frame, fraction: zoneFraction)
+            guard let pixels = PhotoPixels.pixels(of: whole, crop: rect) else {
+                unreadable.append(zone)
+                continue
+            }
             let luma = SlantedEdge.linearLuma(rgba: pixels.rgba, width: pixels.width, height: pixels.height)
             let edges = SlantedEdge.bestEdges(luma, width: pixels.width, height: pixels.height, size: window)
             // The paper's brightness, not the squares': the level that a tenth
             // of the zone is brighter than.
             let brightness = luma.isEmpty ? 0 : Double(luma.sorted()[min(luma.count - 1, luma.count * 9 / 10)])
-            zones.append(LensZoneResult(zone: zone, rect: rect,
+            let result = LensZoneResult(zone: zone, rect: rect,
                                         vertical: edges.vertical.map { $0.mtf50 * Double(height) },
                                         horizontal: edges.horizontal.map { $0.mtf50 * Double(height) },
-                                        brightness: brightness))
+                                        brightness: brightness)
+            if result.sharpness == nil { noEdge.append(zone) }
+            zones.append(result)
         }
         guard !zones.isEmpty else {
-            return MeasureOutcome(result: nil, preview: nil, error: "Couldn't read the pixels of \(url.lastPathComponent).")
+            return failed("Couldn't read the pixels in any of the \(LensZone.allCases.count) places.")
         }
-        let result = LensShotResult(url: url, aperture: aperture ?? facts.apertureLabel, fNumber: facts.fNumber,
-                                    lens: facts.lens, focalLength: facts.focalLength, pictureHeight: height, zones: zones)
-        return MeasureOutcome(result: result, preview: PhotoPixels.preview(url, maxPixelSize: 1400), error: nil)
+        let found = zones.filter { $0.sharpness != nil }.count
+        let report = LensTestReport(name: name, aperture: label, seconds: Date().timeIntervalSince(started),
+                                    centre: LensShotResult.sharpness(zones, .centre),
+                                    middle: LensShotResult.sharpness(zones, .middle),
+                                    corner: LensShotResult.sharpness(zones, .corner),
+                                    found: found, total: LensZone.allCases.count,
+                                    unreadable: unreadable, noEdge: noEdge, pixelShift: pixelShift,
+                                    paper: zones.first(where: { $0.zone == .centre })?.brightness)
+        let result = LensShotResult(url: url, aperture: label, fNumber: facts.fNumber, lens: facts.lens,
+                                    focalLength: facts.focalLength, pictureHeight: height, zones: zones, report: report)
+        return MeasureOutcome(result: result, preview: PhotoPixels.scaled(whole, maxPixelSize: 1400))
     }
 
     // MARK: Results
@@ -319,13 +464,14 @@ final class LensTestModel: ObservableObject {
 
     nonisolated static func csv(_ results: [LensShotResult]) -> String {
         func number(_ v: Double?, _ format: String) -> String { v.map { String(format: format, $0) } ?? "" }
-        var lines = ["file,aperture,lens,focal length,centre lp/ph,middle lp/ph,corner lp/ph,middle falloff EV,corner falloff EV"]
+        var lines = ["file,aperture,lens,focal length,centre lp/ph,middle lp/ph,corner lp/ph,middle falloff EV,corner falloff EV,note"]
         for r in results {
             let lens = (r.lens ?? "").replacingOccurrences(of: ",", with: " ")
             lines.append([r.name, r.aperture ?? "", lens, number(r.focalLength, "%.0f"),
                           number(r.sharpness(.centre), "%.0f"), number(r.sharpness(.middle), "%.0f"),
                           number(r.sharpness(.corner), "%.0f"), number(r.falloff(.middle), "%.2f"),
-                          number(r.falloff(.corner), "%.2f")].joined(separator: ","))
+                          number(r.falloff(.corner), "%.2f"),
+                          (r.note ?? "").replacingOccurrences(of: ",", with: ";")].joined(separator: ","))
         }
         return lines.joined(separator: "\n") + "\n"
     }

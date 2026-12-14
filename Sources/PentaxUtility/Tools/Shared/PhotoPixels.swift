@@ -92,6 +92,35 @@ enum PhotoPixels {
         return drawn ? PhotoPixelData(width: width, height: height, rgba: bytes) : nil
     }
 
+    /// The whole picture rendered once, so measuring several places in a RAW
+    /// file decodes it only once.
+    static func renderWhole(_ image: CIImage) -> CGImage? {
+        let extent = image.extent.integral
+        guard extent.width.isFinite, extent.height.isFinite, extent.width >= 3, extent.height >= 3,
+              Int(extent.width) * Int(extent.height) <= maximumPixels else { return nil }
+        return context.createCGImage(image, from: extent, format: .RGBA8, colorSpace: sRGB)
+    }
+
+    /// The pixels of the part of an already rendered picture that `crop`
+    /// covers, in fractions of the picture from the top left.
+    static func pixels(of whole: CGImage, crop: CGRect) -> PhotoPixelData? {
+        let w = CGFloat(whole.width), h = CGFloat(whole.height)
+        let area = CGRect(x: crop.minX * w, y: crop.minY * h, width: crop.width * w, height: crop.height * h)
+            .integral.intersection(CGRect(x: 0, y: 0, width: w, height: h))
+        let width = Int(area.width), height = Int(area.height)
+        guard width >= 3, height >= 3, let part = whole.cropping(to: area) else { return nil }
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn: Bool = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let base = buffer.baseAddress,
+                  let bitmap = CGContext(data: base, width: width, height: height, bitsPerComponent: 8,
+                                         bytesPerRow: width * 4, space: sRGB,
+                                         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            bitmap.draw(part, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        return drawn ? PhotoPixelData(width: width, height: height, rgba: bytes) : nil
+    }
+
     /// A square patch around `point` (fractions from the top left), its side
     /// `fraction` of the photo's longer edge, as fractions of the photo.
     static func patch(around point: CGPoint, in extent: CGRect, fraction: CGFloat) -> CGRect {
@@ -101,6 +130,20 @@ enum PhotoPixels {
         let x = min(max(0, point.x - fw / 2), 1 - fw)
         let y = min(max(0, point.y - fh / 2), 1 - fh)
         return CGRect(x: x, y: y, width: fw, height: fh)
+    }
+
+    /// A smaller copy of an already rendered picture, for showing on screen.
+    static func scaled(_ whole: CGImage, maxPixelSize: Int) -> CGImage? {
+        let longest = max(whole.width, whole.height)
+        guard longest > 0 else { return nil }
+        let factor = min(1, Double(maxPixelSize) / Double(longest))
+        let width = max(1, Int((Double(whole.width) * factor).rounded()))
+        let height = max(1, Int((Double(whole.height) * factor).rounded()))
+        guard let bitmap = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                     space: sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        bitmap.interpolationQuality = .high
+        bitmap.draw(whole, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return bitmap.makeImage()
     }
 
     /// A smaller copy for showing on screen.

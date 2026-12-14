@@ -81,6 +81,7 @@ await runTest("SlantedEdgeTests.testSharperEdgeScoresHigher") { SlantedEdgeTests
 await runTest("SlantedEdgeTests.testEdgeRunningAcrossAndDarkToLight") { SlantedEdgeTests().testEdgeRunningAcrossAndDarkToLight() }
 await runTest("SlantedEdgeTests.testRejectsStraightTwoEdgedAndFlatWindows") { SlantedEdgeTests().testRejectsStraightTwoEdgedAndFlatWindows() }
 await runTest("SlantedEdgeTests.testFindsBothEdgesOfATurnedSquare") { SlantedEdgeTests().testFindsBothEdgesOfATurnedSquare() }
+await runTest("SlantedEdgeTests.testMeasuresAnUnderexposedEdge") { SlantedEdgeTests().testMeasuresAnUnderexposedEdge() }
 await runTest("SlantedEdgeTests.testLinearLuma") { SlantedEdgeTests().testLinearLuma() }
 await runTest("SlantedEdgeTests.testZonesAndFalloff") { SlantedEdgeTests().testZonesAndFalloff() }
 await runTest("SlantedEdgeTests.testFocusStackPlan") { SlantedEdgeTests().testFocusStackPlan() }
@@ -126,7 +127,13 @@ await runTest("HealthLogTests.testBatteryPercentUsesTheStatedRange") { HealthLog
 await runTest("HealthLogTests.testOnlyChangesOrOldEntriesAreAdded") { HealthLogTests().testOnlyChangesOrOldEntriesAreAdded() }
 await runTest("HealthLogTests.testSummaryTakesTheNewestOfEachReading") { HealthLogTests().testSummaryTakesTheNewestOfEachReading() }
 await runTest("HealthLogTests.testCSVIsOldestFirstWithBatteryHealthNamed") { HealthLogTests().testCSVIsOldestFirstWithBatteryHealthNamed() }
+await runTest("LensTestReportTests.testMeasuredShotLogsEachRing") { LensTestReportTests().testMeasuredShotLogsEachRing() }
+await runTest("LensTestReportTests.testMissingPlacesAreNamed") { LensTestReportTests().testMissingPlacesAreNamed() }
+await runTest("LensTestReportTests.testFailureAndPixelShiftAreSaid") { LensTestReportTests().testFailureAndPixelShiftAreSaid() }
+await runTest("LensTestReportTests.testEveryZoneHasATitle") { LensTestReportTests().testEveryZoneHasATitle() }
+await runTest("LensTestReportTests.testDarkPaperIsCalledUnderexposed") { LensTestReportTests().testDarkPaperIsCalledUnderexposed() }
+await runTest("LensTestReportTests.testShutterFollowsTheAperture") { LensTestReportTests().testShutterFollowsTheAperture() }
 
 let failures = TestLog.shared.failureCount
-print(failures == 0 ? "All 120 tests passed" : "\(failures) checks failed")
+print(failures == 0 ? "All 127 tests passed" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)

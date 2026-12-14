@@ -1,8 +1,8 @@
-# Trying 0.9.1 with a camera
+# Trying 0.9.2 with a camera
 
 A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6, Sensor Dust Check in 0.8 and Camera Health Log in 0.9, and these are still to be tried. The camera clock from 0.7 and Focus Stacking (0.8.4) were checked on a KP. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
-Before you start: `swift run RunTests` should end with "All 120 tests passed".
+Before you start: `swift run RunTests` should end with "All 127 tests passed".
 
 ## Live View
 
@@ -109,6 +109,9 @@ Before you start: `swift run RunTests` should end with "All 120 tests passed".
 2. Tripod, the camera square to the chart, the chart filling the frame, a lens with an A position. Base ISO, aperture priority or manual.
 3. Open Lens Test, press Wide Open and Full Stops, and check the right apertures light up. Leave Autofocus on First shot.
 4. Press Start Series. Check each aperture is set and shot in turn, the shots go to `Lens Tests/<date and time>`, and the aperture goes back to where it was at the end.
+   - 0.9.2, in M: check the line under the apertures says the shutter follows each aperture, the log's "Lens test:" line lists the speed for each aperture, the shots look equally bright, and the shutter speed goes back at the end.
+   - 0.9.2, Pixel Shift: with Pixel Shift on, the series should stop after the first shot and say so. Turn it off before the real run.
+   - 0.9.2: every aperture should get a row with values. Each measurement adds a "Lens test measured" line to the log with the values and the white paper's brightness; note any row with a Note.
 5. Check each shot gets a row, the chart draws lines for centre, middle and corners, and the picture shows nine boxes. Note any red boxes and where they were.
 6. Check the numbers make sense: the centre should be sharpest, and stopping down a little should help the corners.
 7. Switch to Light falloff and check the middle and corners read darker wide open and less so stopped down.

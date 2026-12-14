@@ -161,4 +161,16 @@ final class SlantedEdgeTests: XCTestCase {
         XCTAssertEqual(FocusGapCheck.verdict([still, still, still, still]), .noVisibleMove)
         XCTAssertEqual(FocusGapCheck.verdict([held]), .unclear)
     }
+
+    func testMeasuresAnUnderexposedEdge() {
+        // Five stops under: paper at 0.025 and the squares at 0.0016.
+        let n = 64
+        let dark = edge(size: n, degrees: 5, sigma: 1, low: 0.05 / 32, high: 0.8 / 32)
+        let result = SlantedEdge.measure(dark, width: n, height: n, x: 0, y: 0, size: n, vertical: true)
+        XCTAssertTrue(abs((result?.mtf50 ?? 0) - expected(1)) < 0.012)
+        // A faint ripple on bright paper is still not an edge.
+        let faint = edge(size: n, degrees: 5, sigma: 1, low: 0.7, high: 0.8)
+        XCTAssertNil(SlantedEdge.measure(faint, width: n, height: n, x: 0, y: 0, size: n, vertical: true))
+    }
 }
+

@@ -91,7 +91,7 @@ struct LensTestTool: View {
                     }
                     Spacer()
                 }
-                Text("The shots are saved in Lens Tests in the save folder, and the aperture goes back to where it was at the end.")
+                Text(seriesNote)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
@@ -102,12 +102,20 @@ struct LensTestTool: View {
         }
     }
 
+    private var seriesNote: String {
+        var text = "The shots are saved in Lens Tests in the save folder, and the aperture goes back to where it was at the end. Turn Pixel Shift off on the camera first."
+        if model.isManualExposure {
+            text += " The camera is in M, so the shutter speed follows each aperture to keep the exposure the same, and goes back at the end too."
+        }
+        return text
+    }
+
     private var fileSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                if case .measuring(let name) = model.phase {
+                if let name = model.measuringName {
                     ProgressView().controlSize(.small)
-                    Text("Measuring \(name)…").foregroundStyle(.secondary)
+                    Text(measuringText(name)).foregroundStyle(.secondary)
                 } else {
                     Text("Drop chart shots here (PEF, DNG or JPEG) to measure them.").foregroundStyle(.secondary)
                 }
@@ -128,6 +136,12 @@ struct LensTestTool: View {
                 Text(message).font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    private func measuringText(_ name: String) -> String {
+        let waiting = model.waitingToMeasure
+        guard waiting > 0 else { return "Measuring \(name)…" }
+        return "Measuring \(name)… \(waiting) more waiting."
     }
 
     private func choose() {
@@ -180,6 +194,7 @@ struct LensTestTool: View {
                 Text("Middle").foregroundStyle(.secondary)
                 Text("Corners").foregroundStyle(.secondary)
                 Text("Lens").foregroundStyle(.secondary)
+                Text("Note").foregroundStyle(.secondary)
             }
             ForEach(model.results) { result in
                 GridRow {
@@ -192,6 +207,10 @@ struct LensTestTool: View {
                     Text([result.lens, result.focalLength.map { String(format: "%.0f mm", $0) }].compactMap { $0 }.joined(separator: ", "))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
+                    Text(result.note ?? "")
+                        .foregroundStyle(.orange)
+                        .lineLimit(2)
+                        .help(result.note ?? "")
                 }
                 .font(.callout.monospacedDigit())
             }
@@ -275,7 +294,7 @@ struct LensTestTool: View {
                 }
             }
         }
-        .help("\(result.name): each box is where it measured. Red means no clean edge was found there.")
+        .help("\(result.name): each box is where it measured. Red means no clean edge was found there, most often because the shot is too dark or the chart doesn't fill that place.")
     }
 
     private func zoneText(_ result: LensShotResult, _ zone: LensZoneResult) -> String {

@@ -28,6 +28,10 @@ public enum SlantedEdge {
     /// this and they are measuring a diagonal.
     static let minimumLean = tan(1.5 * Double.pi / 180)
     static let maximumLean = tan(25 * Double.pi / 180)
+    /// The smallest step across an edge, in linear brightness, and as a share
+    /// of the brighter side.
+    static let minimumContrast = 0.01
+    static let minimumRelativeContrast = 0.5
 
     struct Fit {
         var a: Double
@@ -103,7 +107,10 @@ public enum SlantedEdge {
         let rms = (squares / count).squareRoot()
         guard rms < 0.6 else { return nil }
         let contrast = abs(light - dark) / (count * Double(side))
-        guard contrast >= 0.08 else { return nil }
+        let brighter = max(light, dark) / (count * Double(side))
+        // Contrast is judged against the brighter side, so an underexposed
+        // chart still counts while faint texture on bright paper doesn't.
+        guard contrast >= minimumContrast, brighter > 0, contrast / brighter >= minimumRelativeContrast else { return nil }
         return Fit(a: a, b: b, rms: rms, contrast: contrast, sign: sign)
     }
 
