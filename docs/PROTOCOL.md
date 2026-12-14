@@ -1,6 +1,6 @@
-# Pentax USB commands used by PentaxTether
+# Pentax USB commands used by PentaxUtility
 
-*Carried over unchanged from PentaxTether 0.1.2, whose camera code PentaxUtility uses as is. The full test of 0.1.2 on 13 December 2026 also saw focus steps, live view and autofocus-only working on the K-1, KP and K-3 Mark III, and exposure changes and interval shooting working on the KP and K-3 Mark III. The tables below don't show that test yet.*
+*Carried over from PentaxTether 0.1.2, whose camera code PentaxUtility builds on. The Focus check shot and Camera Info sections are new in PentaxUtility 0.1 and not yet tried on a camera. The full test of 0.1.2 on 13 December 2026 also saw focus steps, live view and autofocus-only working on the K-1, KP and K-3 Mark III, and exposure changes and interval shooting working on the KP and K-3 Mark III. The tables below don't show that test yet.*
 
 Pentax bodies speak standard PTP over USB plus Ricoh's own vendor operations (vendor extension 0x0D), the ones Ricoh IMAGE Transmitter 2 uses. PentaxTether sends them through ImageCaptureCore's PTP pass-through.
 
@@ -105,7 +105,10 @@ Read with 0x1014 GetDevicePropDesc (even when DeviceInfo doesn't list the proper
 
 The descriptor's "current value" can lag, and the K-1 Mark II sometimes accepted a change and ignored it. PentaxTether reads the setting back 0.35 s after a change and logs any difference. Sending data to the camera (a write) is the one direction where ImageCaptureCore's pass-through has been reported to time out on some cameras, so watch for that in the log.
 
-## Experimental
+## Live view and focus
+
+The Live View tool uses these. They were the Experimental section of PentaxTether.
+
 
 | Feature | Command | Parameters | Confidence |
 | --- | --- | --- | --- |
@@ -115,6 +118,22 @@ The descriptor's "current value" can lag, and the K-1 Mark II sometimes accepted
 | Live view frame | 0x9006 | none, JPEG in the data | Tested on the K-1. The first 0.5 s and up to 1.5 s after each shot answer 0xA008 with no frame; 0.1.2 no longer counts those as failures while a shot is on its way |
 
 Focus needs the lens set to AF. Commands not used on purpose: 0x9004 (card writing), 0x9013 (Green button).
+
+## Focus check shot
+
+The Live View tool's focus check is an ordinary capture, InitiateCapture 0x9011 with focus mode 2 (no autofocus), downloaded the usual way. The engine sends the file to a separate folder (`~/Library/Caches/PentaxUtility/FocusCheck`) instead of the save folder. After the first file only its partner with the same name (the other half of RAW+JPEG) counts as part of the focus check, for up to 5 s, so a photo taken on the camera straight after still goes to the save folder. Any normal shot ends the focus check. The cache folder is emptied before each focus check and when the app starts or quits. The file stays on the memory card.
+
+## Camera Info
+
+Read-only, standard PTP:
+
+| What | Command | Notes |
+| --- | --- | --- |
+| Model, firmware | GetDeviceInfo 0x1001 | Read again each time. The serial number is never shown or logged |
+| Memory cards | GetStorageIDs 0x1004, GetStorageInfo 0x1005 | An ID whose low 16 bits are 0 is an empty slot. Free space, capacity, free shots and the slot's description are shown. The volume label is left out because it can hold a name the owner gave the card. Not yet tried on a Pentax body |
+| Battery | GetDevicePropDesc 0x5001 (BatteryLevel) | Shown as a share of the range or list the camera gives. Whether Pentax bodies report a useful level is not known yet |
+
+Shutter count and camera temperature come from the photo, not over USB: Pentax maker note tags 0x005D (ShutterCount) and 0x0047 (CameraTemperature), as documented in ExifTool's Pentax module. The count is stored XOR-ed with the maker note Date (0x0006) and Time (0x0007): count = raw ^ date ^ (0xFFFFFFFF − time), each read big-endian, with the 3-byte time padded by a zero byte. The reader handles the "AOC\0" header (JPEG and PEF), the "PENTAX \0" header (newer bodies and DNG private data 0xC634) and Adobe's "Adobe\0MakN" wrapper.
 
 ## Camera check report
 

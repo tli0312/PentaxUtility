@@ -20,6 +20,21 @@ await runTest("TransferTests.testAssemblerWithSeek") { try TransferTests().testA
 await runTest("EngineTests.testConnectCaptureDownloadAndQuit") { try await EngineTests().testConnectCaptureDownloadAndQuit() }
 await runTest("EngineTests.testControlsAndSetting") { try await EngineTests().testControlsAndSetting() }
 await runTest("EngineTests.testUnknownModelFallsBackToBasicMode") { try await EngineTests().testUnknownModelFallsBackToBasicMode() }
+await runTest("CameraInfoDatasetTests.testStorageInfo") { try CameraInfoDatasetTests().testStorageInfo() }
+await runTest("CameraInfoDatasetTests.testBatteryReading") { try CameraInfoDatasetTests().testBatteryReading() }
+await runTest("CameraToolsEngineTests.testFocusCheckShotStaysOutOfTheSaveFolder") { try await CameraToolsEngineTests().testFocusCheckShotStaysOutOfTheSaveFolder() }
+await runTest("CameraToolsEngineTests.testCameraInfoReport") { try await CameraToolsEngineTests().testCameraInfoReport() }
+await runTest("MakerNoteTests.testJPEGWithAOCNote") { MakerNoteTests().testJPEGWithAOCNote() }
+await runTest("MakerNoteTests.testPEFLittleEndianNote") { MakerNoteTests().testPEFLittleEndianNote() }
+await runTest("MakerNoteTests.testBlankByteOrderFallsBackToTheFile") { MakerNoteTests().testBlankByteOrderFallsBackToTheFile() }
+await runTest("MakerNoteTests.testDNGPrivateData") { MakerNoteTests().testDNGPrivateData() }
+await runTest("MakerNoteTests.testAdobeWrappedNote") { MakerNoteTests().testAdobeWrappedNote() }
+await runTest("MakerNoteTests.testOtherMakersHaveNoPentaxNotes") { MakerNoteTests().testOtherMakersHaveNoPentaxNotes() }
+await runTest("MakerNoteTests.testDamagedFilesDoNotCrash") { MakerNoteTests().testDamagedFilesDoNotCrash() }
+await runTest("MakerNoteTests.testShutterCountFormulaIsItsOwnInverse") { MakerNoteTests().testShutterCountFormulaIsItsOwnInverse() }
+await runTest("LiveViewAnalysisTests.testHistogramAndClipping") { LiveViewAnalysisTests().testHistogramAndClipping() }
+await runTest("LiveViewAnalysisTests.testPeakingMarksSharpEdgesOnly") { LiveViewAnalysisTests().testPeakingMarksSharpEdgesOnly() }
+await runTest("LiveViewAnalysisTests.testFocusCheckCropStaysInside") { LiveViewAnalysisTests().testFocusCheckCropStaysInside() }
 await runTest("ImageFormatsTests.testPentaxAndCommonFormatsAreCandidates") { ImageFormatsTests().testPentaxAndCommonFormatsAreCandidates() }
 await runTest("ImageFormatsTests.testHiddenMetadataAndOtherFilesAreSkipped") { ImageFormatsTests().testHiddenMetadataAndOtherFilesAreSkipped() }
 await runTest("ImageFormatsTests.testRawDetection") { ImageFormatsTests().testRawDetection() }
@@ -40,5 +55,5 @@ await runTest("LaunchOptionsTests.testSystemArgumentsAreIgnored") { LaunchOption
 await runTest("LaunchOptionsTests.testTildeIsExpanded") { LaunchOptionsTests().testTildeIsExpanded() }
 
 let failures = TestLog.shared.failureCount
-print(failures == 0 ? "All 34 tests passed" : "\(failures) checks failed")
+print(failures == 0 ? "All 49 tests passed" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)

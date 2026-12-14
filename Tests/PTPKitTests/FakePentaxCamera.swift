@@ -89,6 +89,14 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
             return ok([0, 0, 0, 0])
         case PTPCode.getDevicePropDesc:
             return propDesc(UInt16(op.params[0]))
+        case PTPCode.getStorageIDs:
+            // Slot 1 has a card, slot 2 is empty.
+            var w = ByteWriter()
+            w.u32(2); w.u32(0x0001_0001); w.u32(0x0002_0000)
+            return ok(w.bytes)
+        case PTPCode.getStorageInfo:
+            guard op.params.first == 0x0001_0001 else { return PTPResult(code: 0x2008) } // InvalidStorageID
+            return ok(FakePentaxCamera.storageInfo())
         case PTPCode.setDevicePropValue:
             if op.params[0] == 0x5007, let d = dataOut, d.count == 2 {
                 aperture = Int64(UInt16(d[0]) | UInt16(d[1]) << 8)
@@ -132,6 +140,10 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
             w.u16(0xD01E); w.u16(0x0006); w.u8(1); w.u32(100); w.u32(200); w.u8(2)
             let values: [UInt32] = [100, 200, 400, 800]
             w.u16(UInt16(values.count)); values.forEach { w.u32($0) }
+        case 0x5001:
+            // Battery: uint8, read-only, 72 on a range of 0 to 100.
+            w.u16(0x5001); w.u16(0x0002); w.u8(0); w.u8(100); w.u8(72); w.u8(1)
+            w.u8(0); w.u8(100); w.u8(1)
         case 0x5010:
             w.u16(0x5010); w.u16(0x0003); w.u8(1); w.u16(0); w.u16(0); w.u8(1)
             w.u16(UInt16(bitPattern: -3000)); w.u16(3000); w.u16(500)
@@ -146,6 +158,17 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
         let units = Array(s.utf16) + [0]
         w.u8(UInt8(units.count))
         units.forEach { w.u16($0) }
+    }
+
+    /// A 64 GB card with 20 GB free and room for 1234 more photos. The volume
+    /// label stands in for a name an owner might give a card.
+    static func storageInfo() -> [UInt8] {
+        var w = ByteWriter()
+        w.u16(0x0004); w.u16(0x0002); w.u16(0x0000)
+        w.u64(64_000_000_000); w.u64(20_000_000_000); w.u32(1234)
+        ptpString("SD1", into: &w)
+        ptpString("OWNERS CARD", into: &w)
+        return w.bytes
     }
 
     static func deviceInfo(model: String) -> [UInt8] {

@@ -158,3 +158,78 @@ public struct DevicePropDesc: Sendable {
         }
     }
 }
+
+/// The standard PTP StorageInfo dataset (GetStorageInfo, 0x1005): one memory
+/// card slot. The volume label can carry a name the owner gave the card, so it
+/// is kept out of logs and reports.
+public struct StorageInfo: Sendable, Equatable {
+    public var id: UInt32
+    public var storageType: UInt16
+    public var filesystemType: UInt16
+    public var accessCapability: UInt16
+    public var maxCapacity: UInt64
+    public var freeBytes: UInt64
+    /// How many more photos the camera thinks fit, or nil when it doesn't say
+    /// (PTP uses 0xFFFFFFFF for "not reported").
+    public var freeImages: UInt32?
+    public var storageDescription: String
+    public var volumeLabel: String
+
+    public init(id: UInt32, _ bytes: [UInt8]) throws {
+        var r = ByteReader(bytes)
+        self.id = id
+        storageType = try r.u16()
+        filesystemType = try r.u16()
+        accessCapability = try r.u16()
+        maxCapacity = try r.u64()
+        freeBytes = try r.u64()
+        let images = try r.u32()
+        freeImages = images == 0xFFFF_FFFF ? nil : images
+        storageDescription = (try? r.ptpString()) ?? ""
+        volumeLabel = (try? r.ptpString()) ?? ""
+    }
+
+    /// The slot number the camera uses: storage IDs are 0x0001_0001 for slot 1,
+    /// 0x0002_0001 for slot 2 on the K-1 and other two-slot bodies.
+    public var slot: Int { Int(id >> 16) }
+
+    /// Storage IDs whose low half is zero name an empty slot (PTP standard).
+    public static func hasMedia(_ id: UInt32) -> Bool { id & 0xFFFF != 0 }
+
+    /// 0 read-write, 1 read-only without delete, 2 read-only with delete.
+    public var isReadOnly: Bool { accessCapability != 0 }
+}
+
+/// Battery level from the standard BatteryLevel property (0x5001). The PTP
+/// standard leaves the scale to the camera: a range (often 0 to 100) or a short
+/// list of levels. What Pentax bodies report hasn't been checked against the
+/// camera's own display yet.
+public struct BatteryReading: Sendable, Equatable {
+    public var current: Int64
+    public var minimum: Int64
+    public var maximum: Int64
+
+    public init(_ desc: DevicePropDesc) {
+        current = desc.current
+        switch desc.form {
+        case .range(let lo, let hi, _):
+            minimum = lo; maximum = hi
+        case .enumeration(let values) where !values.isEmpty:
+            minimum = values.min() ?? 0; maximum = values.max() ?? 0
+        default:
+            minimum = 0; maximum = 100
+        }
+    }
+
+    public init(current: Int64, minimum: Int64, maximum: Int64) {
+        self.current = current
+        self.minimum = minimum
+        self.maximum = maximum
+    }
+
+    /// The level as a percentage of the camera's own scale.
+    public var percent: Int? {
+        guard maximum > minimum, current >= minimum, current <= maximum else { return nil }
+        return Int((Double(current - minimum) / Double(maximum - minimum) * 100).rounded())
+    }
+}

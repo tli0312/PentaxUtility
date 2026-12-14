@@ -17,6 +17,14 @@ final class AppSettings: ObservableObject {
     @Published var blockSizeKB: Int { didSet { defaults.set(blockSizeKB, forKey: "blockSizeKB") } }
     @Published var intervalSeconds: Int { didSet { defaults.set(intervalSeconds, forKey: "intervalSeconds") } }
     @Published var intervalCount: Int { didSet { defaults.set(intervalCount, forKey: "intervalCount") } }
+    /// Live View: "off", "thirds" or "fine".
+    @Published var liveViewGrid: String { didSet { defaults.set(liveViewGrid, forKey: "liveViewGrid") } }
+    @Published var liveViewPeaking: Bool { didSet { defaults.set(liveViewPeaking, forKey: "liveViewPeaking") } }
+    /// FocusPeaking.Level raw value: 0 low, 1 medium, 2 high.
+    @Published var liveViewPeakingLevel: Int { didSet { defaults.set(liveViewPeakingLevel, forKey: "liveViewPeakingLevel") } }
+    @Published var liveViewHistogram: Bool { didSet { defaults.set(liveViewHistogram, forKey: "liveViewHistogram") } }
+    /// Focus check magnification: 1 (one photo pixel per screen point) or 2.
+    @Published var focusCheckZoom: Int { didSet { defaults.set(focusCheckZoom, forKey: "focusCheckZoom") } }
 
     init() {
         folderPath = defaults.string(forKey: "saveFolderPath") ?? AppSettings.earlierFolder()
@@ -29,6 +37,12 @@ final class AppSettings: ObservableObject {
         intervalSeconds = seconds > 0 ? seconds : 10
         let count = defaults.integer(forKey: "intervalCount")
         intervalCount = count > 0 ? count : 10
+        liveViewGrid = defaults.string(forKey: "liveViewGrid") ?? "thirds"
+        liveViewPeaking = defaults.bool(forKey: "liveViewPeaking")
+        liveViewPeakingLevel = defaults.object(forKey: "liveViewPeakingLevel") as? Int ?? 1
+        liveViewHistogram = defaults.object(forKey: "liveViewHistogram") as? Bool ?? true
+        let zoom = defaults.integer(forKey: "focusCheckZoom")
+        focusCheckZoom = zoom == 2 ? 2 : 1
     }
 
     var folderURL: URL { URL(fileURLWithPath: (folderPath as NSString).expandingTildeInPath, isDirectory: true) }

@@ -33,6 +33,10 @@ public final class PentaxCamera: @unchecked Sendable {
         try await ok(PTPOperation(PTPCode.getStorageIDs)).data
     }
 
+    public func storageInfoBytes(_ id: UInt32) async throws -> [UInt8] {
+        try await ok(PTPOperation(PTPCode.getStorageInfo, [id])).data
+    }
+
     public func propDescBytes(_ code: UInt16) async throws -> [UInt8] {
         try await ok(PTPOperation(PTPCode.getDevicePropDesc, [UInt32(code)])).data
     }

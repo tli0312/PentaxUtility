@@ -1,6 +1,7 @@
 import AppKit
 import CameraKit
 import Foundation
+import ImageKit
 @preconcurrency import ImageCaptureCore
 import PTPKit
 
@@ -22,6 +23,22 @@ final class CameraSession: ObservableObject {
         case stopped
     }
 
+    /// Where the focus check shot stands.
+    enum FocusCheckState {
+        case idle
+        case waiting
+        case loading(String)
+        case ready(FocusCheckShot)
+        case failed(String)
+    }
+
+    struct FocusCheckShot {
+        let url: URL
+        /// The whole photo, upright, at full resolution.
+        let image: CGImage
+        let takenAt: Date
+    }
+
     struct LoggedPhoto: Identifiable {
         let id = UUID()
         let name: String
@@ -29,8 +46,10 @@ final class CameraSession: ObservableObject {
         let url: URL?
     }
 
-    let settings = AppSettings()
+    let settings: AppSettings
     let log = FileLog()
+    /// The live view picture and what is worked out from it.
+    let liveView: LiveViewModel
 
     @Published private(set) var mode: Mode = .searching
     @Published private(set) var statusText = "Starting…"
@@ -42,7 +61,9 @@ final class CameraSession: ObservableObject {
     @Published private(set) var problem: String?
     @Published private(set) var stuckPhoto = false
     @Published private(set) var liveViewActive = false
-    @Published private(set) var liveViewImage: NSImage?
+    @Published private(set) var focusCheck: FocusCheckState = .idle
+    @Published private(set) var cameraInfo: CameraInfoReport?
+    @Published private(set) var readingCameraInfo = false
     @Published private(set) var logLines: [String] = []
     @Published private(set) var lastReportURL: URL?
     @Published private(set) var intervalRemaining: Int?
@@ -67,7 +88,21 @@ final class CameraSession: ObservableObject {
     /// More new files than this in one go means something other than a shot.
     private static let basicBatchLimit = 8
 
-    private init() {}
+    /// Focus check shots go here, never into the save folder, and are deleted
+    /// when the next one is taken and when the app starts or quits.
+    static let focusCheckFolder: URL = {
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return caches.appendingPathComponent("PentaxUtility/FocusCheck", isDirectory: true)
+    }()
+    private var focusCheckURLs: [URL] = []
+    private var focusCheckLoad: Task<Void, Never>?
+
+    private init() {
+        let settings = AppSettings()
+        self.settings = settings
+        liveView = LiveViewModel(settings: settings)
+    }
 
     var hasCamera: Bool { device != nil }
     var canShoot: Bool { mode == .tethered || mode == .basic }
@@ -95,6 +130,7 @@ final class CameraSession: ObservableObject {
         record(SystemInfo.summary)
         record("Save folder: \(settings.folderURL.path)")
         record("Log file: \(log.url.path)")
+        clearFocusCheckFiles()
         let browser = CameraBrowser { [weak self] event in self?.handle(event) }
         self.browser = browser
         browser.start()
@@ -140,7 +176,10 @@ final class CameraSession: ObservableObject {
             controls = []
             captureState = .idle
             liveViewActive = false
-            liveViewImage = nil
+            liveView.clear()
+            cameraInfo = nil
+            readingCameraInfo = false
+            if case .waiting = focusCheck { focusCheck = .idle }
             mode = .searching
             statusText = "Looking for a Pentax camera on USB…"
         case .itemsAdded(let items):
@@ -213,7 +252,8 @@ final class CameraSession: ObservableObject {
     }
 
     private func engineConfig() -> EngineConfig {
-        EngineConfig(folder: settings.folderURL, blockSize: max(64, settings.blockSizeKB) * 1024, reverseFocus: settings.reverseFocus)
+        EngineConfig(folder: settings.folderURL, blockSize: max(64, settings.blockSizeKB) * 1024, reverseFocus: settings.reverseFocus,
+                     focusCheckFolder: CameraSession.focusCheckFolder)
     }
 
     /// Call after a setting changes.
@@ -248,11 +288,17 @@ final class CameraSession: ObservableObject {
                      detail: String(format: "%.1f MB in %.1f s", mb, photo.seconds),
                      url: photo.url)
             problem = nil
+        case .focusCheckSaved(let photo):
+            record("Focus check shot ready: \(photo.url.lastPathComponent)")
+            focusCheckArrived(photo.url)
+        case .cameraInfo(let report):
+            cameraInfo = report
+            readingCameraInfo = false
         case .liveViewFrame(let data):
-            liveViewImage = NSImage(data: data)
+            liveView.receive(data)
         case .liveViewActive(let on):
             liveViewActive = on
-            if !on { liveViewImage = nil }
+            if !on { liveView.clear() }
         case .problem(let message):
             showProblem(message)
         case .stuckPhoto(let stuck):
@@ -265,7 +311,9 @@ final class CameraSession: ObservableObject {
         case .stopped(let reason):
             stopInterval()
             liveViewActive = false
-            liveViewImage = nil
+            liveView.clear()
+            readingCameraInfo = false
+            if case .waiting = focusCheck { focusCheck = .idle }
             captureState = .idle
             if let reason {
                 showProblem(reason + " Choose Camera > Reconnect to try again.")
@@ -322,6 +370,65 @@ final class CameraSession: ObservableObject {
 
     func setLiveView(_ on: Bool) {
         Task { await engine?.enqueue(.liveView(on)) }
+    }
+
+    // MARK: Focus check
+
+    /// Takes a photo without autofocus and shows it at 100% around the live
+    /// view's focus point. The file stays out of the save folder.
+    func takeFocusCheck() {
+        guard isTethered else {
+            showProblem("The focus check shot needs Pentax control mode.")
+            return
+        }
+        focusCheckLoad?.cancel()
+        clearFocusCheckFiles()
+        focusCheckURLs = []
+        focusCheck = .waiting
+        record("Taking a focus check shot")
+        Task { await engine?.enqueue(.focusCheck) }
+    }
+
+    func dismissFocusCheck() {
+        focusCheckLoad?.cancel()
+        focusCheck = .idle
+    }
+
+    /// Shows the JPEG of a RAW+JPEG pair when there is one: it opens faster and
+    /// is what the camera itself shows.
+    private func focusCheckArrived(_ url: URL) {
+        focusCheckURLs.append(url)
+        let jpeg = focusCheckURLs.first { !ImageFormats.isRaw($0) }
+        let chosen = jpeg ?? url
+        if case .ready(let shot) = focusCheck, shot.url == chosen { return }
+        if case .ready(let shot) = focusCheck, !ImageFormats.isRaw(shot.url) { return }
+        focusCheck = .loading(chosen.lastPathComponent)
+        focusCheckLoad?.cancel()
+        focusCheckLoad = Task { @MainActor in
+            let loaded = await Task.detached(priority: .userInitiated) {
+                ImageDecoder.decode(url: chosen, maxPixelSize: nil)
+            }.value
+            guard !Task.isCancelled else { return }
+            if let loaded {
+                self.focusCheck = .ready(FocusCheckShot(url: chosen, image: loaded.image, takenAt: Date()))
+            } else {
+                self.focusCheck = .failed("macOS couldn't open \(chosen.lastPathComponent).")
+            }
+        }
+    }
+
+    private func clearFocusCheckFiles() {
+        let fm = FileManager.default
+        guard let items = try? fm.contentsOfDirectory(at: Self.focusCheckFolder, includingPropertiesForKeys: nil) else { return }
+        for item in items { try? fm.removeItem(at: item) }
+    }
+
+    // MARK: Camera Info
+
+    func readCameraInfo() {
+        guard let engine else { return }
+        readingCameraInfo = true
+        Task { await engine.enqueue(.readCameraInfo) }
     }
 
     func discardStuckPhoto() {
@@ -387,6 +494,7 @@ final class CameraSession: ObservableObject {
     func shutdown(then done: @escaping @MainActor () -> Void) {
         stopInterval()
         viewer?.stop()
+        clearFocusCheckFiles()
         guard let engine, let task = engineTask else {
             browser?.closeSession()
             log.flush()

@@ -34,6 +34,10 @@ struct MainView: View {
         switch tool {
         case .tether:
             TetherView(session: session, settings: settings)
+        case .liveView:
+            LiveViewTool(session: session, settings: settings, liveView: session.liveView)
+        case .cameraInfo:
+            CameraInfoTool(session: session, settings: settings)
         default:
             PlannedToolView(tool: tool)
         }

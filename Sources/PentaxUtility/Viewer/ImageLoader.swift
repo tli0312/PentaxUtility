@@ -3,7 +3,8 @@ import Foundation
 import ImageIO
 import ImageKit
 
-struct LoadedImage {
+/// Immutable once made, so it can be handed between threads.
+struct LoadedImage: @unchecked Sendable {
     let image: CGImage
     /// Size of the full-resolution photo, already turned upright.
     let fullPixelSize: CGSize

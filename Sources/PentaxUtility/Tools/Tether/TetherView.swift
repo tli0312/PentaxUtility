@@ -6,7 +6,6 @@ struct TetherView: View {
     @ObservedObject var session: CameraSession
     @ObservedObject var settings: AppSettings
     @State private var showLog = false
-    @State private var showExperimental = false
 
     var body: some View {
         ScrollView {
@@ -25,7 +24,9 @@ struct TetherView: View {
             if session.isTethered { exposureSection }
             lastPhotos
             if session.isTethered {
-                DisclosureGroup("Experimental: live view and focus", isExpanded: $showExperimental) { experimental }
+                Text("Live view, focus steps and the focus check shot are in the Live View tool.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
             }
             DisclosureGroup("Log", isExpanded: $showLog) { logView }
         }
@@ -236,42 +237,6 @@ struct TetherView: View {
         }
     }
 
-    // MARK: Experimental
-
-    private var experimental: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Tested on the K-1, KP and K-3 Mark III in December 2026. Live view gets its own tool in version 0.1.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            HStack(spacing: 8) {
-                Toggle("Live view", isOn: Binding(get: { session.liveViewActive }, set: { session.setLiveView($0) }))
-                Spacer()
-                Text("Focus")
-                Button("◀◀◀") { session.focus(steps: -5) }.help("Nearer, large step")
-                Button("◀◀") { session.focus(steps: -2) }.help("Nearer")
-                Button("◀") { session.focus(steps: -1) }.help("Nearer, small step")
-                Button("AF") { session.autofocus() }.help("Autofocus without taking a photo")
-                Button("▶") { session.focus(steps: 1) }.help("Farther, small step")
-                Button("▶▶") { session.focus(steps: 2) }.help("Farther")
-                Button("▶▶▶") { session.focus(steps: 5) }.help("Farther, large step")
-            }
-            Toggle("Reverse focus direction", isOn: $settings.reverseFocus)
-                .onChange(of: settings.reverseFocus) { _, _ in session.settingsChanged() }
-            if session.liveViewActive {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 6).fill(Color.black)
-                    if let image = session.liveViewImage {
-                        Image(nsImage: image).resizable().aspectRatio(contentMode: .fit)
-                    } else {
-                        ProgressView()
-                    }
-                }
-                .frame(minHeight: 280)
-            }
-        }
-        .padding(.top, 6)
-    }
-
     // MARK: Log
 
     private var logView: some View {
@@ -307,6 +272,7 @@ struct TetherView: View {
 /// A menu of the values the camera says it accepts.
 struct ControlPicker: View {
     let control: ExposureControl
+    var width: CGFloat = 160
     let onChange: (Int64) -> Void
 
     var body: some View {
@@ -320,7 +286,7 @@ struct ControlPicker: View {
                 }
             }
             .labelsHidden()
-            .frame(width: 160)
+            .frame(width: width)
             .disabled(!control.changeable)
         } else {
             Text(control.currentLabel).foregroundStyle(.secondary)

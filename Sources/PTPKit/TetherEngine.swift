@@ -10,8 +10,13 @@ public enum TetherCommand: Sendable {
     case focus(steps: Int)
     case setProperty(code: UInt16, value: Int64)
     case refreshControls
-    /// Experimental: PC live view through 0xD035 and 0x9006.
+    /// PC live view through 0xD035 and 0x9006.
     case liveView(Bool)
+    /// Takes a photo without autofocus and saves it to the focus check folder
+    /// instead of the save folder, so it can be looked at 100% and thrown away.
+    case focusCheck
+    /// Reads model, firmware, battery and memory cards for Camera Info.
+    case readCameraInfo
     /// Tells the camera to drop a captured file that couldn't be downloaded.
     case discardStuckPhoto
     case diagnostics(environment: String)
@@ -24,12 +29,17 @@ public struct EngineConfig: Sendable {
     /// Swap near and far for focus commands, in case a body's sign is the other way.
     public var reverseFocus: Bool
     public var pollInterval: TimeInterval
+    /// Where focus check shots go. Kept apart from the save folder so the
+    /// viewer and the photo list never see them.
+    public var focusCheckFolder: URL
 
-    public init(folder: URL, blockSize: Int = 2 * 1024 * 1024, reverseFocus: Bool = false, pollInterval: TimeInterval = 0.15) {
+    public init(folder: URL, blockSize: Int = 2 * 1024 * 1024, reverseFocus: Bool = false, pollInterval: TimeInterval = 0.15,
+                focusCheckFolder: URL = FileManager.default.temporaryDirectory.appendingPathComponent("PentaxUtility-FocusCheck", isDirectory: true)) {
         self.folder = folder
         self.blockSize = blockSize
         self.reverseFocus = reverseFocus
         self.pollInterval = pollInterval
+        self.focusCheckFolder = focusCheckFolder
     }
 }
 
@@ -69,6 +79,28 @@ public struct ExposureControl: Sendable, Identifiable, Equatable {
     }
 }
 
+/// What Camera Info shows about the body. The serial number is left out on
+/// purpose, as in every log and report.
+public struct CameraInfoReport: Sendable, Equatable {
+    public var manufacturer: String
+    public var model: String
+    public var firmware: String
+    public var vendorExtension: String
+    public var operationCount: Int
+    public var propertyCount: Int
+    public var knownModel: PentaxModel?
+    public var vendorMode: Bool
+    /// nil when the camera doesn't report a battery level.
+    public var battery: BatteryReading?
+    /// Slots with a card in them.
+    public var storages: [StorageInfo]
+    /// Slots the camera lists without a card.
+    public var emptySlots: Int
+    /// False when the camera didn't answer the memory card questions.
+    public var storageReadable: Bool
+    public var readAt: Date
+}
+
 public struct SavedPhoto: Sendable, Equatable {
     public var url: URL
     public var bytes: Int
@@ -89,6 +121,9 @@ public enum TetherEvent: Sendable {
     case controls([ExposureControl])
     case capture(CaptureState)
     case photoSaved(SavedPhoto)
+    /// A focus check shot, saved in the focus check folder.
+    case focusCheckSaved(SavedPhoto)
+    case cameraInfo(CameraInfoReport)
     case liveViewFrame(Data)
     case liveViewActive(Bool)
     case problem(String)
@@ -142,6 +177,10 @@ public actor TetherEngine {
     private var failedHandles: [UInt32: Int] = [:]
     private var ignoredHandles: Set<UInt32> = []
     private var liveView = false
+    /// While set, downloads are focus check shots: until the deadline for the
+    /// first file, then only the RAW or JPEG partner of that file.
+    private var focusCheckUntil: Date?
+    private var focusCheckBaseName: String?
     private var liveViewErrors = 0
     private var consecutiveFailures = 0
     private var photosThisSession = 0
@@ -307,6 +346,8 @@ public actor TetherEngine {
         switch command {
         case .capture(let autofocus): await capture(focusMode: autofocus ? 3 : 2)
         case .autofocusOnly: await capture(focusMode: 1)
+        case .focusCheck: await capture(focusMode: 2, focusCheck: true)
+        case .readCameraInfo: await readCameraInfo()
         case .focus(let steps): await focus(steps: steps)
         case .setProperty(let code, let value): await setProperty(code: code, value: value)
         case .refreshControls: await refreshControls()
@@ -323,8 +364,13 @@ public actor TetherEngine {
 
     // MARK: Capture and download
 
-    private func capture(focusMode: UInt32) async {
-        guard requireVendorMode(focusMode == 1 ? "Autofocus" : "Taking a photo") else { return }
+    private func capture(focusMode: UInt32, focusCheck: Bool = false) async {
+        guard requireVendorMode(focusCheck ? "A focus check shot" : focusMode == 1 ? "Autofocus" : "Taking a photo") else { return }
+        if focusMode != 1 {
+            // A normal shot ends any focus check that is still waiting.
+            focusCheckUntil = nil
+            focusCheckBaseName = nil
+        }
         do {
             var c = try await camera.conditions()
             var waited = 0.0
@@ -360,6 +406,7 @@ public actor TetherEngine {
             guard focusMode != 1 else { return }
             let shutter = controls.first { $0.kind == .shutter }.flatMap { PentaxFormat.shutterSeconds($0.current) } ?? 0
             pendingCaptureDeadline = Date().addingTimeInterval(20 + max(0, shutter) * 1.5)
+            if focusCheck { focusCheckUntil = pendingCaptureDeadline }
             emit(.capture(.waitingForCamera))
         } catch {
             emit(.problem("Taking the photo failed: \(error)"))
@@ -371,6 +418,7 @@ public actor TetherEngine {
         do {
             let info = try await camera.candidateInfo()
             let name = info.fileName ?? FileNaming.generatedName(extension: info.formatExtension)
+            let forFocusCheck = isFocusCheckFile(name)
             log("Candidate 0x\(String(handle, radix: 16)): \(name) format=\(info.format) quality=\(info.quality) size=\(info.sizeCode)")
             emit(.capture(.downloading(name: name, received: 0)))
 
@@ -415,14 +463,22 @@ public actor TetherEngine {
             }
             guard !assembler.data.isEmpty else { throw PTPError.malformed("the camera sent an empty file") }
             let check = FileCheck.describe(assembler.data)
-            let url = try writer.write(assembler.data, folder: config.folder, preferredName: name)
+            let url = try writer.write(assembler.data, folder: forFocusCheck ? config.focusCheckFolder : config.folder, preferredName: name)
             let seconds = Date().timeIntervalSince(started)
-            log("Saved \(url.lastPathComponent): \(assembler.data.count) bytes in \(String(format: "%.2f", seconds)) s, \(commands) file commands, \(check)")
+            log((forFocusCheck ? "Focus check shot saved as " : "Saved ") + "\(url.lastPathComponent): \(assembler.data.count) bytes in \(String(format: "%.2f", seconds)) s, \(commands) file commands, \(check)")
             try await camera.finalizeCandidate()
             failedHandles[handle] = nil
             pendingCaptureDeadline = nil
-            photosThisSession += 1
-            emit(.photoSaved(SavedPhoto(url: url, bytes: assembler.data.count, seconds: seconds, check: check)))
+            let saved = SavedPhoto(url: url, bytes: assembler.data.count, seconds: seconds, check: check)
+            if forFocusCheck {
+                // Wait a few seconds more for the other half of a RAW+JPEG pair.
+                focusCheckBaseName = TetherEngine.baseName(name)
+                focusCheckUntil = Date().addingTimeInterval(5)
+                emit(.focusCheckSaved(saved))
+            } else {
+                photosThisSession += 1
+                emit(.photoSaved(saved))
+            }
             emit(.capture(.idle))
         } catch {
             let count = (failedHandles[handle] ?? 0) + 1
@@ -437,6 +493,24 @@ public actor TetherEngine {
                 await sleep(0.5)
             }
         }
+    }
+
+    /// Whether a file arriving now belongs to the focus check shot. After the
+    /// first file only its RAW or JPEG partner (same name, other extension)
+    /// counts, so a photo taken on the camera straight after isn't caught.
+    private func isFocusCheckFile(_ name: String) -> Bool {
+        guard let until = focusCheckUntil else { return false }
+        guard Date() < until else {
+            focusCheckUntil = nil
+            focusCheckBaseName = nil
+            return false
+        }
+        if let base = focusCheckBaseName { return TetherEngine.baseName(name) == base }
+        return true
+    }
+
+    static func baseName(_ name: String) -> String {
+        (name as NSString).deletingPathExtension.uppercased()
     }
 
     private func discardStuckPhoto() async {
@@ -533,7 +607,7 @@ public actor TetherEngine {
         }
     }
 
-    // MARK: Focus (experimental)
+    // MARK: Focus
 
     private func focus(steps: Int) async {
         guard requireVendorMode("Focus control"), let model, steps != 0 else { return }
@@ -570,7 +644,7 @@ public actor TetherEngine {
         }
     }
 
-    // MARK: Live view (experimental)
+    // MARK: Live view
 
     private func setLiveView(_ on: Bool) async {
         guard requireVendorMode("Live view") else { return }
@@ -619,6 +693,57 @@ public actor TetherEngine {
             }
         }
         await sleep(0.06)
+    }
+
+    // MARK: Camera Info
+
+    /// Reads what Camera Info shows. Read-only: changes nothing on the camera.
+    private func readCameraInfo() async {
+        if let raw = try? await camera.deviceInfoBytes(), let fresh = try? DeviceInfo(raw) {
+            deviceInfo = fresh
+        }
+        var battery: BatteryReading?
+        do {
+            battery = BatteryReading(try await camera.propDesc(PTPCode.batteryLevel))
+            log("Battery level: \(battery.map { "\($0.current) on a scale of \($0.minimum) to \($0.maximum)" } ?? "-")")
+        } catch {
+            log("Battery level not available: \(error)")
+        }
+        var storages: [StorageInfo] = []
+        var emptySlots = 0
+        var storageReadable = true
+        do {
+            var r = ByteReader(try await camera.storageIDsBytes())
+            let ids = try r.u32Array(limit: 16)
+            for id in ids {
+                guard StorageInfo.hasMedia(id) else { emptySlots += 1; continue }
+                do {
+                    let info = try StorageInfo(id: id, try await camera.storageInfoBytes(id))
+                    storages.append(info)
+                    log(String(format: "Storage 0x%08X: ", id) + "\(info.storageDescription), \(info.freeBytes / 1_048_576) MB free of \(info.maxCapacity / 1_048_576) MB, \(info.freeImages.map(String.init) ?? "-") photos")
+                } catch {
+                    log(String(format: "GetStorageInfo 0x%08X failed: ", id) + "\(error)")
+                }
+            }
+        } catch {
+            storageReadable = false
+            log("Reading memory cards failed: \(error)")
+        }
+        let info = deviceInfo
+        emit(.cameraInfo(CameraInfoReport(
+            manufacturer: info?.manufacturer ?? "",
+            model: info?.model ?? "",
+            firmware: info?.deviceVersion ?? "",
+            vendorExtension: info?.vendorExtensionDesc ?? "",
+            operationCount: info?.operations.count ?? 0,
+            propertyCount: info?.properties.count ?? 0,
+            knownModel: model,
+            vendorMode: vendorMode,
+            battery: battery,
+            storages: storages,
+            emptySlots: emptySlots,
+            storageReadable: storageReadable,
+            readAt: Date())))
     }
 
     // MARK: Diagnostics

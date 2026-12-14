@@ -116,10 +116,14 @@ public enum PTPCode {
     public static let openSession: UInt16 = 0x1002
     public static let closeSession: UInt16 = 0x1003
     public static let getStorageIDs: UInt16 = 0x1004
+    public static let getStorageInfo: UInt16 = 0x1005
     public static let initiateCapture: UInt16 = 0x100E
     public static let getDevicePropDesc: UInt16 = 0x1014
     public static let getDevicePropValue: UInt16 = 0x1015
     public static let setDevicePropValue: UInt16 = 0x1016
+
+    // Standard properties
+    public static let batteryLevel: UInt16 = 0x5001
 
     public static func operationName(_ code: UInt16) -> String {
         let names: [UInt16: String] = [

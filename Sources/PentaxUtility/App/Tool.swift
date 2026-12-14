@@ -63,8 +63,7 @@ enum Tool: String, CaseIterable, Identifiable {
     /// The version the tool is planned for, or nil when it works now.
     var plannedVersion: String? {
         switch self {
-        case .tether: return nil
-        case .liveView, .cameraInfo: return "0.1"
+        case .tether, .liveView, .cameraInfo: return nil
         case .hotPixels, .starFocus: return "0.2"
         case .filmScan, .afFineTune: return "0.3"
         case .lensTest, .focusStack: return "0.4"
@@ -78,9 +77,9 @@ enum Tool: String, CaseIterable, Identifiable {
         case .tether:
             return "Take photos from the Mac, change exposure settings, and save every shot to a folder."
         case .liveView:
-            return "The camera's live view on the Mac, with focus steps, autofocus and a full-size focus check shot."
+            return "The camera's live view with a grid, histogram and focus peaking, focus steps, and a full-size focus check shot."
         case .cameraInfo:
-            return "Model, firmware, battery, shutter count and other details read from the camera and its photos."
+            return "Model, firmware, battery and memory cards from the camera, and the shutter count from a photo."
         case .hotPixels:
             return "Takes a dark frame and lists the pixels that are stuck bright, so you can compare over time."
         case .starFocus:
@@ -101,10 +100,6 @@ enum Tool: String, CaseIterable, Identifiable {
     /// A note shown on the placeholder until the tool is built.
     var note: String? {
         switch self {
-        case .liveView:
-            return "For now, live view and the focus buttons are in Tether, under Experimental."
-        case .cameraInfo:
-            return "For now, Camera > Run Camera Check saves a report on what the camera supports."
         case .focusStack, .pixelShift:
             return "Merging the photos is left to apps made for it, such as Helicon Focus, Zerene Stacker or RawTherapee."
         default:
