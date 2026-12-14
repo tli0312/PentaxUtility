@@ -1,3 +1,4 @@
+import Foundation
 @testable import PTPKit
 
 final class ContainerTests: XCTestCase {
@@ -153,25 +154,26 @@ final class EngineTests: XCTestCase {
         let engine = makeEngine(cam, writer: writer, events: events)
         let task = Task { await engine.run() }
 
-        await waitFor { events.first { if case .connected(let s) = $0 { return s } else { return nil } } != nil }
-        let summary = events.first { if case .connected(let s) = $0 { return s } else { return nil } }
+        await waitFor { events.connected != nil }
+        let summary = events.connected
         XCTAssertEqual(summary?.model?.name, "K-1")
         XCTAssertEqual(summary?.vendorMode, true)
 
         await engine.enqueue(.capture(autofocus: true))
-        await waitFor { events.first { if case .photoSaved(let p) = $0 { return p } else { return nil } } != nil }
-        let saved = events.first { if case .photoSaved(let p) = $0 { return p } else { return nil } }
+        await waitFor { events.photoSaved != nil }
+        let saved = events.photoSaved
         XCTAssertEqual(saved?.url.lastPathComponent, "IMGP0001.JPG")
-        XCTAssertEqual(writer.lock.sync { writer.files["IMGP0001.JPG"] }, cam.file)
+        let stored: [UInt8]? = writer.lock.sync { writer.files["IMGP0001.JPG"] }
+        XCTAssertEqual(stored, cam.file)
         XCTAssertEqual(saved?.check, "JPEG, end marker present")
 
         await engine.stop()
         await task.value
         let ops = cam.operations
         XCTAssertTrue(ops.contains(PentaxOp.deleteTransferCandidate), "file is finalized after saving")
-        let capture = cam.lock.sync { cam.log.first { $0.code == PentaxOp.initiateCapture } }
+        let capture: PTPOperation? = cam.lock.sync { cam.log.first { $0.code == PentaxOp.initiateCapture } }
         XCTAssertEqual(capture?.params, [0, 3, 0, 0, 0])
-        let last = cam.lock.sync { cam.log.last { $0.code == PentaxOp.setVendorMode } }
+        let last: PTPOperation? = cam.lock.sync { cam.log.last { $0.code == PentaxOp.setVendorMode } }
         XCTAssertEqual(last?.params[2], 0, "vendor mode is switched off on the way out")
     }
 
@@ -180,14 +182,15 @@ final class EngineTests: XCTestCase {
         let events = EventBox()
         let engine = makeEngine(cam, writer: MemoryWriter(), events: events)
         let task = Task { await engine.run() }
-        await waitFor { events.first { if case .controls(let c) = $0, c.count == 4 { return c } else { return nil } } != nil }
-        let controls = events.first { if case .controls(let c) = $0, c.count == 4 { return c } else { return nil } } ?? []
+        await waitFor { events.controls(count: 4) != nil }
+        let controls = events.controls(count: 4) ?? []
         XCTAssertEqual(controls.map(\.kind), [.aperture, .shutter, .iso, .exposureComp])
         XCTAssertEqual(controls.first?.currentLabel, "f/8")
 
         await engine.enqueue(.setProperty(code: 0x5007, value: 560))
-        await waitFor { cam.lock.sync { cam.aperture } == 560 }
-        XCTAssertEqual(cam.lock.sync { cam.dataOutLog.last?.1 }, [0x30, 0x02])
+        await waitFor { cam.lock.sync { () -> Int64 in cam.aperture } == 560 }
+        let written: [UInt8]? = cam.lock.sync { cam.dataOutLog.last?.1 }
+        XCTAssertEqual(written, [0x30, 0x02])
         await engine.stop()
         await task.value
     }
@@ -200,8 +203,8 @@ final class EngineTests: XCTestCase {
                                   config: EngineConfig(folder: URL(fileURLWithPath: "/tmp/x"), pollInterval: 0.01),
                                   writer: MemoryWriter(), log: { _ in }, emit: { events.add($0) })
         let task = Task { await engine.run() }
-        await waitFor { events.first { if case .connected(let s) = $0 { return s } else { return nil } } != nil }
-        XCTAssertEqual(events.first { if case .connected(let s) = $0 { return s.vendorMode } else { return nil } }, false)
+        await waitFor { events.connected != nil }
+        XCTAssertEqual(events.connected?.vendorMode, false)
         XCTAssertFalse(cam.operations.contains(PentaxOp.setVendorMode))
         await engine.stop()
         await task.value

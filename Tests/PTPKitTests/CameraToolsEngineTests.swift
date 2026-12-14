@@ -57,7 +57,7 @@ final class CameraToolsEngineTests: XCTestCase {
     }
 
     private func connected(_ events: EventBox) -> CameraSummary? {
-        events.first { if case .connected(let s) = $0 { return s } else { return nil } }
+        events.connected
     }
 
     func testFocusCheckShotStaysOutOfTheSaveFolder() async throws {
@@ -68,17 +68,17 @@ final class CameraToolsEngineTests: XCTestCase {
         await waitFor { connected(events) != nil }
 
         await engine.enqueue(.focusCheck)
-        await waitFor { events.first { if case .focusCheckSaved(let p) = $0 { return p } else { return nil } } != nil }
-        let check = events.first { if case .focusCheckSaved(let p) = $0 { return p } else { return nil } }
+        await waitFor { events.focusCheckSaved != nil }
+        let check = events.focusCheckSaved
         XCTAssertEqual(check?.url.deletingLastPathComponent().path, checkFolder.path)
-        XCTAssertNil(events.first { if case .photoSaved(let p) = $0 { return p } else { return nil } }, "not counted as a photo")
-        let capture = cam.lock.sync { cam.log.first { $0.code == PentaxOp.initiateCapture } }
+        XCTAssertNil(events.photoSaved, "not counted as a photo")
+        let capture: PTPOperation? = cam.lock.sync { cam.log.first { $0.code == PentaxOp.initiateCapture } }
         XCTAssertEqual(capture?.params, [0, 2, 0, 0, 0], "no autofocus for the focus check")
 
         // A normal shot straight after goes to the save folder, even with the same name.
         await engine.enqueue(.capture(autofocus: false))
-        await waitFor { events.first { if case .photoSaved(let p) = $0 { return p } else { return nil } } != nil }
-        let saved = events.first { if case .photoSaved(let p) = $0 { return p } else { return nil } }
+        await waitFor { events.photoSaved != nil }
+        let saved = events.photoSaved
         XCTAssertEqual(saved?.url.deletingLastPathComponent().path, saveFolder.path)
 
         await engine.stop()
@@ -94,8 +94,8 @@ final class CameraToolsEngineTests: XCTestCase {
         await waitFor { connected(events) != nil }
 
         await engine.enqueue(.readCameraInfo)
-        await waitFor { events.first { if case .cameraInfo(let r) = $0 { return r } else { return nil } } != nil }
-        let report = events.first { if case .cameraInfo(let r) = $0 { return r } else { return nil } }
+        await waitFor { events.cameraInfo != nil }
+        let report = events.cameraInfo
         XCTAssertEqual(report?.model, "PENTAX K-1")
         XCTAssertEqual(report?.firmware, "1.50")
         XCTAssertEqual(report?.knownModel?.name, "K-1")

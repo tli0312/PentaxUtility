@@ -209,6 +209,27 @@ final class EventBox: @unchecked Sendable {
 
     func add(_ e: TetherEvent) { lock.sync { events.append(e) } }
 
+    // Typed lookups, so the compiler never has to infer the type of a
+    // multi-statement closure.
+    var connected: CameraSummary? {
+        first { (e: TetherEvent) -> CameraSummary? in if case .connected(let s) = e { return s }; return nil }
+    }
+    var photoSaved: SavedPhoto? {
+        first { (e: TetherEvent) -> SavedPhoto? in if case .photoSaved(let p) = e { return p }; return nil }
+    }
+    var focusCheckSaved: SavedPhoto? {
+        first { (e: TetherEvent) -> SavedPhoto? in if case .focusCheckSaved(let p) = e { return p }; return nil }
+    }
+    var cameraInfo: CameraInfoReport? {
+        first { (e: TetherEvent) -> CameraInfoReport? in if case .cameraInfo(let r) = e { return r }; return nil }
+    }
+    func controls(count: Int) -> [ExposureControl]? {
+        first { (e: TetherEvent) -> [ExposureControl]? in
+            if case .controls(let c) = e, c.count == count { return c }
+            return nil
+        }
+    }
+
     func first<T>(_ pick: (TetherEvent) -> T?) -> T? {
         lock.sync {
             for e in events { if let value = pick(e) { return value } }
