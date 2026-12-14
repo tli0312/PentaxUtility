@@ -119,7 +119,7 @@ The Live View tool uses these. They were the Experimental section of PentaxTethe
 
 Focus needs the lens set to AF. Commands not used on purpose: 0x9004 (card writing), 0x9013 (Green button).
 
-## Side shots: focus check, dark frame, AF fine-tune test
+## Side shots: focus check, dark frame, AF fine-tune test, focus stack, lens test
 
 Some tools take photos that belong to the tool, not to your shoot. Each is an ordinary capture, InitiateCapture 0x9011, downloaded the usual way, but the engine sends the file to a folder for that kind under `~/Library/Caches/PentaxUtility/` instead of the save folder:
 
@@ -128,8 +128,14 @@ Some tools take photos that belong to the tool, not to your shoot. Each is an or
 | Live View's focus check | `FocusCheck` | 2, no autofocus |
 | Hot Pixel Check's dark frame | `DarkFrame` | 2, no autofocus (the cap is on) |
 | AF Fine-Tune Helper's test shot | `FineTune` | 3, autofocus then the shot |
+| Focus Stacking's shots | `FocusStack` | 2, no autofocus |
+| Lens Test's shots | `LensTest` | 3 or 2, as the tool's Autofocus setting says |
 
 After the first file only its partner with the same name (the other half of RAW+JPEG) counts as part of the side shot, for up to 5 s, so a photo taken on the camera straight after still goes to the save folder. Any other shot ends the side shot. A kind's folder is emptied before its next shot (for AF fine-tune, before each series) and when the app starts or quits. The files stay on the memory card.
+
+Focus Stacking and Lens Test keep their shots: the app moves each file from the cache into a dated folder under `Focus Stacks` or `Lens Tests` in the save folder as it arrives.
+
+Focus Stacking sends its focus moves in steps of at most 7 (0x9016 or 0x9017), then a pause in the engine's queue (no camera command, up to 10 s) so the camera settles, then the shot. Lens Test sets the aperture (0x1016 SetDevicePropValue, as for the exposure controls), pauses 1 s, then shoots.
 
 Before a dark frame or a fine-tune shot the app turns live view off (0xD035), because live view keeps the mirror up and its contrast autofocus ignores AF Fine Adjustment. With "Turn focus away first" on, each fine-tune shot is preceded by a focus step of 5, alternating near and far, so the camera focuses from scratch. Whether the cameras accept focus steps with live view off is still to be checked.
 

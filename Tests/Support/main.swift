@@ -24,6 +24,7 @@ await runTest("CameraInfoDatasetTests.testStorageInfo") { try CameraInfoDatasetT
 await runTest("CameraInfoDatasetTests.testBatteryReading") { try CameraInfoDatasetTests().testBatteryReading() }
 await runTest("CameraToolsEngineTests.testFocusCheckShotStaysOutOfTheSaveFolder") { try await CameraToolsEngineTests().testFocusCheckShotStaysOutOfTheSaveFolder() }
 await runTest("CameraToolsEngineTests.testDarkFrameAndFineTuneShotsGoToTheirOwnFolders") { try await CameraToolsEngineTests().testDarkFrameAndFineTuneShotsGoToTheirOwnFolders() }
+await runTest("CameraToolsEngineTests.testStackAndLensShotsGoToTheirOwnFoldersAfterAPause") { try await CameraToolsEngineTests().testStackAndLensShotsGoToTheirOwnFoldersAfterAPause() }
 await runTest("CameraToolsEngineTests.testCameraInfoReport") { try await CameraToolsEngineTests().testCameraInfoReport() }
 await runTest("MakerNoteTests.testJPEGWithAOCNote") { MakerNoteTests().testJPEGWithAOCNote() }
 await runTest("MakerNoteTests.testPEFLittleEndianNote") { MakerNoteTests().testPEFLittleEndianNote() }
@@ -59,6 +60,14 @@ await runTest("NegativeConversionTests.testFourValuesPerPixelWork") { NegativeCo
 await runTest("NegativeConversionTests.testEmptyAndBlackInputDoNotCrash") { NegativeConversionTests().testEmptyAndBlackInputDoNotCrash() }
 await runTest("NegativeConversionTests.testSRGBToLinear") { NegativeConversionTests().testSRGBToLinear() }
 await runTest("NegativeConversionTests.testHotPixelBands") { NegativeConversionTests().testHotPixelBands() }
+await runTest("SlantedEdgeTests.testMeasuresAKnownBlur") { SlantedEdgeTests().testMeasuresAKnownBlur() }
+await runTest("SlantedEdgeTests.testSharperEdgeScoresHigher") { SlantedEdgeTests().testSharperEdgeScoresHigher() }
+await runTest("SlantedEdgeTests.testEdgeRunningAcrossAndDarkToLight") { SlantedEdgeTests().testEdgeRunningAcrossAndDarkToLight() }
+await runTest("SlantedEdgeTests.testRejectsStraightTwoEdgedAndFlatWindows") { SlantedEdgeTests().testRejectsStraightTwoEdgedAndFlatWindows() }
+await runTest("SlantedEdgeTests.testFindsBothEdgesOfATurnedSquare") { SlantedEdgeTests().testFindsBothEdgesOfATurnedSquare() }
+await runTest("SlantedEdgeTests.testLinearLuma") { SlantedEdgeTests().testLinearLuma() }
+await runTest("SlantedEdgeTests.testZonesAndFalloff") { SlantedEdgeTests().testZonesAndFalloff() }
+await runTest("SlantedEdgeTests.testFocusStackPlan") { SlantedEdgeTests().testFocusStackPlan() }
 await runTest("ImageFormatsTests.testPentaxAndCommonFormatsAreCandidates") { ImageFormatsTests().testPentaxAndCommonFormatsAreCandidates() }
 await runTest("ImageFormatsTests.testHiddenMetadataAndOtherFilesAreSkipped") { ImageFormatsTests().testHiddenMetadataAndOtherFilesAreSkipped() }
 await runTest("ImageFormatsTests.testRawDetection") { ImageFormatsTests().testRawDetection() }
@@ -79,5 +88,5 @@ await runTest("LaunchOptionsTests.testSystemArgumentsAreIgnored") { LaunchOption
 await runTest("LaunchOptionsTests.testTildeIsExpanded") { LaunchOptionsTests().testTildeIsExpanded() }
 
 let failures = TestLog.shared.failureCount
-print(failures == 0 ? "All 73 tests passed" : "\(failures) checks failed")
+print(failures == 0 ? "All 82 tests passed" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)

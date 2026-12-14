@@ -1,8 +1,8 @@
-# Trying 0.3 with a camera
+# Trying 0.4 with a camera
 
-A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, and Hot Pixel Check and AF Fine-Tune Helper in 0.2. The new tool in 0.3 is Film Scanning, and Hot Pixel Check gains a split by brightness. Nothing here changes a camera setting except the ones you change yourself. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
+A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. The new tools in 0.4 are Focus Stacking and Lens Test. Nothing here changes a camera setting except the ones you change yourself. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
-Before you start: `swift run RunTests` should end with "All 73 tests passed".
+Before you start: `swift run RunTests` should end with "All 82 tests passed".
 
 ## Live View
 
@@ -58,6 +58,30 @@ Before you start: `swift run RunTests` should end with "All 73 tests passed".
 9. Turn off "Convert each new shot", shoot, and check nothing is converted. Then use Convert Folder… on the roll's folder and try Stop partway.
 10. Leave the tool and check that live view stops.
 11. Compare one frame with another converter you use, and note what differs.
+
+## Focus Stacking
+
+1. Tripod, a small subject with depth (a flower, a watch) at close range, an autofocus lens set to AF, the camera in manual exposure. RAW+JPEG is fine.
+2. Open Focus Stacking, press Start Live View, and check the focus buttons and arrow keys move focus.
+3. Focus on the nearest part, press Mark Start, move to the farthest part and press Mark End. Check the message gives a number of steps and shots, and the direction reads Nearer.
+4. Set 3 to 5 steps between shots and a 1 second settle, then press Start Series. Check live view stops, the shots arrive one by one, and the focus moves between them.
+5. Check the files are in `Focus Stacks/<date and time>` in the save folder and not among your normal photos, with RAW and JPEG counted as one shot.
+6. Try Stop After This Shot on a second series and check it stops after one more shot.
+7. Press Return Focus and check the focus goes back to where the series started.
+8. Press Choose Stacking App… and pick your stacking app, then Open RAW or Open JPEG, and check the app opens the files. Note whether the shots overlap enough to merge cleanly.
+9. Note the lens, the step size that worked and any problem banner.
+
+## Lens Test
+
+1. Press Save Chart PDF…, print it at 100% on matte paper, and fix it flat to a wall with even light.
+2. Tripod, the camera square to the chart, the chart filling the frame, a lens with an A position. Base ISO, aperture priority or manual.
+3. Open Lens Test, press Wide Open and Full Stops, and check the right apertures light up. Leave Autofocus on First shot.
+4. Press Start Series. Check each aperture is set and shot in turn, the shots go to `Lens Tests/<date and time>`, and the aperture goes back to where it was at the end.
+5. Check each shot gets a row, the chart draws lines for centre, middle and corners, and the picture shows nine boxes. Note any red boxes and where they were.
+6. Check the numbers make sense: the centre should be sharpest, and stopping down a little should help the corners.
+7. Switch to Light falloff and check the middle and corners read darker wide open and less so stopped down.
+8. Drop a few of your own chart shots, a PEF and a JPEG, and check they are measured with the aperture from the file.
+9. Press Save CSV… and open the file.
 
 ## Hot Pixel Check (0.3 addition)
 

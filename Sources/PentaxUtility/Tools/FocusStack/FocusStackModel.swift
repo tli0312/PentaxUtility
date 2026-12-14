@@ -1,0 +1,230 @@
+import AppKit
+import Foundation
+import ImageKit
+import PTPKit
+import UniformTypeIdentifiers
+
+/// Focus Stacking's series: shots with the focus moved a set number of steps
+/// between them, saved together in their own folder for a stacking app.
+/// CameraSession owns it, so shots still arrive if you look at another tool.
+@MainActor
+final class FocusStackModel: ObservableObject {
+    enum Direction: String, CaseIterable, Identifiable {
+        case farther, nearer
+        var id: String { rawValue }
+        var title: String { self == .farther ? "Farther" : "Nearer" }
+        var sign: Int { self == .farther ? 1 : -1 }
+    }
+
+    enum Phase: Equatable {
+        case idle
+        case shooting(shot: Int, of: Int)
+        case finished
+    }
+
+    @Published private(set) var phase: Phase = .idle
+    /// Steps moved since Mark Start, while measuring the range.
+    @Published private(set) var markedOffset: Int?
+    @Published private(set) var folder: URL?
+    @Published private(set) var files: [URL] = []
+    @Published private(set) var message: String?
+    @Published var stepSize: Int { didSet { save() } }
+    @Published var shotCount: Int { didSet { save() } }
+    @Published var direction: Direction { didSet { save() } }
+    /// Seconds to wait after each focus move, for the lens and the camera to settle.
+    @Published var settle: Double { didSet { save() } }
+    @Published private(set) var stackApp: URL?
+
+    weak var session: CameraSession?
+    private var shotFiles = 0
+    private var quiet: Task<Void, Never>?
+    private var timeout: Task<Void, Never>?
+    private var stopAfterShot = false
+
+    nonisolated static let stepRange = 1...40
+    nonisolated static let shotRange = 2...300
+
+    init() {
+        let d = UserDefaults.standard
+        stepSize = min(Self.stepRange.upperBound, max(1, d.object(forKey: "stackStepSize") as? Int ?? 3))
+        shotCount = min(Self.shotRange.upperBound, max(2, d.object(forKey: "stackShotCount") as? Int ?? 15))
+        direction = Direction(rawValue: d.string(forKey: "stackDirection") ?? "") ?? .farther
+        settle = min(5, max(0, d.object(forKey: "stackSettle") as? Double ?? 1))
+        if let path = d.string(forKey: "stackApp"), FileManager.default.fileExists(atPath: path) {
+            stackApp = URL(fileURLWithPath: path)
+        }
+    }
+
+    private func save() {
+        let d = UserDefaults.standard
+        d.set(stepSize, forKey: "stackStepSize")
+        d.set(shotCount, forKey: "stackShotCount")
+        d.set(direction.rawValue, forKey: "stackDirection")
+        d.set(settle, forKey: "stackSettle")
+    }
+
+    var isShooting: Bool {
+        if case .shooting = phase { return true }
+        return false
+    }
+
+    /// Total focus steps the series covers.
+    var span: Int { stepSize * (shotCount - 1) }
+
+    // MARK: Moving focus and measuring the range
+
+    /// Moves focus; counted when a range is being measured.
+    func move(_ steps: Int) {
+        guard let session, !isShooting else { return }
+        for part in FocusStackPlan.moves(steps) { session.focus(steps: part) }
+        if let offset = markedOffset { markedOffset = offset + steps }
+    }
+
+    /// Starts counting focus steps from here, the first end of the range.
+    func markStart() {
+        markedOffset = 0
+        message = nil
+    }
+
+    func cancelMarking() {
+        markedOffset = nil
+    }
+
+    /// The second end of the range: the series will run back from here to
+    /// the first end, with as many shots as the step size needs.
+    func markEnd() {
+        guard let offset = markedOffset else { return }
+        markedOffset = nil
+        guard offset != 0 else {
+            message = "Focus didn't move between the two marks. Use the focus buttons to move to the other end."
+            return
+        }
+        direction = offset > 0 ? .nearer : .farther
+        shotCount = min(Self.shotRange.upperBound, FocusStackPlan.shots(range: offset, step: stepSize))
+        message = "The range is \(abs(offset)) focus steps: \(shotCount) shots, \(direction == .nearer ? "moving nearer" : "moving farther") from here."
+    }
+
+    // MARK: The series
+
+    func start() {
+        guard let session, !isShooting else { return }
+        guard let folder = SeriesFolder.make(in: session.settings.folderURL, tool: "Focus Stacks") else {
+            message = "Couldn't make a folder in the save folder. Check it in Tether."
+            return
+        }
+        self.folder = folder
+        files = []
+        message = nil
+        markedOffset = nil
+        stopAfterShot = false
+        session.clearSideShotFiles(.focusStack)
+        session.record("Focus stack: \(shotCount) shots, \(stepSize) steps apart, \(direction.title.lowercased()), into \(folder.lastPathComponent)")
+        take(0)
+    }
+
+    /// Stops after the shot that is on its way.
+    func stop() {
+        if isShooting { stopAfterShot = true }
+    }
+
+    private func take(_ index: Int) {
+        guard let session else { return }
+        phase = .shooting(shot: index + 1, of: shotCount)
+        shotFiles = 0
+        var commands: [TetherCommand] = []
+        if index > 0 {
+            commands += FocusStackPlan.moves(stepSize * direction.sign).map { TetherCommand.focus(steps: $0) }
+        }
+        commands.append(.pause(seconds: settle))
+        commands.append(.sideShot(.focusStack, autofocus: false))
+        guard session.send(commands) else {
+            phase = files.isEmpty ? .idle : .finished
+            return
+        }
+        timeout?.cancel()
+        timeout = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 90_000_000_000)
+            guard let self, !Task.isCancelled, self.isShooting, self.shotFiles == 0 else { return }
+            self.message = "No photo arrived for shot \(index + 1). Check the camera and the memory card. The shots so far are kept."
+            self.phase = self.files.isEmpty ? .idle : .finished
+        }
+    }
+
+    /// A shot from the camera. With RAW+JPEG both files arrive; the next
+    /// shot waits until the files have stopped coming.
+    func arrived(_ url: URL) {
+        guard let folder else { return }
+        guard let moved = SeriesFolder.move(url, into: folder) else {
+            message = "Couldn't move \(url.lastPathComponent) into the stack folder."
+            return
+        }
+        files.append(moved)
+        guard case .shooting(let shot, let total) = phase else { return }
+        shotFiles += 1
+        timeout?.cancel()
+        quiet?.cancel()
+        quiet = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            guard let self, !Task.isCancelled else { return }
+            if shot >= total || self.stopAfterShot {
+                self.finish(stoppedEarly: shot < total)
+            } else {
+                self.take(shot)
+            }
+        }
+    }
+
+    private func finish(stoppedEarly: Bool) {
+        phase = .finished
+        stopAfterShot = false
+        message = stoppedEarly ? "Stopped after \(shotsTaken) shots." : nil
+        session?.record("Focus stack finished: \(files.count) files")
+    }
+
+    /// How many shots the series has, counting a RAW+JPEG pair once.
+    var shotsTaken: Int {
+        Set(files.map { ($0.lastPathComponent as NSString).deletingPathExtension }).count
+    }
+
+    /// Moves focus back to where the series started.
+    func returnToStart() {
+        guard let session, !isShooting else { return }
+        let shots = shotsTaken
+        guard shots > 1 else { return }
+        let back = -direction.sign * stepSize * (shots - 1)
+        session.send(FocusStackPlan.moves(back).map { TetherCommand.focus(steps: $0) }, stopLiveView: false)
+    }
+
+    // MARK: Handing the stack on
+
+    /// RAW files when the series has them, otherwise JPEGs.
+    var rawFiles: [URL] { files.filter { ImageFormats.isRaw($0) } }
+    var jpegFiles: [URL] { files.filter { !ImageFormats.isRaw($0) } }
+
+    func reveal() {
+        if let first = files.first { SeriesFolder.reveal([first]) } else if let folder { SeriesFolder.reveal([folder]) }
+    }
+
+    func chooseApp() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowedContentTypes = [.application]
+        panel.directoryURL = URL(fileURLWithPath: "/Applications", isDirectory: true)
+        panel.message = "Choose the app that merges your focus stacks, such as Helicon Focus, Zerene Stacker or Affinity Photo."
+        if panel.runModal() == .OK, let url = panel.url {
+            stackApp = url
+            UserDefaults.standard.set(url.path, forKey: "stackApp")
+        }
+    }
+
+    func open(raw: Bool) {
+        let list = raw ? rawFiles : jpegFiles
+        guard let app = stackApp, !list.isEmpty else { return }
+        NSWorkspace.shared.open(list, withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration()) { [weak self] _, error in
+            guard let error else { return }
+            let text = "Couldn't open the files: \(error.localizedDescription)"
+            Task { @MainActor in self?.message = text }
+        }
+    }
+}

@@ -63,8 +63,7 @@ enum Tool: String, CaseIterable, Identifiable {
     /// The version the tool is planned for, or nil when it works now.
     var plannedVersion: String? {
         switch self {
-        case .tether, .liveView, .cameraInfo, .hotPixels, .afFineTune, .filmScan: return nil
-        case .lensTest, .focusStack: return "0.4"
+        case .tether, .liveView, .cameraInfo, .hotPixels, .afFineTune, .filmScan, .lensTest, .focusStack: return nil
         case .pixelShift: return "0.5"
         case .starFocus: return "0.6"
         }
@@ -88,9 +87,9 @@ enum Tool: String, CaseIterable, Identifiable {
         case .afFineTune:
             return "Shoots a target at each AF Fine Adjustment value you set on the camera and shows which one is sharpest."
         case .lensTest:
-            return "Shoots a test chart and measures sharpness across the frame, centre and corners."
+            return "Shoots a printed chart at each aperture and measures sharpness (MTF50) and light falloff in the centre, halfway out and in the corners."
         case .focusStack:
-            return "Shoots a series of photos with the focus moving a step each time, ready to merge in another app."
+            return "Shoots a series with the focus moving a set number of steps each time, into its own folder, ready to merge in another app."
         case .pixelShift:
             return "Helps shoot Pixel Shift photos and hands them to an app that merges them."
         }

@@ -56,6 +56,10 @@ final class CameraSession: ObservableObject {
     let fineTune: FineTuneModel
     /// Film Scanning's state, so it hears about each new photo.
     let filmScan: FilmScanModel
+    /// Focus Stacking's series.
+    let focusStack: FocusStackModel
+    /// Lens Test's series and results.
+    let lensTest: LensTestModel
 
     @Published private(set) var mode: Mode = .searching
     @Published private(set) var statusText = "Starting…"
@@ -112,9 +116,13 @@ final class CameraSession: ObservableObject {
         hotPixels = HotPixelModel()
         fineTune = FineTuneModel()
         filmScan = FilmScanModel()
+        focusStack = FocusStackModel()
+        lensTest = LensTestModel()
         hotPixels.session = self
         fineTune.session = self
         filmScan.session = self
+        focusStack.session = self
+        lensTest.session = self
     }
 
     var hasCamera: Bool { device != nil }
@@ -313,6 +321,12 @@ final class CameraSession: ObservableObject {
             case .fineTune:
                 record("AF fine-tune test shot ready: \(photo.url.lastPathComponent)")
                 fineTune.arrived(photo.url)
+            case .focusStack:
+                record("Focus stack shot ready: \(photo.url.lastPathComponent)")
+                focusStack.arrived(photo.url)
+            case .lensTest:
+                record("Lens test shot ready: \(photo.url.lastPathComponent)")
+                lensTest.arrived(photo.url)
             }
         case .cameraInfo(let report):
             cameraInfo = report
@@ -465,6 +479,23 @@ final class CameraSession: ObservableObject {
             if stopLiveView { await engine.enqueue(.liveView(false)) }
             if focusOffFirst != 0 { await engine.enqueue(.focus(steps: focusOffFirst)) }
             await engine.enqueue(.sideShot(kind, autofocus: autofocus))
+        }
+        return true
+    }
+
+    /// Sends a tool's commands to the camera in order, stopping live view
+    /// first when asked. Returns false when the camera isn't in Pentax
+    /// control mode.
+    @discardableResult
+    func send(_ commands: [TetherCommand], stopLiveView: Bool = true) -> Bool {
+        guard isTethered, let engine else {
+            showProblem("This needs a camera in Pentax control mode.")
+            return false
+        }
+        let stop = stopLiveView && liveViewActive
+        Task {
+            if stop { await engine.enqueue(.liveView(false)) }
+            for command in commands { await engine.enqueue(command) }
         }
         return true
     }

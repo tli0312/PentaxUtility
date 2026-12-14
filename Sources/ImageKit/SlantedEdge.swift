@@ -1,0 +1,325 @@
+import Foundation
+
+/// How sharp one edge measured.
+public struct EdgeMeasurement: Sendable, Equatable {
+    /// The frequency where contrast falls to half, in cycles per pixel.
+    /// Multiply by the picture height for line pairs per picture height.
+    public var mtf50: Double
+    /// How far the edge leans off straight, in degrees.
+    public var angle: Double
+    /// The difference between the light and dark sides, 0 to 1.
+    public var contrast: Double
+    /// How far the edge strays from a straight line, in pixels.
+    public var straightness: Double
+    /// True for an edge that runs up and down (it measures left-to-right
+    /// sharpness), false for one that runs across.
+    public var vertical: Bool
+}
+
+/// The slanted-edge method (ISO 12233 style): a straight edge leaning a few
+/// degrees crosses the pixel grid at every offset, so the pixels along it
+/// sample the edge's profile four times finer than the pixels themselves.
+/// That profile gives the contrast at each fineness of detail, and MTF50 is
+/// where it falls to half.
+public enum SlantedEdge {
+    /// Bins per pixel in the edge profile.
+    static let oversample = 4
+    /// Edges leaning less than this don't sample finely enough; more than
+    /// this and they are measuring a diagonal.
+    static let minimumLean = tan(1.5 * Double.pi / 180)
+    static let maximumLean = tan(25 * Double.pi / 180)
+
+    struct Fit {
+        var a: Double
+        var b: Double
+        var rms: Double
+        var contrast: Double
+        var sign: Float
+        var score: Double { contrast / (rms + 0.05) }
+    }
+
+    /// Finds one leaning, roughly up-and-down edge crossing a square window
+    /// of `n` × `n` values. Returns nil when there isn't exactly one clean edge.
+    static func fit(_ w: [Float], n: Int) -> Fit? {
+        guard n >= 16, w.count >= n * n else { return nil }
+        var deriv = [Float](repeating: 0, count: n * n)
+        var total: Float = 0
+        for y in 0..<n {
+            let row = y * n
+            for x in 1..<(n - 1) {
+                let d = (w[row + x + 1] - w[row + x - 1]) * 0.5
+                deriv[row + x] = d
+                total += d
+            }
+        }
+        let sign: Float = total >= 0 ? 1 : -1
+        var centres = [Double](repeating: 0, count: n)
+        var light = 0.0, dark = 0.0
+        let side = max(2, n / 16)
+        for y in 0..<n {
+            let row = y * n
+            var sum = 0.0, moment = 0.0
+            for x in 1..<(n - 1) {
+                let d = Double(max(0, deriv[row + x] * sign))
+                sum += d
+                moment += d * Double(x)
+            }
+            guard sum > 1e-6 else { return nil }
+            let c = moment / sum
+            // Nearly all the change in this row must sit close to the edge,
+            // or there is a second edge or texture in the window.
+            var near = 0.0
+            let reach = max(6, n / 8)
+            let lo = max(1, Int(c) - reach), hi = min(n - 2, Int(c) + reach)
+            if lo <= hi { for x in lo...hi { near += Double(max(0, deriv[row + x] * sign)) } }
+            guard near >= 0.8 * sum else { return nil }
+            centres[y] = c
+            for x in 0..<side {
+                dark += Double(w[row + x])
+                light += Double(w[row + n - 1 - x])
+            }
+        }
+        // Least squares: centre = a + b·y.
+        let count = Double(n)
+        let meanY = (count - 1) / 2
+        let meanC = centres.reduce(0, +) / count
+        var sxy = 0.0, sxx = 0.0
+        for y in 0..<n {
+            let dy = Double(y) - meanY
+            sxy += dy * (centres[y] - meanC)
+            sxx += dy * dy
+        }
+        let b = sxy / sxx
+        let a = meanC - b * meanY
+        guard abs(b) >= minimumLean, abs(b) <= maximumLean else { return nil }
+        // The edge must stay well inside the window, away from its sides.
+        let top = a, bottom = a + b * (count - 1)
+        guard min(top, bottom) >= 0.25 * count, max(top, bottom) <= 0.75 * count else { return nil }
+        var squares = 0.0
+        for y in 0..<n {
+            let r = centres[y] - (a + b * Double(y))
+            squares += r * r
+        }
+        let rms = (squares / count).squareRoot()
+        guard rms < 0.6 else { return nil }
+        let contrast = abs(light - dark) / (count * Double(side))
+        guard contrast >= 0.08 else { return nil }
+        return Fit(a: a, b: b, rms: rms, contrast: contrast, sign: sign)
+    }
+
+    /// Measures MTF50 for a window that `fit` accepted.
+    static func mtf50(_ w: [Float], n: Int, fit: Fit) -> Double? {
+        let q = oversample
+        let theta = atan(fit.b)
+        let cosine = cos(theta)
+        let half = Double(n) / 2
+        let bins = n * q
+        var sums = [Double](repeating: 0, count: bins)
+        var counts = [Int](repeating: 0, count: bins)
+        for y in 0..<n {
+            let edge = fit.a + fit.b * Double(y)
+            let row = y * n
+            for x in 0..<n {
+                let distance = (Double(x) - edge) * cosine
+                let k = Int(((distance + half) * Double(q)).rounded(.down))
+                if k >= 0 && k < bins {
+                    sums[k] += Double(w[row + x])
+                    counts[k] += 1
+                }
+            }
+        }
+        // The edge profile, with any empty bins filled from their neighbours.
+        var esf = [Double](repeating: .nan, count: bins)
+        for k in 0..<bins where counts[k] > 0 { esf[k] = sums[k] / Double(counts[k]) }
+        guard let first = esf.firstIndex(where: { !$0.isNaN }), let last = esf.lastIndex(where: { !$0.isNaN }) else { return nil }
+        for k in 0..<first { esf[k] = esf[first] }
+        for k in (last + 1)..<bins { esf[k] = esf[last] }
+        var k = first
+        while k < last {
+            if esf[k + 1].isNaN {
+                var j = k + 1
+                while j <= last && esf[j].isNaN { j += 1 }
+                for m in (k + 1)..<j {
+                    let t = Double(m - k) / Double(j - k)
+                    esf[m] = esf[k] + (esf[j] - esf[k]) * t
+                }
+                k = j
+            } else {
+                k += 1
+            }
+        }
+        // The line spread: how the edge's change is spread out.
+        var lsf = [Double](repeating: 0, count: bins)
+        for k in 1..<(bins - 1) { lsf[k] = (esf[k + 1] - esf[k - 1]) * 0.5 * Double(fit.sign) }
+        var peak = 0
+        for k in 0..<bins where lsf[k] > lsf[peak] { peak = k }
+        let span = Double(bins) / 2
+        for k in 0..<bins {
+            let offset = Double(k - peak)
+            lsf[k] *= abs(offset) < span ? 0.54 + 0.46 * cos(Double.pi * offset / span) : 0
+        }
+        let dc = lsf.reduce(0, +)
+        guard dc > 1e-9 else { return nil }
+        // Contrast at each frequency, up to four times the pixel pitch.
+        var previous: (f: Double, m: Double)?
+        for step in 0..<(bins / 2) {
+            let f = Double(step) * Double(q) / Double(bins)
+            var re = 0.0, im = 0.0
+            let w0 = 2 * Double.pi * Double(step) / Double(bins)
+            for j in 0..<bins where lsf[j] != 0 {
+                re += lsf[j] * cos(w0 * Double(j))
+                im += lsf[j] * sin(w0 * Double(j))
+            }
+            var m = (re * re + im * im).squareRoot() / dc
+            // Undo the softening that the central difference itself adds.
+            let x = 2 * Double.pi * f / Double(q)
+            if x > 0 { m /= max(0.1, sin(x) / x) }
+            if let previous, m < 0.5 {
+                return previous.f + (previous.m - 0.5) * (f - previous.f) / (previous.m - m)
+            }
+            previous = (f, m)
+        }
+        return nil
+    }
+
+    /// Measures one window, `vertical` choosing which way the edge runs.
+    public static func measure(_ luma: [Float], width: Int, height: Int, x: Int, y: Int, size n: Int,
+                               vertical: Bool) -> EdgeMeasurement? {
+        guard let window = window(luma, width: width, height: height, x: x, y: y, n: n, transpose: !vertical),
+              let fit = fit(window, n: n), let value = mtf50(window, n: n, fit: fit) else { return nil }
+        return EdgeMeasurement(mtf50: value, angle: atan(abs(fit.b)) * 180 / Double.pi, contrast: fit.contrast,
+                               straightness: fit.rms, vertical: vertical)
+    }
+
+    static func window(_ luma: [Float], width: Int, height: Int, x: Int, y: Int, n: Int, transpose: Bool) -> [Float]? {
+        guard x >= 0, y >= 0, x + n <= width, y + n <= height, luma.count >= width * height else { return nil }
+        var out = [Float](repeating: 0, count: n * n)
+        for j in 0..<n {
+            let source = (y + j) * width + x
+            for i in 0..<n {
+                if transpose { out[i * n + j] = luma[source + i] } else { out[j * n + i] = luma[source + i] }
+            }
+        }
+        return out
+    }
+
+    /// The best edge running each way in an area: windows of `size` are tried
+    /// across it, the cleanest few measured, and the first that measures kept.
+    public static func bestEdges(_ luma: [Float], width: Int, height: Int, size n: Int = 64)
+        -> (vertical: EdgeMeasurement?, horizontal: EdgeMeasurement?) {
+        guard width >= n, height >= n else { return (nil, nil) }
+        let stride = max(8, n / 2)
+        var found: [Bool: [(Fit, [Float])]] = [true: [], false: []]
+        var y = 0
+        while y + n <= height {
+            var x = 0
+            while x + n <= width {
+                for vertical in [true, false] {
+                    guard let w = window(luma, width: width, height: height, x: x, y: y, n: n, transpose: !vertical),
+                          let fit = fit(w, n: n) else { continue }
+                    var list = found[vertical] ?? []
+                    list.append((fit, w))
+                    list.sort { $0.0.score > $1.0.score }
+                    if list.count > 3 { list.removeLast() }
+                    found[vertical] = list
+                }
+                x += stride
+            }
+            y += stride
+        }
+        func best(_ vertical: Bool) -> EdgeMeasurement? {
+            for (fit, w) in found[vertical] ?? [] {
+                if let value = mtf50(w, n: n, fit: fit) {
+                    return EdgeMeasurement(mtf50: value, angle: atan(abs(fit.b)) * 180 / Double.pi,
+                                           contrast: fit.contrast, straightness: fit.rms, vertical: vertical)
+                }
+            }
+            return nil
+        }
+        return (best(true), best(false))
+    }
+
+    /// Linear brightness from 8-bit sRGB RGBA, for measuring.
+    public static func linearLuma(rgba: [UInt8], width: Int, height: Int) -> [Float] {
+        var table = [Float](repeating: 0, count: 256)
+        for i in 0..<256 {
+            let v = Float(i) / 255
+            table[i] = v <= 0.04045 ? v / 12.92 : powf((v + 0.055) / 1.055, 2.4)
+        }
+        let count = width * height
+        var out = [Float](repeating: 0, count: count)
+        guard rgba.count >= count * 4 else { return out }
+        for i in 0..<count {
+            out[i] = 0.2126 * table[Int(rgba[4 * i])] + 0.7152 * table[Int(rgba[4 * i + 1])] + 0.0722 * table[Int(rgba[4 * i + 2])]
+        }
+        return out
+    }
+}
+
+/// Where Lens Test measures: the centre, four places halfway to the corners,
+/// and the four corners.
+public enum LensZone: String, CaseIterable, Sendable, Codable {
+    case centre
+    case topLeftMiddle, topRightMiddle, bottomLeftMiddle, bottomRightMiddle
+    case topLeft, topRight, bottomLeft, bottomRight
+
+    public enum Ring: String, Sendable, CaseIterable { case centre, middle, corner }
+
+    public var ring: Ring {
+        switch self {
+        case .centre: return .centre
+        case .topLeftMiddle, .topRightMiddle, .bottomLeftMiddle, .bottomRightMiddle: return .middle
+        default: return .corner
+        }
+    }
+
+    /// The zone's centre, as fractions of the picture from the top left.
+    /// Corner zones are pulled inside the picture by `PhotoPixels.patch`.
+    public var point: (x: Double, y: Double) {
+        switch self {
+        case .centre: return (0.5, 0.5)
+        case .topLeftMiddle: return (0.25, 0.25)
+        case .topRightMiddle: return (0.75, 0.25)
+        case .bottomLeftMiddle: return (0.25, 0.75)
+        case .bottomRightMiddle: return (0.75, 0.75)
+        case .topLeft: return (0, 0)
+        case .topRight: return (1, 0)
+        case .bottomLeft: return (0, 1)
+        case .bottomRight: return (1, 1)
+        }
+    }
+
+    /// Light falloff in stops: how much darker `value` is than `centre`.
+    public static func falloff(centre: Double, value: Double) -> Double? {
+        guard centre > 0, value > 0 else { return nil }
+        return log2(value / centre)
+    }
+}
+
+/// Planning a focus stack: how far apart the shots are, and the focus moves
+/// broken into steps the camera accepts in one command.
+public enum FocusStackPlan {
+    /// The most focus steps the camera takes in one command.
+    public static let maximumPerCommand = 7
+
+    /// The moves for `steps` focus steps, none larger than the camera takes.
+    public static func moves(_ steps: Int) -> [Int] {
+        guard steps != 0 else { return [] }
+        let sign = steps > 0 ? 1 : -1
+        var left = abs(steps)
+        var out: [Int] = []
+        while left > 0 {
+            let move = min(maximumPerCommand, left)
+            out.append(move * sign)
+            left -= move
+        }
+        return out
+    }
+
+    /// Shots needed to cover `range` focus steps at `step` apart, ends included.
+    public static func shots(range: Int, step: Int) -> Int {
+        guard step > 0 else { return 1 }
+        let r = abs(range)
+        return r / step + (r % step == 0 ? 1 : 2)
+    }
+}

@@ -64,6 +64,10 @@ struct MainView: View {
             AFFineTuneTool(session: session, model: session.fineTune)
         case .filmScan:
             FilmScanTool(session: session, model: session.filmScan, liveView: session.liveView)
+        case .focusStack:
+            FocusStackTool(session: session, model: session.focusStack, liveView: session.liveView)
+        case .lensTest:
+            LensTestTool(session: session, model: session.lensTest)
         default:
             PlannedToolView(tool: tool)
         }

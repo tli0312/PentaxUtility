@@ -20,6 +20,9 @@ public enum TetherCommand: Sendable {
     /// Tells the camera to drop a captured file that couldn't be downloaded.
     case discardStuckPhoto
     case diagnostics(environment: String)
+    /// Waits before the next command, for example to let the lens settle
+    /// after a focus step. Capped at 10 seconds.
+    case pause(seconds: Double)
 }
 
 /// Photos a tool takes for its own use (a focus check, a dark frame, an AF
@@ -28,12 +31,16 @@ public enum SideShot: String, Sendable, CaseIterable {
     case focusCheck = "FocusCheck"
     case darkFrame = "DarkFrame"
     case fineTune = "FineTune"
+    case focusStack = "FocusStack"
+    case lensTest = "LensTest"
 
     public var what: String {
         switch self {
         case .focusCheck: return "A focus check shot"
         case .darkFrame: return "A dark frame"
         case .fineTune: return "An AF fine-tune test shot"
+        case .focusStack: return "A focus stack shot"
+        case .lensTest: return "A lens test shot"
         }
     }
 }
@@ -375,6 +382,7 @@ public actor TetherEngine {
         case .liveView(let on): await setLiveView(on)
         case .discardStuckPhoto: await discardStuckPhoto()
         case .diagnostics(let environment): await runDiagnostics(environment: environment)
+        case .pause(let seconds): await sleep(min(10, max(0, seconds)))
         }
     }
 

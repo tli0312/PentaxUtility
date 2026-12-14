@@ -112,6 +112,31 @@ final class CameraToolsEngineTests: XCTestCase {
         await task.value
     }
 
+    func testStackAndLensShotsGoToTheirOwnFoldersAfterAPause() async throws {
+        let cam = FakePentaxCamera(fileSize: 100_000)
+        let events = EventBox()
+        let engine = makeEngine(cam, events: events)
+        let task = Task { await engine.run() }
+        await waitFor { connected(events) != nil }
+
+        let started = Date()
+        await engine.enqueue(.pause(seconds: 0.4))
+        await engine.enqueue(.sideShot(.focusStack, autofocus: false))
+        await waitFor { events.sideShotSaved(.focusStack) != nil }
+        XCTAssertTrue(Date().timeIntervalSince(started) >= 0.4, "the shot waits for the pause")
+        let stack = events.sideShotSaved(.focusStack)
+        XCTAssertEqual(stack?.url.deletingLastPathComponent().path, sideFolder.appendingPathComponent("FocusStack").path)
+
+        await engine.enqueue(.sideShot(.lensTest, autofocus: true))
+        await waitFor { events.sideShotSaved(.lensTest) != nil }
+        let lens = events.sideShotSaved(.lensTest)
+        XCTAssertEqual(lens?.url.deletingLastPathComponent().path, sideFolder.appendingPathComponent("LensTest").path)
+        XCTAssertNil(events.photoSaved, "side shots aren't counted as photos")
+
+        await engine.stop()
+        await task.value
+    }
+
     func testCameraInfoReport() async throws {
         let cam = FakePentaxCamera()
         let events = EventBox()

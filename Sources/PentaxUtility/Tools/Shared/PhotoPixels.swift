@@ -29,6 +29,15 @@ struct PhotoFacts: Sendable {
     var exposure: String?
     var iso: Int?
     var temperature: Int?
+    var fNumber: Double?
+    var focalLength: Double?
+    var lens: String?
+
+    /// The aperture as the camera shows it, like f/5.6.
+    var apertureLabel: String? {
+        guard let fNumber, fNumber > 0 else { return nil }
+        return fNumber >= 10 ? String(format: "f/%.0f", fNumber) : String(format: "f/%g", (fNumber * 10).rounded() / 10)
+    }
 }
 
 /// Turns a photo into pixels for measuring. RAW files are rendered with noise
@@ -110,6 +119,9 @@ enum PhotoPixels {
             if let list = exif?[kCGImagePropertyExifISOSpeedRatings] as? [NSNumber], let first = list.first {
                 facts.iso = first.intValue
             }
+            facts.fNumber = (exif?[kCGImagePropertyExifFNumber] as? NSNumber)?.doubleValue
+            facts.focalLength = (exif?[kCGImagePropertyExifFocalLength] as? NSNumber)?.doubleValue
+            facts.lens = (exif?[kCGImagePropertyExifLensModel] as? String)?.trimmingCharacters(in: .whitespaces)
         }
         if let data = try? Data(contentsOf: url, options: .alwaysMapped), data.count < 400 * 1024 * 1024 {
             let metadata = PentaxMetadataReader.read([UInt8](data))

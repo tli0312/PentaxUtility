@@ -2,13 +2,13 @@
 
 Native Apple silicon tools for Pentax cameras on macOS. No Java, no Rosetta and no driver: it talks to the camera over USB through macOS's own Image Capture framework (ImageCaptureCore).
 
-Version 0.3.0 (development) · macOS 14 Sonoma or later · arm64 · unsigned by default · GPLv3
+Version 0.4.0 (development) · macOS 14 Sonoma or later · arm64 · unsigned by default · GPLv3
 
 PentaxUtility grew out of PentaxTether and Tether Viewer, and puts both in one app. The main window has a sidebar of tools. Tether, Live View, Camera Info, Hot Pixel Check, AF Fine-Tune Helper and Film Scanning work now, and the viewer is a window of the app. The other tools are placeholders that say which version they are planned for.
 
-## Status: 0.3, Film Scanning
+## Status: 0.4, Focus Stacking and Lens Test
 
-0.0.1 moved the PentaxTether 0.1.2 code into the new app. 0.1 added Live View and Camera Info, which were checked with a camera. 0.2 added Hot Pixel Check and AF Fine-Tune Helper, which were checked with a camera. 0.3 adds Film Scanning, not yet tried with film; [docs/TESTING.md](docs/TESTING.md) lists what to try.
+0.0.1 moved the PentaxTether 0.1.2 code into the new app. 0.1 added Live View and Camera Info, which were checked with a camera. 0.2 added Hot Pixel Check and AF Fine-Tune Helper, which were checked with a camera. 0.3 added Film Scanning, which was tried with film. 0.4 adds Focus Stacking and Lens Test, not yet tried with a camera; [docs/TESTING.md](docs/TESTING.md) lists what to try.
 
 | Tool | Status |
 | --- | --- |
@@ -18,8 +18,9 @@ PentaxUtility grew out of PentaxTether and Tether Viewer, and puts both in one a
 | Camera Info | Works (0.1) |
 | Hot Pixel Check | Works (0.2); 0.3 adds a split by brightness |
 | AF Fine-Tune Helper | Works (0.2) |
-| Film Scanning | New in 0.3, to be tried with film |
-| Lens Test, Focus Stacking | Planned for 0.4 (merging stacks is left to Helicon Focus, Zerene Stacker or similar) |
+| Film Scanning | Works (0.3) |
+| Focus Stacking | New in 0.4, to be tried with a camera (merging is left to Helicon Focus, Zerene Stacker or similar) |
+| Lens Test | New in 0.4, to be tried with a camera |
 | Pixel Shift | Planned for 0.5 (merging is left to RawTherapee or similar for now) |
 | Star Focus Meter | Planned for 0.6, the last tool |
 
@@ -88,6 +89,28 @@ Positives are saved as 16-bit TIFF files (LZW, sRGB) in a **Positives** folder b
 
 The conversion is a straightforward one (film base, a density curve per channel, a stretch from the darkest to the brightest part of each channel), meant to give a good starting point for editing. Negative Lab Pro, RawTherapee's film negative tool or darktable's negadoctor go further if a roll needs it.
 
+## Focus Stacking
+
+Shoots a focus stack: a series of shots with the focus moved a set number of steps between them, for merging in a stacking app. It needs the camera in Pentax control mode, an autofocus lens set to AF, and a tripod.
+
+- **Find the range:** in live view, focus on the nearest part of the subject and press **Mark Start**. Move to the farthest part with the focus buttons (or the arrow keys, as in Live View) and press **Mark End**. The tool counts the focus steps between the marks and sets the number of shots and the direction so the series runs back from where you are to the first mark. You can also skip this and set the shots and direction yourself.
+- **Shoot the series:** choose the steps between shots and how long to wait after each move, then press **Start Series** (⌘↩). Live view stops, and the camera shoots without refocusing, moving focus between shots. **Stop After This Shot** ends it early and keeps what was taken.
+- **Merge:** the shots are saved in `Focus Stacks/<date and time>` in the save folder, RAW and JPEG together. **Show in Finder** opens the folder, **Return Focus** moves focus back to where the series started, and **Choose Stacking App…** picks the app that **Open RAW** or **Open JPEG** hands the files to.
+
+The camera has no focus distance it reports, so the range is counted in its own focus steps, which change size with the lens and the distance. Try a short series first and check the shots overlap. Set the exposure in manual mode so every shot matches.
+
+## Lens Test
+
+Measures how sharp a lens is in the centre, halfway out and in the corners, at each aperture, and how much darker the middle and the corners are.
+
+- **Save Chart PDF…** saves a printable chart of black squares turned 5 degrees. Print it at 100%, mount it flat, and fill the frame with it, square to the camera on a tripod.
+- **Shoot each aperture:** with the camera in Pentax control mode and the lens at its A position, pick the apertures (or **Wide Open and Full Stops**) and press **Start Series** (⌘↩). The tool sets each aperture, shoots, and puts the aperture back at the end. Autofocus can run on the first shot only, on every shot, or not at all. The shots are saved in `Lens Tests/<date and time>` in the save folder.
+- **Drop shots:** you can also drop or choose chart shots you took yourself, PEF, DNG or JPEG. The aperture, lens and focal length come from each file.
+- **Results:** sharpness is MTF50 in line pairs per picture height (lp/ph), measured with the slanted-edge method on an edge running up and down and one running across in each of nine places, then averaged per ring. The table and chart compare the shots, the picture shows where it measured (red where no clean edge was found), and **Save CSV…** saves the numbers.
+- **Light falloff** is read from the chart's white paper, in stops darker than the centre, so it only means something when the chart is lit evenly.
+
+RAW files are read with sharpening and noise reduction off. The numbers compare your own lenses and apertures under the same setup; they aren't lab figures, and macOS may apply the lens's own corrections to some RAW files.
+
 ## What changed from PentaxTether and Tether Viewer
 
 - **One app.** The tether window is now the Tether tool in a sidebar. Tether Viewer is now the viewer window, opened with Window > Open Viewer (⇧⌘T) or the Open Viewer button.
@@ -108,7 +131,7 @@ You need the Xcode Command Line Tools (or full Xcode). If `swift --version` does
 bash scripts/make-dmg.sh
 ```
 
-This builds `build/PentaxUtility.app` (arm64, ad-hoc signed) and `build/PentaxUtility-0.3.0.dmg`. To build only the app, run `bash scripts/build-app.sh`.
+This builds `build/PentaxUtility.app` (arm64, ad-hoc signed) and `build/PentaxUtility-0.4.0.dmg`. To build only the app, run `bash scripts/build-app.sh`.
 
 To run the tests:
 
