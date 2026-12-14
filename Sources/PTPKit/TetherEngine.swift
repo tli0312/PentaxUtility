@@ -682,6 +682,8 @@ public actor TetherEngine {
                 }
                 let unit = Int(c.openAvNum) * 5 / 6
                 let displacement = Int32(clamping: unit * magnitude * (far ? 1 : -1))
+                let way = far ? "far" : "near"
+                log("Focus move: \(magnitude) steps \(way), displacement \(displacement) (\(unit) per step)")
                 result = try await camera.focusNew(displacement: displacement)
             }
             if !result.isOK {

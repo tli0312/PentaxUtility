@@ -113,7 +113,7 @@ The Live View tool uses these. They were the Experimental section of PentaxTethe
 | Feature | Command | Parameters | Confidence |
 | --- | --- | --- | --- |
 | Focus step (K-1, K-1 II, K-70, KF, 645Z, K-3) | 0x9016 | amount (5 per step, up to 35), direction 0 = near, 1 = far | Confirmed on the K-1 II, which sometimes stopped answering after many steps. Not tried with PentaxTether |
-| Focus step (KP, K-3 III) | 0x9017 | signed displacement, open-aperture value × 5/6 per step | Inferred. The sign for "far" disagrees between that project's notes and its code; PentaxTether uses positive = far and has a "Reverse focus direction" switch. Not tried with PentaxTether, so the direction is still unknown |
+| Focus step (KP, K-3 III) | 0x9017 | signed displacement, open-aperture value × 5/6 per step | Moves the KP's lens only in live view (0.8.1); outside it the camera answers OK in about 1 ms and nothing moves. In live view each command took about 180 ms. On one KP test a focus stack of 3-step commands (displacement 69 each) looked to cover much less than the user expected after focusing with 5-step commands (115 each), though the totals were about the same, so the lens may not move in proportion to the displacement. Not measured; Focus Stacking now measures its range with the same commands it shoots with (0.8.2). The unit is inferred. The sign for "far" disagrees between that project's notes and its code; PentaxTether uses positive = far and has a "Reverse focus direction" switch. Not tried with PentaxTether, so the direction is still unknown |
 | Live view on / off | 0xD035 | UINT8 1 / 0 | Tested on the K-1: on took 1.1 s, off 1.5 s. Its descriptor comes back with data type 0, so the camera check shows it as unparsed |
 | Live view frame | 0x9006 | none, JPEG in the data | Tested on the K-1. The first 0.5 s and up to 1.5 s after each shot answer 0xA008 with no frame; 0.1.2 no longer counts those as failures while a shot is on its way |
 
@@ -135,7 +135,7 @@ After the first file only its partner with the same name (the other half of RAW+
 
 Focus Stacking and Lens Test keep their shots: the app moves each file from the cache into a dated folder under `Focus Stacks` or `Lens Tests` in the save folder as it arrives.
 
-Focus Stacking sends its focus moves in steps of at most 7 (0x9016 or 0x9017), then a pause in the engine's queue (no camera command, up to 10 s) so the camera settles, then the shot. Lens Test sets the aperture (0x1016 SetDevicePropValue, as for the exposure controls), pauses 1 s, then shoots.
+Focus Stacking sends its focus moves in steps of at most 7 (0x9016 or 0x9017), the same commands for its gap buttons and between shots, plus one gap back and forward before the first shot to take up play in the focus drive. Then a pause in the engine's queue (no camera command, up to 10 s) so the camera settles, then the shot. Lens Test sets the aperture (0x1016 SetDevicePropValue, as for the exposure controls), pauses 1 s, then shoots.
 
 Before a dark frame or a fine-tune shot the app turns live view off (0xD035), because live view keeps the mirror up and its contrast autofocus ignores AF Fine Adjustment. With "Turn focus away first" on, each fine-tune shot is preceded by a focus step of 5, alternating near and far, so the camera focuses from scratch. Whether the cameras accept focus steps with live view off is still to be checked.
 

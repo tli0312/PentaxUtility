@@ -75,26 +75,41 @@ struct FocusStackTool: View {
     }
 
     private var focusBar: some View {
-        HStack(spacing: 6) {
-            Text("Focus").font(.headline)
-            focusButton("◀◀◀", -5, .leftArrow, .shift, "Nearer, large step (⇧←)")
-            focusButton("◀◀", -2, .leftArrow, .option, "Nearer (⌥←)")
-            focusButton("◀", -1, .leftArrow, [], "Nearer, one step (←)")
-            focusButton("▶", 1, .rightArrow, [], "Farther, one step (→)")
-            focusButton("▶▶", 2, .rightArrow, .option, "Farther (⌥→)")
-            focusButton("▶▶▶", 5, .rightArrow, .shift, "Farther, large step (⇧→)")
-            Spacer()
-            if let offset = model.markedOffset {
-                Text("Moved \(offset > 0 ? "+" : "")\(offset) steps").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Text("Gaps").font(.headline)
+                gapButton("◀◀◀", -5, .leftArrow, .shift, "Nearer by five gaps between shots (⇧←)")
+                gapButton("◀", -1, .leftArrow, [], "Nearer by one gap between shots (←)")
+                gapButton("▶", 1, .rightArrow, [], "Farther by one gap between shots (→)")
+                gapButton("▶▶▶", 5, .rightArrow, .shift, "Farther by five gaps between shots (⇧→)")
+                Spacer()
+                if let offset = model.markedOffset {
+                    Text("Moved \(offset > 0 ? "+" : "")\(offset) gaps").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+                }
+            }
+            HStack(spacing: 6) {
+                Text("Fine").font(.headline)
+                nudgeButton("◀", -1, .leftArrow, .option, "Nearer by one focus step, to set the start (⌥←)")
+                nudgeButton("▶", 1, .rightArrow, .option, "Farther by one focus step, to set the start (⌥→)")
+                Text("One gap is \(model.stepSize) focus steps, the move between two shots.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
         .disabled(model.isShooting)
     }
 
-    private func focusButton(_ title: String, _ steps: Int, _ key: KeyEquivalent, _ modifiers: EventModifiers, _ help: String) -> some View {
-        Button(title) { model.move(steps) }
+    private func gapButton(_ title: String, _ gaps: Int, _ key: KeyEquivalent, _ modifiers: EventModifiers, _ help: String) -> some View {
+        Button(title) { model.moveGaps(gaps) }
             .keyboardShortcut(key, modifiers: modifiers)
             .help(help)
+    }
+
+    private func nudgeButton(_ title: String, _ steps: Int, _ key: KeyEquivalent, _ modifiers: EventModifiers, _ help: String) -> some View {
+        Button(title) { model.nudge(steps) }
+            .keyboardShortcut(key, modifiers: modifiers)
+            .help(help)
+            .disabled(model.markedOffset != nil)
     }
 
     // MARK: Settings
@@ -102,7 +117,7 @@ struct FocusStackTool: View {
     private var rangeSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("1. Find the range").font(.headline)
-            Text("Focus on the nearest part of the subject and press Mark Start. Then move to the farthest part with the focus buttons and press Mark End. The series runs back from there.")
+            Text("Focus on the nearest part of the subject and press Mark Start. Then move to the farthest part with the gap buttons and press Mark End. Each press moves exactly as far as the series moves between shots, so watch live view: if one gap barely changes the focus, raise Steps between shots before you mark. The series runs back from the end.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -139,7 +154,7 @@ struct FocusStackTool: View {
                 Text(String(format: "%.1f s", model.settle)).font(.callout.monospacedDigit()).frame(width: 44, alignment: .trailing)
             }
             .help("Waits after each focus move before the shot, so the camera stops shaking.")
-            Text("Covers \(model.span) focus steps.")
+            Text("Covers \(model.span) focus steps in \(model.shotCount - 1) gaps. The ◀ ▶ gap buttons show one gap in live view.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             HStack(spacing: 8) {
@@ -198,7 +213,8 @@ struct FocusStackTool: View {
             Text("Tips").font(.callout.weight(.semibold))
             Text("• Use an autofocus lens set to AF; the camera moves the focus itself. Manual focus lenses and macro rails can't be driven.")
             Text("• Set exposure in manual mode so every shot matches, and use a tripod.")
-            Text("• A focus step's size depends on the lens and the distance. Try a short series first and check the overlap.")
+            Text("• A focus step's size depends on the lens and the distance, and small moves can move the lens less than their share. Check one gap with ◀ ▶ in live view before you start.")
+            Text("• Before the first shot the lens moves one gap back and forward again, to take up the play in its focus drive.")
             Text("• Merging is done in another app, such as Helicon Focus, Zerene Stacker or Affinity Photo.")
         }
         .font(.caption)

@@ -82,6 +82,7 @@ await runTest("SlantedEdgeTests.testFindsBothEdgesOfATurnedSquare") { SlantedEdg
 await runTest("SlantedEdgeTests.testLinearLuma") { SlantedEdgeTests().testLinearLuma() }
 await runTest("SlantedEdgeTests.testZonesAndFalloff") { SlantedEdgeTests().testZonesAndFalloff() }
 await runTest("SlantedEdgeTests.testFocusStackPlan") { SlantedEdgeTests().testFocusStackPlan() }
+await runTest("SlantedEdgeTests.testFocusStackGapsUseTheSameCommands") { SlantedEdgeTests().testFocusStackGapsUseTheSameCommands() }
 await runTest("ImageFormatsTests.testPentaxAndCommonFormatsAreCandidates") { ImageFormatsTests().testPentaxAndCommonFormatsAreCandidates() }
 await runTest("ImageFormatsTests.testHiddenMetadataAndOtherFilesAreSkipped") { ImageFormatsTests().testHiddenMetadataAndOtherFilesAreSkipped() }
 await runTest("ImageFormatsTests.testRawDetection") { ImageFormatsTests().testRawDetection() }
@@ -118,5 +119,5 @@ await runTest("StarMeasureTests.testBestFocusIsTheBottomOfTheCurve") { StarMeasu
 await runTest("StarMeasureTests.testBestAtTheEndOfTheRangeIsFlagged") { StarMeasureTests().testBestAtTheEndOfTheRangeIsFlagged() }
 await runTest("StarMeasureTests.testLinearLuma") { StarMeasureTests().testLinearLuma() }
 let failures = TestLog.shared.failureCount
-print(failures == 0 ? "All 111 tests passed" : "\(failures) checks failed")
+print(failures == 0 ? "All 112 tests passed" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)

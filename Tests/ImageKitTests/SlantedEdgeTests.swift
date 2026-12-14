@@ -126,4 +126,18 @@ final class SlantedEdgeTests: XCTestCase {
         XCTAssertEqual(FocusStackPlan.shots(range: 2, step: 5), 2)
         XCTAssertEqual(FocusStackPlan.shots(range: 10, step: 0), 1)
     }
+
+    func testFocusStackGapsUseTheSameCommands() {
+        XCTAssertEqual(FocusStackPlan.shotStep(3, sign: 1), [3])
+        XCTAssertEqual(FocusStackPlan.shotStep(3, sign: -1), [-3])
+        XCTAssertEqual(FocusStackPlan.shotStep(10, sign: -1), [-7, -3])
+        XCTAssertEqual(FocusStackPlan.shotStep(0, sign: 1), [])
+        // Take-up: against the series first, then with it, ending the way it runs.
+        XCTAssertEqual(FocusStackPlan.takeUp(3, sign: 1), [-3, 3])
+        XCTAssertEqual(FocusStackPlan.takeUp(4, sign: -1), [4, -4])
+        // Going back repeats each gap's own commands, not one long move.
+        XCTAssertEqual(FocusStackPlan.back(3, sign: 1, gaps: 3), [-3, -3, -3])
+        XCTAssertEqual(FocusStackPlan.back(9, sign: -1, gaps: 2), [7, 2, 7, 2])
+        XCTAssertEqual(FocusStackPlan.back(3, sign: 1, gaps: 0), [])
+    }
 }

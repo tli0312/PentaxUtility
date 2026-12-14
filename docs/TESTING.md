@@ -1,4 +1,4 @@
-# Trying 0.8.1 with a camera
+# Trying 0.8.2 with a camera
 
 A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6 and Sensor Dust Check in 0.8, and these are still to be tried. The camera clock from 0.7 was checked on a KP. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
@@ -81,9 +81,9 @@ Before you start: `swift run RunTests` should end with "All 111 tests passed".
 ## Focus Stacking
 
 1. Tripod, a small subject with depth (a flower, a watch) at close range, an autofocus lens set to AF, the camera in manual exposure. RAW+JPEG is fine.
-2. Open Focus Stacking, press Start Live View, and check the focus buttons and arrow keys move focus.
-3. Focus on the nearest part, press Mark Start, move to the farthest part and press Mark End. Check the message gives a number of steps and shots, and the direction reads Nearer.
-4. Set 3 to 5 steps between shots and a 1 second settle, then press Start Series. Check live view stays on, the shots arrive one by one, and the focus visibly moves between them in live view and in the shots. (0.8.0 and earlier stopped live view, so focus never moved.)
+2. Open Focus Stacking, press Start Live View, and set the steps between shots (start with 3). Press → once and watch live view: that is exactly how far focus moves between two shots (0.8.2 change). If it barely moves, raise the steps between shots and try again until one press gives a small but clear change.
+3. Focus on the nearest part with the fine buttons (⌥← and ⌥→) if needed, press Mark Start, move to the farthest part with → (or ⇧→ for five gaps) and press Mark End. Check the message gives a number of gaps and shots, and the direction reads Nearer.
+4. Keep a 1 second settle and press Start Series. Check live view stays on, the lens moves one gap back and forward before the first shot, the shots arrive one by one, and the last shot is focused about where you pressed Mark Start. The log has a "Focus move" line for each move with its size, which helps if the range still comes out short.
 5. Check the files are in `Focus Stacks/<date and time>` in the save folder and not among your normal photos, with RAW and JPEG counted as one shot.
 6. Try Stop After This Shot on a second series and check it stops after one more shot.
 7. Press Return Focus and check the focus goes back to where the series started.

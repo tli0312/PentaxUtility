@@ -316,6 +316,28 @@ public enum FocusStackPlan {
         return out
     }
 
+    /// The moves for one gap between shots: `step` focus steps toward
+    /// `sign`. The focus buttons and the series use these same commands, so
+    /// a range measured with the buttons is the range the series covers,
+    /// however the lens answers commands of different sizes.
+    public static func shotStep(_ step: Int, sign: Int) -> [Int] {
+        moves(max(0, step) * (sign < 0 ? -1 : 1))
+    }
+
+    /// Moves before the first shot that take up the slack in the lens's
+    /// focus drive: one gap against the series' direction, then one gap
+    /// with it, so the last move before the first shot already runs the
+    /// way the series does.
+    public static func takeUp(_ step: Int, sign: Int) -> [Int] {
+        shotStep(step, sign: -sign) + shotStep(step, sign: sign)
+    }
+
+    /// Moves back over `gaps` gaps, in the same commands the series made.
+    public static func back(_ step: Int, sign: Int, gaps: Int) -> [Int] {
+        guard gaps > 0 else { return [] }
+        return (0..<gaps).flatMap { _ in shotStep(step, sign: -sign) }
+    }
+
     /// Shots needed to cover `range` focus steps at `step` apart, ends included.
     public static func shots(range: Int, step: Int) -> Int {
         guard step > 0 else { return 1 }

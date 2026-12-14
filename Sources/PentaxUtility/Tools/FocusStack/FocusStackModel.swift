@@ -23,7 +23,9 @@ final class FocusStackModel: ObservableObject {
     }
 
     @Published private(set) var phase: Phase = .idle
-    /// Steps moved since Mark Start, while measuring the range.
+    /// Gaps between shots moved since Mark Start (signed), while measuring
+    /// the range. One gap is one press of a gap button: the same focus
+    /// commands the series sends between shots.
     @Published private(set) var markedOffset: Int?
     @Published private(set) var folder: URL?
     @Published private(set) var files: [URL] = []
@@ -73,14 +75,25 @@ final class FocusStackModel: ObservableObject {
 
     // MARK: Moving focus and measuring the range
 
-    /// Moves focus; counted when a range is being measured.
-    func move(_ steps: Int) {
-        guard let session, !isShooting else { return }
-        session.send(FocusStackPlan.moves(steps).map { TetherCommand.focus(steps: $0) }, stopLiveView: false)
-        if let offset = markedOffset { markedOffset = offset + steps }
+    /// Moves focus by whole gaps between shots, each sent as the very
+    /// commands the series uses, so what you see in live view after one
+    /// press is the move between two shots. Counted while measuring.
+    func moveGaps(_ gaps: Int) {
+        guard let session, !isShooting, gaps != 0 else { return }
+        let sign = gaps > 0 ? 1 : -1
+        let moves = (0..<abs(gaps)).flatMap { _ in FocusStackPlan.shotStep(stepSize, sign: sign) }
+        session.send(moves.map { TetherCommand.focus(steps: $0) }, stopLiveView: false)
+        if let offset = markedOffset { markedOffset = offset + gaps }
     }
 
-    /// Starts counting focus steps from here, the first end of the range.
+    /// One focus step, for setting where the series starts. Not used while
+    /// measuring, since the series couldn't repeat it.
+    func nudge(_ steps: Int) {
+        guard let session, !isShooting, markedOffset == nil, steps != 0 else { return }
+        session.send(FocusStackPlan.moves(steps).map { TetherCommand.focus(steps: $0) }, stopLiveView: false)
+    }
+
+    /// Starts counting gaps from here, the first end of the range.
     func markStart() {
         markedOffset = 0
         message = nil
@@ -96,12 +109,13 @@ final class FocusStackModel: ObservableObject {
         guard let offset = markedOffset else { return }
         markedOffset = nil
         guard offset != 0 else {
-            message = "Focus didn't move between the two marks. Use the focus buttons to move to the other end."
+            message = "Focus didn't move between the two marks. Use the gap buttons to move to the other end."
             return
         }
         direction = offset > 0 ? .nearer : .farther
-        shotCount = min(Self.shotRange.upperBound, FocusStackPlan.shots(range: offset, step: stepSize))
-        message = "The range is \(abs(offset)) focus steps: \(shotCount) shots, \(direction == .nearer ? "moving nearer" : "moving farther") from here."
+        shotCount = min(Self.shotRange.upperBound, abs(offset) + 1)
+        let way = direction == .nearer ? "moving nearer" : "moving farther"
+        message = "The range is \(abs(offset)) gaps of \(stepSize) steps: \(shotCount) shots, \(way) from here."
     }
 
     // MARK: The series
@@ -118,7 +132,8 @@ final class FocusStackModel: ObservableObject {
         markedOffset = nil
         stopAfterShot = false
         session.clearSideShotFiles(.focusStack)
-        session.record("Focus stack: \(shotCount) shots, \(stepSize) steps apart, \(direction.title.lowercased()), into \(folder.lastPathComponent)")
+        let gap = FocusStackPlan.shotStep(stepSize, sign: direction.sign).map { String($0) }.joined(separator: ", ")
+        session.record("Focus stack: \(shotCount) shots, \(stepSize) steps apart, \(direction.title.lowercased()), into \(folder.lastPathComponent). Each gap is the focus command(s) \(gap), after a take-up move to remove slack in the focus drive")
         take(0)
     }
 
@@ -133,7 +148,11 @@ final class FocusStackModel: ObservableObject {
         shotFiles = 0
         var commands: [TetherCommand] = []
         if index > 0 {
-            commands += FocusStackPlan.moves(stepSize * direction.sign).map { TetherCommand.focus(steps: $0) }
+            commands += FocusStackPlan.shotStep(stepSize, sign: direction.sign).map { TetherCommand.focus(steps: $0) }
+        } else {
+            // Take up the slack first: a lens that last moved the other way
+            // loses part of its first move to the play in its focus drive.
+            commands += FocusStackPlan.takeUp(stepSize, sign: direction.sign).map { TetherCommand.focus(steps: $0) }
         }
         commands.append(.pause(seconds: settle))
         commands.append(.sideShot(.focusStack, autofocus: false))
@@ -193,8 +212,8 @@ final class FocusStackModel: ObservableObject {
         guard let session, !isShooting else { return }
         let shots = shotsTaken
         guard shots > 1 else { return }
-        let back = -direction.sign * stepSize * (shots - 1)
-        session.send(FocusStackPlan.moves(back).map { TetherCommand.focus(steps: $0) }, stopLiveView: false)
+        let back = FocusStackPlan.back(stepSize, sign: direction.sign, gaps: shots - 1)
+        session.send(back.map { TetherCommand.focus(steps: $0) }, stopLiveView: false)
     }
 
     // MARK: Handing the stack on

@@ -2,13 +2,13 @@
 
 Native Apple silicon tools for Pentax cameras on macOS. No Java, no Rosetta and no driver: it talks to the camera over USB through macOS's own Image Capture framework (ImageCaptureCore).
 
-Version 0.8.1 (development) · macOS 14 Sonoma or later · arm64 · unsigned by default · GPLv3
+Version 0.8.2 (development) · macOS 14 Sonoma or later · arm64 · unsigned by default · GPLv3
 
 PentaxUtility grew out of PentaxTether and Tether Viewer, and puts both in one app. The main window has a sidebar of tools. The first ten tools are built: Tether, Live View, Camera Info, Hot Pixel Check, Star Focus Meter, AF Fine-Tune Helper, Film Scanning, Focus Stacking, Lens Test and Pixel Shift, and the viewer is a window of the app. Sensor Dust Check came in 0.8.
 
 ## Status: 0.8, sensor dust check
 
-0.0.1 moved the PentaxTether 0.1.2 code into the new app. 0.1 added Live View and Camera Info, which were checked with a camera. 0.2 added Hot Pixel Check and AF Fine-Tune Helper, which were checked with a camera. 0.3 added Film Scanning, which was tried with film. 0.4 added Focus Stacking and Lens Test, not yet tried with a camera. 0.5 added Pixel Shift, which merges the camera's four frames itself. 0.6 added Star Focus Meter, the last of the first ten tools. 0.7 added setting the camera's clock from the Mac, in Camera Info, which was checked on a KP. 0.8 adds Sensor Dust Check, and 0.8.1 fixes focus not moving in Focus Stacking, Star Focus Meter's sweep and the AF Fine-Tune Helper. 0.4 to 0.6 and 0.8 are still to be tried with a camera. [docs/TESTING.md](docs/TESTING.md) lists what to try.
+0.0.1 moved the PentaxTether 0.1.2 code into the new app. 0.1 added Live View and Camera Info, which were checked with a camera. 0.2 added Hot Pixel Check and AF Fine-Tune Helper, which were checked with a camera. 0.3 added Film Scanning, which was tried with film. 0.4 added Focus Stacking and Lens Test, not yet tried with a camera. 0.5 added Pixel Shift, which merges the camera's four frames itself. 0.6 added Star Focus Meter, the last of the first ten tools. 0.7 added setting the camera's clock from the Mac, in Camera Info, which was checked on a KP. 0.8 adds Sensor Dust Check, 0.8.1 fixes focus not moving in Focus Stacking, Star Focus Meter's sweep and the AF Fine-Tune Helper, and 0.8.2 makes Focus Stacking's range buttons move exactly as far as the series does. 0.4 to 0.6 and 0.8 are still to be tried with a camera. [docs/TESTING.md](docs/TESTING.md) lists what to try.
 
 | Tool | Status |
 | --- | --- |
@@ -106,11 +106,11 @@ The conversion is a straightforward one (film base, a density curve per channel,
 
 Shoots a focus stack: a series of shots with the focus moved a set number of steps between them, for merging in a stacking app. It needs the camera in Pentax control mode, an autofocus lens set to AF, and a tripod.
 
-- **Find the range:** in live view, focus on the nearest part of the subject and press **Mark Start**. Move to the farthest part with the focus buttons (or the arrow keys, as in Live View) and press **Mark End**. The tool counts the focus steps between the marks and sets the number of shots and the direction so the series runs back from where you are to the first mark. You can also skip this and set the shots and direction yourself.
-- **Shoot the series:** choose the steps between shots and how long to wait after each move, then press **Start Series** (⌘↩). The series is shot in live view, since Pentax bodies move the lens on command only in live view; it starts on its own if it's off. The camera shoots without refocusing, moving focus between shots. **Stop After This Shot** ends it early and keeps what was taken.
+- **Find the range:** in live view, focus on the nearest part of the subject and press **Mark Start**. Move to the farthest part with the gap buttons (← and →, or ⇧ for five gaps) and press **Mark End**. Each press moves one gap between shots, sent as the same focus command the series sends, so one press shows in live view how far apart two shots will be; if it barely changes the focus, raise the steps between shots first. The fine buttons (⌥← and ⌥→) move one focus step to set the start and aren't used while measuring. The tool counts the gaps between the marks and sets the number of shots and the direction so the series runs back from where you are to the first mark. You can also skip this and set the shots and direction yourself.
+- **Shoot the series:** choose the steps between shots and how long to wait after each move, then press **Start Series** (⌘↩). The series is shot in live view, since Pentax bodies move the lens on command only in live view; it starts on its own if it's off. Before the first shot the lens moves one gap back and forward again, so the play in its focus drive is taken up and the first gap is as long as the rest. The camera shoots without refocusing, moving focus between shots. **Stop After This Shot** ends it early and keeps what was taken.
 - **Merge:** the shots are saved in `Focus Stacks/<date and time>` in the save folder, RAW and JPEG together. **Show in Finder** opens the folder, **Return Focus** moves focus back to where the series started, and **Choose Stacking App…** picks the app that **Open RAW** or **Open JPEG** hands the files to.
 
-The camera has no focus distance it reports, so the range is counted in its own focus steps, which change size with the lens and the distance. Try a short series first and check the shots overlap. Set the exposure in manual mode so every shot matches. (Before 0.8.1 the series stopped live view first, so the lens didn't move and every shot came out the same.)
+The camera has no focus distance it reports, so the range is counted in its own focus steps, which change size with the lens and the distance. Small focus commands can move the lens less than their share, which is why the gap buttons and the series send the very same commands. Try a short series first and check the shots overlap. Set the exposure in manual mode so every shot matches. (Before 0.8.1 the series stopped live view first, so the lens didn't move and every shot came out the same.)
 
 ## Lens Test
 
@@ -169,7 +169,7 @@ You need the Xcode Command Line Tools (or full Xcode). If `swift --version` does
 bash scripts/make-dmg.sh
 ```
 
-This builds `build/PentaxUtility.app` (arm64, ad-hoc signed) and `build/PentaxUtility-0.8.1.dmg`. To build only the app, run `bash scripts/build-app.sh`. The first build compiles LibRaw (in `ThirdParty/LibRaw`) as well, so it takes a few minutes longer than later ones.
+This builds `build/PentaxUtility.app` (arm64, ad-hoc signed) and `build/PentaxUtility-0.8.2.dmg`. To build only the app, run `bash scripts/build-app.sh`. The first build compiles LibRaw (in `ThirdParty/LibRaw`) as well, so it takes a few minutes longer than later ones.
 
 To run the tests:
 
