@@ -76,6 +76,8 @@ public struct TransferAssembler: Sendable {
     public private(set) var position = 0
     public private(set) var began = false
     public private(set) var ended = false
+    /// How many times the camera started the file over with a second begin.
+    public private(set) var restarts = 0
 
     public init() {}
 
@@ -85,7 +87,15 @@ public struct TransferAssembler: Sendable {
         guard let kind = op.kind else { throw PTPError.malformed("unknown file command \(op)") }
         switch kind {
         case .begin:
-            guard !began else { throw PTPError.malformed("second begin command") }
+            // A KP that is still writing the file answers begin again, even
+            // after sending part of it (seen on an AF shot taken just after
+            // live view stopped). The camera starts over, so does the buffer.
+            if began {
+                restarts += 1
+                data = []
+                position = 0
+                ended = false
+            }
             began = true
         case .end:
             guard began else { throw PTPError.malformed("end before begin") }

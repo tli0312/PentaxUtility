@@ -457,6 +457,12 @@ public actor TetherEngine {
         }
     }
 
+    /// How many times a file may be started over before the download counts
+    /// as failed, and how long to wait each time, so a camera that is still
+    /// writing a large RAW file gets about 25 seconds to finish.
+    static let maximumFileRestarts = 80
+    static let fileRestartPause = 0.3
+
     private func download(handle: UInt32) async {
         let started = Date()
         do {
@@ -499,7 +505,19 @@ public actor TetherEngine {
                             emit(.capture(.downloading(name: name, received: assembler.data.count)))
                         }
                     }
-                case .begin?, .seekFromStart?, .seekFromCurrent?, .seekFromEnd?:
+                case .begin?:
+                    if assembler.began {
+                        let restarts = assembler.restarts + 1
+                        guard restarts <= TetherEngine.maximumFileRestarts else {
+                            throw PTPError.malformed("the camera started the file over \(restarts) times")
+                        }
+                        if restarts == 1 || restarts % 10 == 0 {
+                            log("The camera started \(name) over (\(restarts)), most likely still writing it; waiting and following it")
+                        }
+                        await sleep(TetherEngine.fileRestartPause)
+                    }
+                    try assembler.apply(op)
+                case .seekFromStart?, .seekFromCurrent?, .seekFromEnd?:
                     try assembler.apply(op)
                 case nil:
                     throw PTPError.malformed("unknown file command \(op)")
@@ -509,7 +527,8 @@ public actor TetherEngine {
             let check = FileCheck.describe(assembler.data)
             let url = try writer.write(assembler.data, folder: side.map { config.folder(for: $0) } ?? config.folder, preferredName: name)
             let seconds = Date().timeIntervalSince(started)
-            log((side.map { "\($0.what) saved as " } ?? "Saved ") + "\(url.lastPathComponent): \(assembler.data.count) bytes in \(String(format: "%.2f", seconds)) s, \(commands) file commands, \(check)")
+            let restartNote = assembler.restarts > 0 ? ", after \(assembler.restarts) restarts by the camera" : ""
+            log((side.map { "\($0.what) saved as " } ?? "Saved ") + "\(url.lastPathComponent): \(assembler.data.count) bytes in \(String(format: "%.2f", seconds)) s, \(commands) file commands, \(check)\(restartNote)")
             try await camera.finalizeCandidate()
             failedHandles[handle] = nil
             pendingCaptureDeadline = nil

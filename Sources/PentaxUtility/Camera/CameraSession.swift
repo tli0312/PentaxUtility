@@ -383,6 +383,7 @@ final class CameraSession: ObservableObject {
             showProblem(message)
         case .stuckPhoto(let stuck):
             stuckPhoto = stuck
+            if stuck { fineTune.downloadFailed() }
         case .diagnosticsReport(let text):
             lastReportURL = log.writeReport(text, prefix: "CameraCheck")
             record("Camera check saved to \(lastReportURL?.path ?? "(not saved)")")
@@ -531,8 +532,10 @@ final class CameraSession: ObservableObject {
                 await engine.enqueue(.focus(steps: focusOffFirst))
                 await engine.enqueue(.pause(seconds: 0.5))
                 await engine.enqueue(.liveView(false))
+                await engine.enqueue(.pause(seconds: Self.liveViewStopPause))
             } else if wasLive {
                 await engine.enqueue(.liveView(false))
+                await engine.enqueue(.pause(seconds: Self.liveViewStopPause))
             }
             await engine.enqueue(.sideShot(kind, autofocus: autofocus))
         }
@@ -542,6 +545,10 @@ final class CameraSession: ObservableObject {
     /// How long to wait after starting live view before moving focus. The
     /// camera answers busy for a moment after live view starts.
     static let liveViewStartPause = 1.5
+    /// How long to wait after stopping live view before a side shot, so the
+    /// mirror is down and the viewfinder's AF is ready. In 0.9.0 an AF shot
+    /// 0.3 s after live view stopped came out as a file the KP couldn't send.
+    static let liveViewStopPause = 1.0
 
     /// Sends a tool's commands to the camera in order, stopping live view
     /// first when asked. Returns false when the camera isn't in Pentax

@@ -183,6 +183,17 @@ final class FineTuneModel: ObservableObject {
         }
     }
 
+    /// The camera's photo couldn't be downloaded. Stops waiting for it, so
+    /// the same value can be shot again once the stuck photo is discarded.
+    func downloadFailed() {
+        guard inFlight else { return }
+        inFlight = false
+        timeout?.cancel()
+        rawWait?.cancel()
+        message = "The test shot couldn't be downloaded from the camera. Press Discard Stuck Photo, then Shoot to take it again."
+        if case .shooting(let value) = phase { phase = .ready(value) }
+    }
+
     // MARK: Arriving shots
 
     /// A test shot from the camera. With RAW+JPEG the JPEG is measured, since

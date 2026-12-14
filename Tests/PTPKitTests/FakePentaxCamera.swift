@@ -16,6 +16,10 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
     var log: [PTPOperation] = []
     var dataOutLog: [(UInt16, [UInt8])] = []
     var fileCommands: [PentaxFileOperation] = []
+    /// Times the camera starts the file and then begins again, as a KP did
+    /// while still writing a DNG: a bare begin, or a begin and the first
+    /// part of the file.
+    var falseStarts = 0
     var offset = 0
     var aperture: Int64 = 800
     var changeable: UInt32 = 0x0F
@@ -59,7 +63,12 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
             return ok(conditionsBlock())
         case PentaxOp.initiateCapture:
             hasCandidate = true
-            fileCommands = [PentaxFileOperation(.begin)]
+            fileCommands = []
+            for start in 0..<falseStarts {
+                fileCommands.append(PentaxFileOperation(.begin))
+                if start % 2 == 1 { fileCommands.append(PentaxFileOperation(.read, Int32(min(1000, file.count)))) }
+            }
+            fileCommands.append(PentaxFileOperation(.begin))
             var left = file.count
             while left > 0 {
                 let n = min(readChunk, left)
@@ -77,6 +86,7 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
         case PentaxOp.getCamFileOperationCommand:
             guard !fileCommands.isEmpty else { return PTPResult(code: PTPCode.generalError) }
             let c = fileCommands.removeFirst()
+            if c.kind == .begin { offset = 0 }
             var w = ByteWriter()
             w.u8(c.rawOperation); w.u32(UInt32(bitPattern: c.value))
             return ok(w.bytes)

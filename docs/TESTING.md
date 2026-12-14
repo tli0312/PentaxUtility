@@ -1,8 +1,8 @@
-# Trying 0.9.0 with a camera
+# Trying 0.9.1 with a camera
 
 A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6, Sensor Dust Check in 0.8 and Camera Health Log in 0.9, and these are still to be tried. The camera clock from 0.7 and Focus Stacking (0.8.4) were checked on a KP. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
-Before you start: `swift run RunTests` should end with "All 118 tests passed".
+Before you start: `swift run RunTests` should end with "All 120 tests passed".
 
 ## Live View
 
@@ -75,6 +75,7 @@ Before you start: `swift run RunTests` should end with "All 118 tests passed".
 5. Click a different detail on the latest shot. Every dot should move as the shots are measured again.
 6. At the end, note the value it names, then press Refine Around and run the second series.
 7. Compare the result with what you know of the lens, or with a live view check at 100%.
+8. 0.9.1: shoot RAW (DNG) for one series, since that is where the first shot got stuck in 0.9.0. Every shot should arrive. If the log shows "The camera started … over", note how many restarts. If a shot still gets stuck, the tool should say so at once and show Discard Stuck Photo; press it, then Shoot, and check the series carries on.
 
 ## Film Scanning
 

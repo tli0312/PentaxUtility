@@ -17,7 +17,9 @@ await runTest("TransferTests.testCandidateInfo") { try TransferTests().testCandi
 await runTest("TransferTests.testUnsafeNamesAreRejected") { TransferTests().testUnsafeNamesAreRejected() }
 await runTest("TransferTests.testUniqueURL") { TransferTests().testUniqueURL() }
 await runTest("TransferTests.testAssemblerWithSeek") { try TransferTests().testAssemblerWithSeek() }
+await runTest("TransferTests.testSecondBeginStartsTheFileOver") { try TransferTests().testSecondBeginStartsTheFileOver() }
 await runTest("EngineTests.testConnectCaptureDownloadAndQuit") { try await EngineTests().testConnectCaptureDownloadAndQuit() }
+await runTest("EngineTests.testDownloadFollowsTheCameraStartingTheFileOver") { try await EngineTests().testDownloadFollowsTheCameraStartingTheFileOver() }
 await runTest("EngineTests.testControlsAndSetting") { try await EngineTests().testControlsAndSetting() }
 await runTest("EngineTests.testUnknownModelFallsBackToBasicMode") { try await EngineTests().testUnknownModelFallsBackToBasicMode() }
 await runTest("CameraInfoDatasetTests.testStorageInfo") { try CameraInfoDatasetTests().testStorageInfo() }
@@ -126,5 +128,5 @@ await runTest("HealthLogTests.testSummaryTakesTheNewestOfEachReading") { HealthL
 await runTest("HealthLogTests.testCSVIsOldestFirstWithBatteryHealthNamed") { HealthLogTests().testCSVIsOldestFirstWithBatteryHealthNamed() }
 
 let failures = TestLog.shared.failureCount
-print(failures == 0 ? "All 118 tests passed" : "\(failures) checks failed")
+print(failures == 0 ? "All 120 tests passed" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)

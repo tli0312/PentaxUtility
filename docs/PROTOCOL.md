@@ -92,6 +92,8 @@ After a shot, the status block reports a waiting file. Then:
 
 A file that fails three times is skipped; Camera > Discard Stuck Photo sends 0x900E so the camera carries on.
 
+A KP that is still writing the file can answer begin again: twice in a row, or after begin, seek and the first read. This was seen on an AF shot (InitiateCapture focus mode 3) taken 0.3 s after live view stopped, with a DNG; the candidate info had bytes 32 and 36 set to 1, which were 0 in every file that downloaded straight away, and the status block showed activity 0x2 and state 3 rather than state 46. Since 0.9.1 a second begin starts the file over instead of failing, with a 0.3 s pause each time and up to 80 restarts, and side shots wait 1 s after live view stops. What the two bytes mean is not known.
+
 ## Exposure settings
 
 Read with 0x1014 GetDevicePropDesc (even when DeviceInfo doesn't list the property), written with 0x1016 SetDevicePropValue.

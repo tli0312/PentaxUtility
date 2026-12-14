@@ -23,6 +23,10 @@ struct AFFineTuneTool: View {
                 if let message = model.message {
                     Text(message).foregroundStyle(.orange)
                 }
+                if session.stuckPhoto {
+                    Button("Discard Stuck Photo") { session.discardStuckPhoto() }
+                        .help("Lets the camera drop the photo it couldn't send, so it can take the next one. The photo stays on the memory card.")
+                }
                 if !model.shots.isEmpty {
                     resultSection
                     measureSection

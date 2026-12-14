@@ -133,6 +133,20 @@ final class TransferTests: XCTestCase {
         XCTAssertEqual(a.data, [1, 9, 9, 4, 5])
         XCTAssertThrowsError(try a.write([0][...]))
     }
+
+    func testSecondBeginStartsTheFileOver() throws {
+        var a = TransferAssembler()
+        try a.apply(PentaxFileOperation(.begin))
+        try a.apply(PentaxFileOperation(.seekFromStart, 0))
+        try a.write([7, 7, 7][...])
+        try a.apply(PentaxFileOperation(.begin))
+        XCTAssertEqual(a.restarts, 1)
+        XCTAssertEqual(a.data, [])
+        XCTAssertEqual(a.position, 0)
+        try a.write([1, 2][...])
+        try a.apply(PentaxFileOperation(.end))
+        XCTAssertEqual(a.data, [1, 2])
+    }
 }
 
 final class EngineTests: XCTestCase {
@@ -175,6 +189,25 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(capture?.params, [0, 3, 0, 0, 0])
         let last: PTPOperation? = cam.lock.sync { cam.log.last { $0.code == PentaxOp.setVendorMode } }
         XCTAssertEqual(last?.params[2], 0, "vendor mode is switched off on the way out")
+    }
+
+    func testDownloadFollowsTheCameraStartingTheFileOver() async throws {
+        let cam = FakePentaxCamera(fileSize: 600_000)
+        cam.falseStarts = 3
+        let writer = MemoryWriter()
+        let events = EventBox()
+        let engine = makeEngine(cam, writer: writer, events: events)
+        let task = Task { await engine.run() }
+
+        await waitFor { events.connected != nil }
+        await engine.enqueue(.capture(autofocus: true))
+        await waitFor(8) { events.photoSaved != nil }
+        let stored: [UInt8]? = writer.lock.sync { writer.files["IMGP0001.JPG"] }
+        XCTAssertEqual(stored, cam.file)
+        XCTAssertEqual(events.photoSaved?.check, "JPEG, end marker present")
+
+        await engine.stop()
+        await task.value
     }
 
     func testControlsAndSetting() async throws {
