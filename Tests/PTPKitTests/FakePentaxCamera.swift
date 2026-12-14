@@ -19,6 +19,8 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
     var offset = 0
     var aperture: Int64 = 800
     var changeable: UInt32 = 0x0F
+    /// The camera's clock text; nil for a body without DateTime over USB.
+    var clockText: String? = "20240101T120000"
 
     init(fileSize: Int = 1_000_000) {
         var bytes = [UInt8](repeating: 0, count: fileSize)
@@ -45,7 +47,7 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
     private func answer(_ op: PTPOperation, dataOut: [UInt8]?) -> PTPResult {
         switch op.code {
         case PTPCode.getDeviceInfo:
-            return ok(FakePentaxCamera.deviceInfo(model: model))
+            return ok(FakePentaxCamera.deviceInfo(model: model, clock: clockText != nil))
         case PentaxOp.setVendorMode:
             guard op.params.count == 5, op.params[0] == 13, op.params[1] == 77970 else {
                 return PTPResult(code: PTPCode.generalError)
@@ -97,9 +99,20 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
         case PTPCode.getStorageInfo:
             guard op.params.first == 0x0001_0001 else { return PTPResult(code: 0x2008) } // InvalidStorageID
             return ok(FakePentaxCamera.storageInfo())
+        case PTPCode.getDevicePropValue:
+            guard op.params.first == 0x5011, let clockText else { return PTPResult(code: 0x200A) }
+            var w = ByteWriter()
+            w.ptpString(clockText)
+            return ok(w.bytes)
         case PTPCode.setDevicePropValue:
             if op.params[0] == 0x5007, let d = dataOut, d.count == 2 {
                 aperture = Int64(UInt16(d[0]) | UInt16(d[1]) << 8)
+            }
+            if op.params[0] == 0x5011 {
+                guard clockText != nil, let d = dataOut else { return PTPResult(code: 0x200A) }
+                var r = ByteReader(d)
+                guard let text = try? r.ptpString(), text.count >= 15 else { return PTPResult(code: 0x201C) } // InvalidDevicePropValue
+                clockText = text
             }
             return ok()
         default:
@@ -144,6 +157,10 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
             // Battery: uint8, read-only, 72 on a range of 0 to 100.
             w.u16(0x5001); w.u16(0x0002); w.u8(0); w.u8(100); w.u8(72); w.u8(1)
             w.u8(0); w.u8(100); w.u8(1)
+        case 0x5011:
+            guard let clockText else { return PTPResult(code: 0x200A) }
+            w.u16(0x5011); w.u16(0xFFFF); w.u8(1)
+            w.ptpString(""); w.ptpString(clockText); w.u8(0)
         case 0x5010:
             w.u16(0x5010); w.u16(0x0003); w.u8(1); w.u16(0); w.u16(0); w.u8(1)
             w.u16(UInt16(bitPattern: -3000)); w.u16(3000); w.u16(500)
@@ -171,7 +188,7 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
         return w.bytes
     }
 
-    static func deviceInfo(model: String) -> [UInt8] {
+    static func deviceInfo(model: String, clock: Bool = true) -> [UInt8] {
         var w = ByteWriter()
         w.u16(100); w.u32(6); w.u16(100)
         ptpString("microsoft.com: 1.0", into: &w)
@@ -179,7 +196,7 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
         let ops: [UInt16] = [0x1001, 0x1002, 0x1003, 0x1004, 0x1014, 0x1015, 0x1016, 0x9001, 0x900F]
         w.u32(UInt32(ops.count)); ops.forEach { w.u16($0) }
         w.u32(1); w.u16(0x4002)
-        let props: [UInt16] = [0x5007, 0x500F, 0xD00F]
+        let props: [UInt16] = [0x5007, 0x500F, 0xD00F] + (clock ? [0x5011] : [])
         w.u32(UInt32(props.count)); props.forEach { w.u16($0) }
         w.u32(1); w.u16(0x3801)
         w.u32(2); w.u16(0x3801); w.u16(0xB103)
@@ -222,6 +239,9 @@ final class EventBox: @unchecked Sendable {
             if case .sideShotSaved(let k, let p) = e, k == kind { return p }
             return nil
         }
+    }
+    var clockReadings: [CameraClockReading] {
+        lock.sync { events.compactMap { (e: TetherEvent) -> CameraClockReading? in if case .clock(let c) = e { return c }; return nil } }
     }
     var cameraInfo: CameraInfoReport? {
         first { (e: TetherEvent) -> CameraInfoReport? in if case .cameraInfo(let r) = e { return r }; return nil }

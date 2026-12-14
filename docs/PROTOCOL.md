@@ -148,9 +148,10 @@ Read-only, standard PTP:
 | Model, firmware | GetDeviceInfo 0x1001 | Read again each time. The serial number is never shown or logged |
 | Memory cards | GetStorageIDs 0x1004, GetStorageInfo 0x1005 | An ID whose low 16 bits are 0 is an empty slot. Free space, capacity, free shots and the slot's description are shown. The volume label is left out because it can hold a name the owner gave the card. Not yet tried on a Pentax body |
 | Battery | GetDevicePropDesc 0x5001 (BatteryLevel) | Shown as a share of the range or list the camera gives. Whether Pentax bodies report a useful level is not known yet |
+| Clock | GetDevicePropValue 0x1015 and SetDevicePropValue 0x1016 on 0x5011 (DateTime) | A PTP string, "YYYYMMDDThhmmss", optionally with ".s" and a zone. Read whenever Camera Info reads the camera; set only when you press Set to Mac Time or turn on setting it at each connection. The Mac's local time is sent at the start of a second, then read back. Not yet tried on a Pentax body |
 
 Shutter count and camera temperature come from the photo, not over USB: Pentax maker note tags 0x005D (ShutterCount) and 0x0047 (CameraTemperature), as documented in ExifTool's Pentax module. The count is stored XOR-ed with the maker note Date (0x0006) and Time (0x0007): count = raw ^ date ^ (0xFFFFFFFF − time), each read big-endian, with the 3-byte time padded by a zero byte. The reader handles the "AOC\0" header (JPEG and PEF), the "PENTAX \0" header (newer bodies and DNG private data 0xC634) and Adobe's "Adobe\0MakN" wrapper.
 
 ## Camera check report
 
-Read-only: DeviceInfo (serial number left out), the model match, the vendor-mode flags, storage IDs, a hex dump of the status block, and the descriptors for 0x5001, 0x5005, 0x5007, 0x500A, 0x500F, 0x5010, 0xD00F, 0xD013, 0xD01B, 0xD01E and 0xD035.
+Read-only: DeviceInfo (serial number left out), the model match, the vendor-mode flags, storage IDs, a hex dump of the status block, and the descriptors for 0x5001, 0x5005, 0x5007, 0x500A, 0x500F, 0x5010, 0x5011, 0xD00F, 0xD013, 0xD01B, 0xD01E and 0xD035.

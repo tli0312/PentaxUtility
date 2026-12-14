@@ -1,8 +1,8 @@
-# Trying 0.6 with a camera
+# Trying 0.7 with a camera
 
-A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5 and Star Focus Meter in 0.6, and all four are still to be tried. Nothing here changes a camera setting except the ones you change yourself. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
+A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6 and the camera clock in 0.7, and these are still to be tried. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
-Before you start: `swift run RunTests` should end with "All 97 tests passed".
+Before you start: `swift run RunTests` should end with "All 102 tests passed".
 
 ## Live View
 
@@ -24,6 +24,14 @@ Before you start: `swift run RunTests` should end with "All 97 tests passed".
 3. Check the shutter count shown for the newest photo against another reader if you have one.
 4. Drop a JPEG, a PEF and a DNG from each body on the window. Note any that show no shutter count.
 5. Press Read Again and Run Camera Check, then send the camera check report back only if something looks wrong. Remove anything personal first.
+
+## Camera clock (new in 0.7)
+
+1. Open Camera Info with the camera connected. Check the Clock section shows the camera's date and time, ticking, beside the Mac's, and the difference matches what the camera's own display shows.
+2. Press Set to Mac Time. Check the difference drops to "In step with the Mac" and the camera's own display (Menu > Date Adjustment) shows the new time.
+3. Check the camera's time zone, daylight saving and World Time settings didn't change.
+4. Turn on Set it each time a camera connects, unplug the camera, set its clock a few minutes off on the camera, and plug it back in. The clock should be put right on its own, with a line in the log.
+5. Try each body. Note any that say they don't offer their date and time over USB, or refuse the new time, and send the log lines that start with "Camera clock".
 
 ## Hot Pixel Check
 

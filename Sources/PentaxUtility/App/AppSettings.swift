@@ -25,6 +25,8 @@ final class AppSettings: ObservableObject {
     @Published var liveViewHistogram: Bool { didSet { defaults.set(liveViewHistogram, forKey: "liveViewHistogram") } }
     /// Focus check magnification: 1 (one photo pixel per screen point) or 2.
     @Published var focusCheckZoom: Int { didSet { defaults.set(focusCheckZoom, forKey: "focusCheckZoom") } }
+    /// Set the camera's clock to the Mac's each time a camera connects.
+    @Published var setClockOnConnect: Bool { didSet { defaults.set(setClockOnConnect, forKey: "setClockOnConnect") } }
 
     init() {
         folderPath = defaults.string(forKey: "saveFolderPath") ?? AppSettings.earlierFolder()
@@ -43,6 +45,7 @@ final class AppSettings: ObservableObject {
         liveViewHistogram = defaults.object(forKey: "liveViewHistogram") as? Bool ?? true
         let zoom = defaults.integer(forKey: "focusCheckZoom")
         focusCheckZoom = zoom == 2 ? 2 : 1
+        setClockOnConnect = defaults.bool(forKey: "setClockOnConnect")
     }
 
     var folderURL: URL { URL(fileURLWithPath: (folderPath as NSString).expandingTildeInPath, isDirectory: true) }

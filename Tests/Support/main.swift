@@ -22,6 +22,11 @@ await runTest("EngineTests.testControlsAndSetting") { try await EngineTests().te
 await runTest("EngineTests.testUnknownModelFallsBackToBasicMode") { try await EngineTests().testUnknownModelFallsBackToBasicMode() }
 await runTest("CameraInfoDatasetTests.testStorageInfo") { try CameraInfoDatasetTests().testStorageInfo() }
 await runTest("CameraInfoDatasetTests.testBatteryReading") { try CameraInfoDatasetTests().testBatteryReading() }
+await runTest("CameraClockTests.testFormatAndParse") { CameraClockTests().testFormatAndParse() }
+await runTest("CameraClockTests.testBadClockTextIsRejected") { CameraClockTests().testBadClockTextIsRejected() }
+await runTest("CameraClockTests.testPTPStringRoundTrip") { try CameraClockTests().testPTPStringRoundTrip() }
+await runTest("CameraClockTests.testReadAndSetTheClock") { try await CameraClockTests().testReadAndSetTheClock() }
+await runTest("CameraClockTests.testCameraWithoutAClock") { try await CameraClockTests().testCameraWithoutAClock() }
 await runTest("CameraToolsEngineTests.testFocusCheckShotStaysOutOfTheSaveFolder") { try await CameraToolsEngineTests().testFocusCheckShotStaysOutOfTheSaveFolder() }
 await runTest("CameraToolsEngineTests.testDarkFrameAndFineTuneShotsGoToTheirOwnFolders") { try await CameraToolsEngineTests().testDarkFrameAndFineTuneShotsGoToTheirOwnFolders() }
 await runTest("CameraToolsEngineTests.testStackAndLensShotsGoToTheirOwnFoldersAfterAPause") { try await CameraToolsEngineTests().testStackAndLensShotsGoToTheirOwnFoldersAfterAPause() }
@@ -104,5 +109,5 @@ await runTest("StarMeasureTests.testBestFocusIsTheBottomOfTheCurve") { StarMeasu
 await runTest("StarMeasureTests.testBestAtTheEndOfTheRangeIsFlagged") { StarMeasureTests().testBestAtTheEndOfTheRangeIsFlagged() }
 await runTest("StarMeasureTests.testLinearLuma") { StarMeasureTests().testLinearLuma() }
 let failures = TestLog.shared.failureCount
-print(failures == 0 ? "All 97 tests passed" : "\(failures) checks failed")
+print(failures == 0 ? "All 102 tests passed" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)

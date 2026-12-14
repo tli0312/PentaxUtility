@@ -101,6 +101,15 @@ public struct ByteWriter {
     public mutating func u16(_ v: UInt16) { bytes.append(UInt8(v & 0xff)); bytes.append(UInt8(v >> 8)) }
     public mutating func u32(_ v: UInt32) { for i in 0..<4 { bytes.append(UInt8((v >> (8 * UInt32(i))) & 0xff)) } }
     public mutating func u64(_ v: UInt64) { for i in 0..<8 { bytes.append(UInt8((v >> (8 * UInt64(i))) & 0xff)) } }
+
+    /// PTP string: the number of UTF-16 code units including a terminating
+    /// zero, then the units little-endian. An empty string is a single zero.
+    public mutating func ptpString(_ s: String) {
+        if s.isEmpty { u8(0); return }
+        let units = Array(s.utf16.prefix(254)) + [0]
+        u8(UInt8(units.count))
+        units.forEach { u16($0) }
+    }
 }
 
 public enum Hex {

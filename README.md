@@ -2,20 +2,20 @@
 
 Native Apple silicon tools for Pentax cameras on macOS. No Java, no Rosetta and no driver: it talks to the camera over USB through macOS's own Image Capture framework (ImageCaptureCore).
 
-Version 0.6.0 (development) · macOS 14 Sonoma or later · arm64 · unsigned by default · GPLv3
+Version 0.7.0 (development) · macOS 14 Sonoma or later · arm64 · unsigned by default · GPLv3
 
 PentaxUtility grew out of PentaxTether and Tether Viewer, and puts both in one app. The main window has a sidebar of tools. All ten tools are built: Tether, Live View, Camera Info, Hot Pixel Check, Star Focus Meter, AF Fine-Tune Helper, Film Scanning, Focus Stacking, Lens Test and Pixel Shift, and the viewer is a window of the app.
 
-## Status: 0.6, Star Focus Meter
+## Status: 0.7, camera clock
 
-0.0.1 moved the PentaxTether 0.1.2 code into the new app. 0.1 added Live View and Camera Info, which were checked with a camera. 0.2 added Hot Pixel Check and AF Fine-Tune Helper, which were checked with a camera. 0.3 added Film Scanning, which was tried with film. 0.4 added Focus Stacking and Lens Test, not yet tried with a camera. 0.5 added Pixel Shift, which merges the camera's four frames itself. 0.6 adds Star Focus Meter, the last of the planned tools. 0.4 to 0.6 are still to be tried. [docs/TESTING.md](docs/TESTING.md) lists what to try.
+0.0.1 moved the PentaxTether 0.1.2 code into the new app. 0.1 added Live View and Camera Info, which were checked with a camera. 0.2 added Hot Pixel Check and AF Fine-Tune Helper, which were checked with a camera. 0.3 added Film Scanning, which was tried with film. 0.4 added Focus Stacking and Lens Test, not yet tried with a camera. 0.5 added Pixel Shift, which merges the camera's four frames itself. 0.6 added Star Focus Meter, the last of the first ten tools. 0.7 adds setting the camera's clock from the Mac, in Camera Info. 0.4 to 0.7 are still to be tried with a camera. [docs/TESTING.md](docs/TESTING.md) lists what to try.
 
 | Tool | Status |
 | --- | --- |
 | Tether | Works, as in PentaxTether 0.1.2 |
 | Viewer (Window > Open Viewer, ⇧⌘T) | Works, as Tether Viewer did, inside the app |
 | Live View | Works (0.1) |
-| Camera Info | Works (0.1) |
+| Camera Info | Works (0.1); 0.7 adds the camera clock, to be tried |
 | Hot Pixel Check | Works (0.2); 0.3 adds a split by brightness |
 | AF Fine-Tune Helper | Works (0.2) |
 | Film Scanning | Works (0.3) |
@@ -47,6 +47,8 @@ The histogram comes from the live view frame, which the camera has already proce
 ## Camera Info
 
 From the camera: model, firmware, whether Pentax control mode is on, battery level and the memory cards (free space and about how many more photos). The serial number is never shown or logged. Run Camera Check saves the full read-only report as before.
+
+Clock: the camera's date and time beside the Mac's, and how far apart they are. **Set to Mac Time** sets the camera to the Mac's local time, to the second, and reads it back; **Set it each time a camera connects** does that on every connection, so each body you plug in is put right. The camera's own time zone, daylight saving and World Time settings are left alone. It uses the standard PTP DateTime property; a body that doesn't offer it over USB says so.
 
 From a photo: the shutter count and camera temperature that Pentax bodies write into each photo. It reads the newest photo in the save folder, or any Pentax JPEG, PEF or DNG you drop on the window or choose. The shutter count counts mechanical shutter releases only, not live view or video, and a service can reset it.
 
@@ -156,7 +158,7 @@ You need the Xcode Command Line Tools (or full Xcode). If `swift --version` does
 bash scripts/make-dmg.sh
 ```
 
-This builds `build/PentaxUtility.app` (arm64, ad-hoc signed) and `build/PentaxUtility-0.6.0.dmg`. To build only the app, run `bash scripts/build-app.sh`. The first build compiles LibRaw (in `ThirdParty/LibRaw`) as well, so it takes a few minutes longer than later ones.
+This builds `build/PentaxUtility.app` (arm64, ad-hoc signed) and `build/PentaxUtility-0.7.0.dmg`. To build only the app, run `bash scripts/build-app.sh`. The first build compiles LibRaw (in `ThirdParty/LibRaw`) as well, so it takes a few minutes longer than later ones.
 
 To run the tests:
 
@@ -174,7 +176,7 @@ They include a full connect, shoot and download run against a simulated camera, 
 
 ## How it's laid out
 
-- `Sources/PTPKit`: the camera protocol and the tethering loop, unchanged from PentaxTether. Foundation only, tested with a simulated camera (`Tests/PTPKitTests`, run by `swift run RunTests`). [docs/PROTOCOL.md](docs/PROTOCOL.md) lists each command.
+- `Sources/PTPKit`: the camera protocol and the tethering loop from PentaxTether, plus the side shots, camera info and clock commands the tools use. Foundation only, tested with a simulated camera (`Tests/PTPKitTests`, run by `swift run RunTests`). [docs/PROTOCOL.md](docs/PROTOCOL.md) lists each command.
 - `Sources/CameraKit`: finding and opening the camera (`CameraBrowser`), sending commands through ImageCaptureCore (`ICCTransport`), and the log files.
 - `Sources/ImageKit`: the viewer's folder logic (which files are photos, when a file has finished copying, RAW+JPEG pairs), tested in `Tests/ImageKitTests`. It also holds the live view analysis (histogram, peaking), the maker note reader for the shutter count, the hot pixel finder, the sharpness measure, the Pixel Shift merge and the star size measure.
 - `ThirdParty/LibRaw`: LibRaw 0.22.3, unchanged, for reading the frames of Pixel Shift files. `ThirdParty/LibRawBridge` is the small C interface the app calls it through.

@@ -72,7 +72,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .liveView:
             return "The camera's live view with a grid, histogram and focus peaking, focus steps, and a full-size focus check shot."
         case .cameraInfo:
-            return "Model, firmware, battery and memory cards from the camera, and the shutter count from a photo."
+            return "Model, firmware, battery, memory cards and the clock from the camera, the shutter count from a photo, and setting the camera's clock from the Mac."
         case .hotPixels:
             return "Takes a dark frame with the cap on, finds the pixels that stay bright, and compares them with earlier checks."
         case .starFocus:

@@ -124,6 +124,7 @@ public enum PTPCode {
 
     // Standard properties
     public static let batteryLevel: UInt16 = 0x5001
+    public static let dateTime: UInt16 = 0x5011
 
     public static func operationName(_ code: UInt16) -> String {
         let names: [UInt16: String] = [
@@ -161,6 +162,7 @@ public enum PTPCode {
         let names: [UInt16: String] = [
             0x5001: "BatteryLevel", 0x5005: "WhiteBalance", 0x5007: "FNumber",
             0x500A: "FocusMode", 0x500F: "ExposureIndex(ISO)", 0x5010: "ExposureBiasCompensation",
+            0x5011: "DateTime",
             0xD00F: "Pentax.ShutterSpeed", 0xD013: "Pentax.DriveMode", 0xD01B: "Pentax.WritingFileFormat",
             0xD01E: "Pentax.ExtendedISO", 0xD035: "Pentax.UsbLiveViewMode",
         ]

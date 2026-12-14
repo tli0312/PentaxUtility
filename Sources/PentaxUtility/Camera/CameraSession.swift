@@ -76,6 +76,9 @@ final class CameraSession: ObservableObject {
     @Published private(set) var focusCheck: FocusCheckState = .idle
     @Published private(set) var cameraInfo: CameraInfoReport?
     @Published private(set) var readingCameraInfo = false
+    /// The camera's clock, as last read or set.
+    @Published private(set) var clock: CameraClockReading?
+    @Published private(set) var settingClock = false
     @Published private(set) var logLines: [String] = []
     @Published private(set) var lastReportURL: URL?
     @Published private(set) var intervalRemaining: Int?
@@ -206,6 +209,8 @@ final class CameraSession: ObservableObject {
             liveView.clear()
             cameraInfo = nil
             readingCameraInfo = false
+            settingClock = false
+            clock = nil
             if case .waiting = focusCheck { focusCheck = .idle }
             mode = .searching
             statusText = "Looking for a Pentax camera on USB…"
@@ -297,6 +302,12 @@ final class CameraSession: ObservableObject {
             statusText = text
         case .connected(let summary):
             camera = summary
+            clock = nil
+            if settings.setClockOnConnect, let engine {
+                settingClock = true
+                record("Setting the camera clock to the Mac's time, as set in Camera Info")
+                Task { await engine.enqueue(.setClock) }
+            }
             mode = summary.vendorMode ? .tethered : .basic
             statusText = summary.vendorMode ? "Ready" : "Basic mode"
             if !summary.vendorMode {
@@ -340,6 +351,16 @@ final class CameraSession: ObservableObject {
         case .cameraInfo(let report):
             cameraInfo = report
             readingCameraInfo = false
+        case .clock(let reading):
+            clock = reading
+            if settingClock {
+                settingClock = false
+                if reading.justSet {
+                    record("Camera clock set to the Mac's time" + (reading.offset.map { String(format: " (now %+.0f s)", $0) } ?? ""))
+                } else if let problem = reading.problem {
+                    showProblem(problem)
+                }
+            }
         case .liveViewFrame(let data):
             liveView.receive(data)
         case .liveViewActive(let on):
@@ -359,6 +380,7 @@ final class CameraSession: ObservableObject {
             liveViewActive = false
             liveView.clear()
             readingCameraInfo = false
+            settingClock = false
             if case .waiting = focusCheck { focusCheck = .idle }
             captureState = .idle
             if let reason {
@@ -514,7 +536,23 @@ final class CameraSession: ObservableObject {
     func readCameraInfo() {
         guard let engine else { return }
         readingCameraInfo = true
-        Task { await engine.enqueue(.readCameraInfo) }
+        Task {
+            await engine.enqueue(.readCameraInfo)
+            await engine.enqueue(.readClock)
+        }
+    }
+
+    func readClock() {
+        guard let engine else { return }
+        Task { await engine.enqueue(.readClock) }
+    }
+
+    /// Sets the camera's date and time to the Mac's local time.
+    func setClock() {
+        guard let engine, !settingClock else { return }
+        settingClock = true
+        record("Setting the camera clock to the Mac's time")
+        Task { await engine.enqueue(.setClock) }
     }
 
     func discardStuckPhoto() {

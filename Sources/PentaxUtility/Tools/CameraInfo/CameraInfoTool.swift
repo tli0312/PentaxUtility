@@ -27,6 +27,7 @@ struct CameraInfoTool: View {
                 }
                 ProblemBanner(session: session)
                 cameraSection
+                if session.camera != nil { clockSection }
                 if session.isTethered, session.conditions != nil { settingsSection }
                 photoSection
             }
@@ -130,6 +131,74 @@ struct CameraInfoTool: View {
         }
         if info.emptySlots > 0 { lines.append(info.emptySlots == 1 ? "1 empty slot" : "\(info.emptySlots) empty slots") }
         return lines.isEmpty ? ["No card"] : lines
+    }
+
+    // MARK: Clock
+
+    @ViewBuilder private var clockSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Clock").font(.headline)
+            if let clock = session.clock {
+                if let offset = clock.offset {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
+                            row("Camera", Self.clockFormat.string(from: context.date.addingTimeInterval(offset)))
+                            row("Mac", Self.clockFormat.string(from: context.date))
+                            row("Difference", Self.differenceText(offset))
+                        }
+                        .font(.body.monospacedDigit())
+                    }
+                }
+                if let problem = clock.problem {
+                    Text(problem)
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if clock.justSet {
+                    Text("Set to the Mac's time \(clock.readAt.formatted(date: .omitted, time: .standard)).")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                Text("Reading the camera's clock…").foregroundStyle(.secondary)
+            }
+            HStack(spacing: 12) {
+                Button("Set to Mac Time") { session.setClock() }
+                    .disabled(session.settingClock || session.clock?.writable == false)
+                    .help("Sets the camera's date and time to the Mac's, to the second")
+                if session.settingClock { ProgressView().controlSize(.small) }
+                Button("Read Clock") { session.readClock() }
+                    .controlSize(.small)
+                Toggle("Set it each time a camera connects", isOn: $settings.setClockOnConnect)
+            }
+            Text("The camera gets the Mac's local time (\(TimeZone.current.identifier)). Its own time zone, daylight saving and World Time settings stay as they are, so set those on the camera if they differ from the Mac's. The camera keeps whole seconds, so it can show up to a second apart.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private static let clockFormat: DateFormatter = {
+        let f = DateFormatter()
+        f.dateStyle = .medium
+        f.timeStyle = .medium
+        return f
+    }()
+
+    static func differenceText(_ offset: TimeInterval) -> String {
+        let seconds = Int(offset.rounded())
+        if abs(seconds) <= 1 { return "In step with the Mac" }
+        let size = abs(seconds)
+        let parts: String
+        if size < 60 {
+            parts = "\(size) s"
+        } else if size < 3600 {
+            parts = "\(size / 60) min \(size % 60) s"
+        } else if size < 86_400 {
+            parts = "\(size / 3600) h \(size % 3600 / 60) min"
+        } else {
+            parts = "\(size / 86_400) days \(size % 86_400 / 3600) h"
+        }
+        return "Camera is \(parts) \(seconds > 0 ? "ahead of" : "behind") the Mac"
     }
 
     // MARK: Current settings

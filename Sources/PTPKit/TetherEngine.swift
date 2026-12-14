@@ -17,6 +17,10 @@ public enum TetherCommand: Sendable {
     case sideShot(SideShot, autofocus: Bool)
     /// Reads model, firmware, battery and memory cards for Camera Info.
     case readCameraInfo
+    /// Reads the camera's clock. Read-only.
+    case readClock
+    /// Sets the camera's clock to the Mac's local time, then reads it back.
+    case setClock
     /// Tells the camera to drop a captured file that couldn't be downloaded.
     case discardStuckPhoto
     case diagnostics(environment: String)
@@ -153,6 +157,7 @@ public enum TetherEvent: Sendable {
     /// A tool's own photo, saved in that tool's folder.
     case sideShotSaved(SideShot, SavedPhoto)
     case cameraInfo(CameraInfoReport)
+    case clock(CameraClockReading)
     case liveViewFrame(Data)
     case liveViewActive(Bool)
     case problem(String)
@@ -378,6 +383,8 @@ public actor TetherEngine {
         case .autofocusOnly: await capture(focusMode: 1)
         case .sideShot(let kind, let autofocus): await capture(focusMode: autofocus ? 3 : 2, sideShot: kind)
         case .readCameraInfo: await readCameraInfo()
+        case .readClock: await readClock(justSet: false, problem: nil)
+        case .setClock: await setClock()
         case .focus(let steps): await focus(steps: steps)
         case .setProperty(let code, let value): await setProperty(code: code, value: value)
         case .refreshControls: await refreshControls()
@@ -782,6 +789,65 @@ public actor TetherEngine {
             readAt: Date())))
     }
 
+    // MARK: Clock
+
+    /// Reads the camera's clock and reports it with the Mac's time.
+    private func readClock(justSet: Bool, problem: String?) async {
+        if deviceInfo == nil, let raw = try? await camera.deviceInfoBytes(), let fresh = try? DeviceInfo(raw) {
+            deviceInfo = fresh
+        }
+        let listed = deviceInfo?.properties.contains(PTPCode.dateTime) ?? false
+        var writable: Bool?
+        if let desc = try? await camera.propDescBytes(PTPCode.dateTime), desc.count >= 5 {
+            writable = desc[4] == 1
+        }
+        var text: String?
+        var trouble = problem
+        do {
+            text = try await camera.dateTimeText()
+        } catch {
+            if trouble == nil {
+                trouble = listed ? "The camera didn't give its date and time: \(error)"
+                                 : "This camera doesn't offer its date and time over USB."
+            }
+        }
+        let readAt = Date()
+        let date = text.flatMap { PTPDateTime.parse($0) }
+        if let text, date == nil, trouble == nil {
+            trouble = "The camera's date and time (\(text)) couldn't be read."
+        }
+        var line = "Camera clock: " + (text ?? "-")
+        if let date { line += String(format: ", %+.0f s from the Mac", date.timeIntervalSince(readAt)) }
+        let writableText: String = writable.map { (w: Bool) -> String in w ? "yes" : "no" } ?? "unknown"
+        line += ", listed \(listed), writable \(writableText)"
+        log(line)
+        emit(.clock(CameraClockReading(text: text, date: date, readAt: readAt, listed: listed, writable: writable,
+                                       problem: trouble, justSet: justSet)))
+    }
+
+    /// Sets the camera's clock to the Mac's local time, to the second.
+    private func setClock() async {
+        // Wait for the start of the next second, so the camera's whole-second
+        // clock lands as close to the Mac's as it can.
+        let now = Date()
+        let wait = 1 - now.timeIntervalSince1970.truncatingRemainder(dividingBy: 1)
+        await sleep(wait)
+        let text = PTPDateTime.format(Date().addingTimeInterval(0.05))
+        var problem: String?
+        do {
+            let result = try await camera.setDateTime(text)
+            if result.isOK {
+                log("Set the camera clock to \(text)")
+            } else {
+                problem = "The camera refused the new date and time (\(PTPCode.responseName(result.code)))."
+            }
+        } catch {
+            problem = "Setting the camera's date and time failed: \(error)"
+        }
+        if let problem { log(problem) }
+        await readClock(justSet: problem == nil, problem: problem)
+    }
+
     // MARK: Diagnostics
 
     /// Read-only camera check. Changes nothing on the camera.
@@ -820,7 +886,7 @@ public actor TetherEngine {
             }
         }
         add("\n== Device properties ==")
-        let props: [UInt16] = [0x5001, 0x5005, 0x5007, 0x500A, 0x500F, 0x5010, 0xD00F, 0xD013, 0xD01B, 0xD01E, 0xD035]
+        let props: [UInt16] = [0x5001, 0x5005, 0x5007, 0x500A, 0x500F, 0x5010, 0x5011, 0xD00F, 0xD013, 0xD01B, 0xD01E, 0xD035]
         for code in props {
             let name = String(format: "0x%04X ", code) + PTPCode.propertyName(code)
             do {

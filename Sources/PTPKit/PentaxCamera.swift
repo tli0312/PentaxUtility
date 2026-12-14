@@ -49,6 +49,23 @@ public final class PentaxCamera: @unchecked Sendable {
         try await run(PTPOperation(PTPCode.setDevicePropValue, [UInt32(code)]), dataOut: bytes)
     }
 
+    public func propValueBytes(_ code: UInt16) async throws -> [UInt8] {
+        try await ok(PTPOperation(PTPCode.getDevicePropValue, [UInt32(code)])).data
+    }
+
+    /// The camera's clock as its own text (DateTime, 0x5011).
+    public func dateTimeText() async throws -> String {
+        var r = ByteReader(try await propValueBytes(PTPCode.dateTime))
+        return try r.ptpString()
+    }
+
+    /// Sets the camera's clock to `text`, in the form "YYYYMMDDThhmmss".
+    public func setDateTime(_ text: String) async throws -> PTPResult {
+        var w = ByteWriter()
+        w.ptpString(text)
+        return try await setProp(PTPCode.dateTime, bytes: w.bytes)
+    }
+
     // MARK: Pentax vendor commands
 
     /// SetVendorMode (0x9001), no data, parameters [13, model number, 1 on / 0 off,
