@@ -2,13 +2,13 @@
 
 Native Apple silicon tools for Pentax cameras on macOS. No Java, no Rosetta and no driver: it talks to the camera over USB through macOS's own Image Capture framework (ImageCaptureCore).
 
-Version 0.8.4 (development) · macOS 14 Sonoma or later · arm64 · unsigned by default · GPLv3
+Version 0.9.0 (development) · macOS 14 Sonoma or later · arm64 · unsigned by default · GPLv3
 
-PentaxUtility grew out of PentaxTether and Tether Viewer, and puts both in one app. The main window has a sidebar of tools. The first ten tools are built: Tether, Live View, Camera Info, Hot Pixel Check, Star Focus Meter, AF Fine-Tune Helper, Film Scanning, Focus Stacking, Lens Test and Pixel Shift, and the viewer is a window of the app. Sensor Dust Check came in 0.8.
+PentaxUtility grew out of PentaxTether and Tether Viewer, and puts both in one app. The main window has a sidebar of tools. The first ten tools are built: Tether, Live View, Camera Info, Hot Pixel Check, Star Focus Meter, AF Fine-Tune Helper, Film Scanning, Focus Stacking, Lens Test and Pixel Shift, and the viewer is a window of the app. Sensor Dust Check came in 0.8 and Camera Health Log in 0.9.
 
-## Status: 0.8, sensor dust check
+## Status: 0.9, camera health log
 
-0.0.1 moved the PentaxTether 0.1.2 code into the new app. 0.1 added Live View and Camera Info, which were checked with a camera. 0.2 added Hot Pixel Check and AF Fine-Tune Helper, which were checked with a camera. 0.3 added Film Scanning, which was tried with film. 0.4 added Focus Stacking and Lens Test, not yet tried with a camera. 0.5 added Pixel Shift, which merges the camera's four frames itself. 0.6 added Star Focus Meter, the last of the first ten tools. 0.7 added setting the camera's clock from the Mac, in Camera Info, which was checked on a KP. 0.8 adds Sensor Dust Check, 0.8.1 fixes focus not moving in Focus Stacking, Star Focus Meter's sweep and the AF Fine-Tune Helper, 0.8.2 makes Focus Stacking's range buttons move exactly as far as the series does, 0.8.3 has Focus Stacking check in live view whether each move holds through the shot, and 0.8.4 splits larger gaps into even moves the KP accepts. 0.4 to 0.6 and 0.8 are still to be tried with a camera. [docs/TESTING.md](docs/TESTING.md) lists what to try.
+0.0.1 moved the PentaxTether 0.1.2 code into the new app. 0.1 added Live View and Camera Info, which were checked with a camera. 0.2 added Hot Pixel Check and AF Fine-Tune Helper, which were checked with a camera. 0.3 added Film Scanning, which was tried with film. 0.4 added Focus Stacking and Lens Test, not yet tried with a camera. 0.5 added Pixel Shift, which merges the camera's four frames itself. 0.6 added Star Focus Meter, the last of the first ten tools. 0.7 added setting the camera's clock from the Mac, in Camera Info, which was checked on a KP. 0.8 adds Sensor Dust Check, 0.8.1 fixes focus not moving in Focus Stacking, Star Focus Meter's sweep and the AF Fine-Tune Helper, 0.8.2 makes Focus Stacking's range buttons move exactly as far as the series does, 0.8.3 has Focus Stacking check in live view whether each move holds through the shot, and 0.8.4 splits larger gaps into even moves the KP accepts; Focus Stacking then worked on a KP, with 12 steps between shots a good fit. 0.9 adds Camera Health Log. Lens Test, Pixel Shift, Star Focus Meter, Sensor Dust Check and Camera Health Log are still to be tried with a camera. [docs/TESTING.md](docs/TESTING.md) lists what to try.
 
 | Tool | Status |
 | --- | --- |
@@ -18,9 +18,10 @@ PentaxUtility grew out of PentaxTether and Tether Viewer, and puts both in one a
 | Camera Info | Works (0.1); the camera clock from 0.7 works on a KP |
 | Hot Pixel Check | Works (0.2); 0.3 adds a split by brightness |
 | Sensor Dust Check | New in 0.8, to be tried with a camera |
+| Camera Health Log | New in 0.9, to be tried with a camera |
 | AF Fine-Tune Helper | Works (0.2) |
 | Film Scanning | Works (0.3) |
-| Focus Stacking | Built in 0.4, to be tried with a camera (merging is left to Helicon Focus, Zerene Stacker or similar) |
+| Focus Stacking | Works on a KP (0.8.4); merging is left to Helicon Focus, Zerene Stacker or similar |
 | Lens Test | Built in 0.4, to be tried with a camera |
 | Pixel Shift | Built in 0.5, to be tried with Pixel Shift files |
 | Star Focus Meter | New in 0.6, to be tried under the night sky |
@@ -73,6 +74,21 @@ The tool takes out the lens's falloff and any gradient in the sky, then looks fo
 
 Each check is saved on this Mac (`~/Library/Application Support/PentaxUtility/DustChecks/`, without the serial number) and compared with the previous check of the same camera, so you can see which spots are new, still there or gone, for example after a day of lens changes or after cleaning. A photo that is too dark, nearly white, or not plain enough (detail, clouds or shadows) is measured and shown with a note, but not saved. Checks at different apertures show different faint spots, so compare checks taken at the same aperture.
 
+## Camera Health Log
+
+A running history of each camera body, built as you use the app, with nothing extra to shoot:
+
+- **Firmware**, noted when the camera connects.
+- **Battery level**, when Camera Info is read, or when you press **Read Camera Now** in the tool. It is the level the camera reports over USB (PTP BatteryLevel), shown as a percentage of the scale the camera states; the row's detail keeps the camera's own number and scale.
+- **Shutter count and temperature**, from the first photo saved in each session (the Pentax maker notes), or from photos you drop or choose.
+- **Hot pixels and dust**, from the checks saved in Hot Pixel Check and Sensor Dust Check, which now also keep the shutter count and temperature of their photo.
+
+**Battery health** (wear or charge cycles) is shown and exported as "Not reported over USB": the camera doesn't send it, so it isn't guessed. The battery menu on the camera or the charger is the place to check it.
+
+The tool shows the newest of each reading with when and where it came from, the shots since the first count in the history, the warmest temperature so far, and the hot pixel and dust counts against the check before. **Export CSV…** saves one camera's history (**Export All Cameras…** saves every camera's), oldest first, one row per reading, with the date, camera, source, shutter count, temperature, firmware, battery level, battery health, hot pixels, dust spots, dark dust spots and a short detail.
+
+A connection or photo is noted only when a reading changed or six hours have passed, so the history doesn't fill with repeats. It is kept on this Mac (`~/Library/Application Support/PentaxUtility/HealthLog/`), one history per camera model and without the serial number, so two bodies of the same model share one history.
+
 ## AF Fine-Tune Helper
 
 Finds the AF Fine Adjustment value that gives the sharpest focus with a lens. The camera doesn't let a computer change that value, so you set it on the camera and the tool does the rest.
@@ -110,7 +126,7 @@ Shoots a focus stack: a series of shots with the focus moved a set number of ste
 - **Shoot the series:** choose the steps between shots and how long to wait after each move, then press **Start Series** (⌘↩). The series is shot in live view, since Pentax bodies move the lens on command only in live view; it starts on its own if it's off. Before the first shot the lens moves one gap back and forward again, so the play in its focus drive is taken up and the first gap is as long as the rest. Each move is sent on its own and live view keeps running through the settle time; the tool measures live view's sharpness before each move, after it and after the shot, writes the three numbers to the log, and says at the end if the picture kept going back to how it was before the move. The camera shoots without refocusing, moving focus between shots. **Stop After This Shot** ends it early and keeps what was taken.
 - **Merge:** the shots are saved in `Focus Stacks/<date and time>` in the save folder, RAW and JPEG together. **Show in Finder** opens the folder, **Return Focus** moves focus back to where the series started, and **Choose Stacking App…** picks the app that **Open RAW** or **Open JPEG** hands the files to.
 
-The camera has no focus distance it reports, so the range is counted in its own focus steps, which change size with the lens and the distance. A focus step is the camera's own unit, not a distance: each step is a lens move of the open-aperture value × 5/6 (23 on a KP with an f/2.8-class reading), and how far that shifts focus depends on the lens and the distance. The camera takes at most 7 steps in one command, so a larger gap is split into even parts (8 as 4 and 4, 15 as 5, 5 and 5), because the KP refuses a single step. On a KP test, 4 steps between shots was a small change and 8 clearly visible; up to 60 can be set. Try a short series first and check the shots overlap. Set the exposure in manual mode so every shot matches. (Before 0.8.1 the series stopped live view first, so the lens didn't move and every shot came out the same.)
+The camera has no focus distance it reports, so the range is counted in its own focus steps, which change size with the lens and the distance. A focus step is the camera's own unit, not a distance: each step is a lens move of the open-aperture value × 5/6 (23 on a KP with an f/2.8-class reading), and how far that shifts focus depends on the lens and the distance. The camera takes at most 7 steps in one command, so a larger gap is split into even parts (8 as 4 and 4, 15 as 5, 5 and 5), because the KP refuses a single step. On a KP test, 4 steps between shots was a small change, 8 clearly visible, and 12 a good balance of speed and overlap, so 12 is the starting value; up to 60 can be set. Try a short series first and check the shots overlap. Set the exposure in manual mode so every shot matches. (Before 0.8.1 the series stopped live view first, so the lens didn't move and every shot came out the same.)
 
 ## Lens Test
 
@@ -169,7 +185,7 @@ You need the Xcode Command Line Tools (or full Xcode). If `swift --version` does
 bash scripts/make-dmg.sh
 ```
 
-This builds `build/PentaxUtility.app` (arm64, ad-hoc signed) and `build/PentaxUtility-0.8.4.dmg`. To build only the app, run `bash scripts/build-app.sh`. The first build compiles LibRaw (in `ThirdParty/LibRaw`) as well, so it takes a few minutes longer than later ones.
+This builds `build/PentaxUtility.app` (arm64, ad-hoc signed) and `build/PentaxUtility-0.9.0.dmg`. To build only the app, run `bash scripts/build-app.sh`. The first build compiles LibRaw (in `ThirdParty/LibRaw`) as well, so it takes a few minutes longer than later ones.
 
 To run the tests:
 
@@ -177,7 +193,7 @@ To run the tests:
 swift run RunTests
 ```
 
-They include a full connect, shoot and download run against a simulated camera, the focus check, dark frame and fine-tune shots, the Camera Info reads, the shutter count reader, the histogram and peaking, the hot pixel and dust finders, the sharpness measure and the Pixel Shift merge, and the viewer's folder logic. They are a small program rather than `swift test`, because `swift test` needs XCTest, which comes only with full Xcode, not with the Command Line Tools.
+They include a full connect, shoot and download run against a simulated camera, the focus check, dark frame and fine-tune shots, the Camera Info reads, the shutter count reader, the histogram and peaking, the hot pixel and dust finders, the health log's summary and CSV, the sharpness measure and the Pixel Shift merge, and the viewer's folder logic. They are a small program rather than `swift test`, because `swift test` needs XCTest, which comes only with full Xcode, not with the Command Line Tools.
 
 ## Before using it with the camera
 
@@ -189,12 +205,12 @@ They include a full connect, shoot and download run against a simulated camera, 
 
 - `Sources/PTPKit`: the camera protocol and the tethering loop from PentaxTether, plus the side shots, camera info and clock commands the tools use. Foundation only, tested with a simulated camera (`Tests/PTPKitTests`, run by `swift run RunTests`). [docs/PROTOCOL.md](docs/PROTOCOL.md) lists each command.
 - `Sources/CameraKit`: finding and opening the camera (`CameraBrowser`), sending commands through ImageCaptureCore (`ICCTransport`), and the log files.
-- `Sources/ImageKit`: the viewer's folder logic (which files are photos, when a file has finished copying, RAW+JPEG pairs), tested in `Tests/ImageKitTests`. It also holds the live view analysis (histogram, peaking), the maker note reader for the shutter count, the hot pixel and dust finders, the sharpness measure, the Pixel Shift merge and the star size measure.
+- `Sources/ImageKit`: the viewer's folder logic (which files are photos, when a file has finished copying, RAW+JPEG pairs), tested in `Tests/ImageKitTests`. It also holds the live view analysis (histogram, peaking), the maker note reader for the shutter count, the hot pixel and dust finders, the health log's summary and CSV, the sharpness measure, the Pixel Shift merge and the star size measure.
 - `ThirdParty/LibRaw`: LibRaw 0.22.3, unchanged, for reading the frames of Pixel Shift files. `ThirdParty/LibRawBridge` is the small C interface the app calls it through.
 - `Sources/PentaxUtility`: the app.
   - `App/`: the app, its settings, the sidebar and the list of tools.
   - `Camera/CameraSession.swift`: the one object that owns the camera connection, so only one thing sends commands at a time. Every tool goes through it.
-  - `Tools/`: one folder per tool (`Tether/`, `LiveView/`, `CameraInfo/`, `HotPixels/`, `AFFineTune/`, `FilmScan/`, `FocusStack/`, `LensTest/`, `PixelShift/`, `StarFocus/`), and `Shared/` for reading photos into pixels.
+  - `Tools/`: one folder per tool (`Tether/`, `LiveView/`, `CameraInfo/`, `HotPixels/`, `DustCheck/`, `HealthLog/`, `AFFineTune/`, `FilmScan/`, `FocusStack/`, `LensTest/`, `PixelShift/`, `StarFocus/`), and `Shared/` for reading photos into pixels.
   - `Viewer/`: the viewer window, folder watching and image decoding.
 
 ## Distribution and signing

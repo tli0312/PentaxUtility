@@ -1,8 +1,8 @@
-# Trying 0.8.4 with a camera
+# Trying 0.9.0 with a camera
 
-A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6 and Sensor Dust Check in 0.8, and these are still to be tried. The camera clock from 0.7 was checked on a KP. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
+A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6, Sensor Dust Check in 0.8 and Camera Health Log in 0.9, and these are still to be tried. The camera clock from 0.7 and Focus Stacking (0.8.4) were checked on a KP. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
-Before you start: `swift run RunTests` should end with "All 111 tests passed".
+Before you start: `swift run RunTests` should end with "All 118 tests passed".
 
 ## Live View
 
@@ -54,6 +54,18 @@ Before you start: `swift run RunTests` should end with "All 111 tests passed".
 7. Drop an ordinary photo with detail in it. It should say the photo isn't plain enough and not add it to the history. Try one at f/5.6 too: it should note the wide aperture.
 8. Optional: run Dust Removal in the camera's setup menu, or clean the sensor, then check again and note how many spots are gone. Try the K-1 and K-3 Mark III after a day of lens changes.
 
+## Camera Health Log (new in 0.9)
+
+1. Connect the camera and open Camera Health Log. Check a "Connected" row with the firmware appears, and the Firmware line matches Camera Info.
+2. Press Read Camera Now. Check a "Camera Info" row with a battery level appears. Compare the percentage, and the camera's own number and scale in the row's detail, with the battery icon on the camera.
+3. Take one photo from Tether. Check a "Photo" row appears with the shutter count and temperature, and that the count matches Camera Info's shutter count for the same photo. Take a second photo and check no new row appears (one per session).
+4. Check Battery health says "Not available" with its reason.
+5. Run a Hot Pixel Check and a Sensor Dust Check. Check both show in the history and in the summary, with the shutter count and temperature.
+6. Drop a few older photos from the camera. Check each adds a row, and the summary gives the shots since the first count.
+7. With a second body (K-1 or K-3 Mark III), connect it and take a photo. Check a picker appears with both cameras and each keeps its own history.
+8. Press Export CSV… and open the file in Numbers or Excel. Check the columns, the Battery health column, and that the rows are oldest first. Try Export All Cameras… too.
+9. Delete one Photo row and check it goes. Quit and reopen the app and check the history is still there.
+
 ## AF Fine-Tune Helper
 
 1. Tripod, a flat target with fine detail at 2 to 5 m, lens wide open, AF-S, centre point.
@@ -81,7 +93,7 @@ Before you start: `swift run RunTests` should end with "All 111 tests passed".
 ## Focus Stacking
 
 1. Tripod, a small subject with depth (a flower, a watch) at close range, an autofocus lens set to AF, the camera in manual exposure. RAW+JPEG is fine.
-2. Open Focus Stacking, press Start Live View, and set the steps between shots (start with 8; 0.8.4 sends 8 as two moves of 4, where 0.8.3 sent 7 and 1 and the camera refused the 1). Press → once and watch live view: that is exactly how far focus moves between two shots (0.8.2 change). If it barely moves, raise the steps between shots and try again until one press gives a small but clear change.
+2. Open Focus Stacking, press Start Live View, and set the steps between shots (start with 12, which worked well on a KP; 0.8.4 sends a gap as even moves of up to 7, so 12 goes as 6 and 6). Press → once and watch live view: that is exactly how far focus moves between two shots (0.8.2 change). If it barely moves, raise the steps between shots and try again until one press gives a small but clear change.
 3. Focus on the nearest part with the fine buttons (⌥← and ⌥→) if needed, press Mark Start, move to the farthest part with → (or ⇧→ for five gaps) and press Mark End. Check the message gives a number of gaps and shots, and the direction reads Nearer.
 4. Keep a 1 second settle and press Start Series. Watch live view between shots: note whether the picture changes after each move and stays that way through the shot, or jumps back when the shot is taken (0.8.3 measures this too, and says so under the series when it finishes). Check live view stays on, the lens moves one gap back and forward before the first shot, the shots arrive one by one, and the last shot is focused about where you pressed Mark Start. The log has a "Focus move" line for each move with its size, which helps if the range still comes out short.
 5. Check the files are in `Focus Stacks/<date and time>` in the save folder and not among your normal photos, with RAW and JPEG counted as one shot.

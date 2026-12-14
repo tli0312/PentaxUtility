@@ -64,6 +64,8 @@ final class CameraSession: ObservableObject {
     let starFocus: StarFocusModel
     /// Sensor Dust Check's test shots and history.
     let dustCheck: DustCheckModel
+    /// Camera Health Log's history of each body.
+    let healthLog: HealthLogModel
 
     @Published private(set) var mode: Mode = .searching
     @Published private(set) var statusText = "Starting…"
@@ -128,6 +130,7 @@ final class CameraSession: ObservableObject {
         pixelShift = PixelShiftModel()
         starFocus = StarFocusModel()
         dustCheck = DustCheckModel()
+        healthLog = HealthLogModel()
         hotPixels.session = self
         fineTune.session = self
         filmScan.session = self
@@ -136,6 +139,7 @@ final class CameraSession: ObservableObject {
         pixelShift.session = self
         starFocus.session = self
         dustCheck.session = self
+        healthLog.session = self
     }
 
     var hasCamera: Bool { device != nil }
@@ -307,6 +311,7 @@ final class CameraSession: ObservableObject {
         case .connected(let summary):
             camera = summary
             clock = nil
+            healthLog.connected(summary)
             if settings.setClockOnConnect, let engine {
                 settingClock = true
                 record("Setting the camera clock to the Mac's time, as set in Camera Info")
@@ -358,6 +363,7 @@ final class CameraSession: ObservableObject {
         case .cameraInfo(let report):
             cameraInfo = report
             readingCameraInfo = false
+            healthLog.cameraInfoRead(report)
         case .clock(let reading):
             clock = reading
             if settingClock {
@@ -402,6 +408,7 @@ final class CameraSession: ObservableObject {
     private func addPhoto(name: String, detail: String, url: URL?) {
         recentPhotos.insert(LoggedPhoto(name: name, detail: detail, url: url), at: 0)
         if recentPhotos.count > 30 { recentPhotos.removeLast(recentPhotos.count - 30) }
+        if let url { healthLog.photoSaved(url) }
     }
 
     func showProblem(_ message: String) {

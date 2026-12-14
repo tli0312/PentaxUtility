@@ -55,7 +55,7 @@ final class FocusStackModel: ObservableObject {
 
     init() {
         let d = UserDefaults.standard
-        stepSize = min(Self.stepRange.upperBound, max(Self.stepRange.lowerBound, d.object(forKey: "stackStepSize") as? Int ?? 8))
+        stepSize = min(Self.stepRange.upperBound, max(Self.stepRange.lowerBound, d.object(forKey: "stackStepSize") as? Int ?? 12))
         shotCount = min(Self.shotRange.upperBound, max(2, d.object(forKey: "stackShotCount") as? Int ?? 15))
         direction = Direction(rawValue: d.string(forKey: "stackDirection") ?? "") ?? .farther
         settle = min(5, max(0, d.object(forKey: "stackSettle") as? Double ?? 1))

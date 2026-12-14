@@ -8,6 +8,7 @@ enum Tool: String, CaseIterable, Identifiable {
     case cameraInfo
     case hotPixels
     case dustCheck
+    case healthLog
     case starFocus
     case filmScan
     case afFineTune
@@ -30,6 +31,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .cameraInfo: return "Camera Info"
         case .hotPixels: return "Hot Pixel Check"
         case .dustCheck: return "Sensor Dust Check"
+        case .healthLog: return "Camera Health Log"
         case .starFocus: return "Star Focus Meter"
         case .filmScan: return "Film Scanning"
         case .afFineTune: return "AF Fine-Tune Helper"
@@ -46,6 +48,7 @@ enum Tool: String, CaseIterable, Identifiable {
         case .cameraInfo: return "info.circle"
         case .hotPixels: return "circle.dotted"
         case .dustCheck: return "aqi.medium"
+        case .healthLog: return "heart.text.square"
         case .starFocus: return "star"
         case .filmScan: return "film"
         case .afFineTune: return "scope"
@@ -58,7 +61,7 @@ enum Tool: String, CaseIterable, Identifiable {
     var group: Group {
         switch self {
         case .tether, .liveView, .focusStack, .pixelShift, .filmScan: return .shooting
-        case .cameraInfo, .hotPixels, .dustCheck: return .camera
+        case .cameraInfo, .hotPixels, .dustCheck, .healthLog: return .camera
         case .starFocus, .afFineTune, .lensTest: return .focusAndLens
         }
     }
@@ -80,6 +83,8 @@ enum Tool: String, CaseIterable, Identifiable {
             return "Takes a dark frame with the cap on, finds the pixels that stay bright, and compares them with earlier checks."
         case .dustCheck:
             return "Shoots a plain sky or wall at f/16 to f/22, maps the dust shadows on the sensor, and compares them with earlier checks."
+        case .healthLog:
+            return "A running history of each camera body: shutter count, temperature, firmware, battery level, hot pixels and dust, exportable to CSV."
         case .starFocus:
             return "Measures star size in a box you draw, from live view or full-size test shots, with a graph, and can step an autofocus lens to the sharpest point."
         case .filmScan:

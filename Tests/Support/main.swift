@@ -119,6 +119,12 @@ await runTest("StarMeasureTests.testSweepIsCentredOnFocus") { StarMeasureTests()
 await runTest("StarMeasureTests.testBestFocusIsTheBottomOfTheCurve") { StarMeasureTests().testBestFocusIsTheBottomOfTheCurve() }
 await runTest("StarMeasureTests.testBestAtTheEndOfTheRangeIsFlagged") { StarMeasureTests().testBestAtTheEndOfTheRangeIsFlagged() }
 await runTest("StarMeasureTests.testLinearLuma") { StarMeasureTests().testLinearLuma() }
+await runTest("HealthLogTests.testBodyKeyMatchesTheCameraAndPhotoNames") { HealthLogTests().testBodyKeyMatchesTheCameraAndPhotoNames() }
+await runTest("HealthLogTests.testBatteryPercentUsesTheStatedRange") { HealthLogTests().testBatteryPercentUsesTheStatedRange() }
+await runTest("HealthLogTests.testOnlyChangesOrOldEntriesAreAdded") { HealthLogTests().testOnlyChangesOrOldEntriesAreAdded() }
+await runTest("HealthLogTests.testSummaryTakesTheNewestOfEachReading") { HealthLogTests().testSummaryTakesTheNewestOfEachReading() }
+await runTest("HealthLogTests.testCSVIsOldestFirstWithBatteryHealthNamed") { HealthLogTests().testCSVIsOldestFirstWithBatteryHealthNamed() }
+
 let failures = TestLog.shared.failureCount
-print(failures == 0 ? "All 113 tests passed" : "\(failures) checks failed")
+print(failures == 0 ? "All 118 tests passed" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)

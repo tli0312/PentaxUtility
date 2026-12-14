@@ -29,6 +29,8 @@ struct PhotoFacts: Sendable {
     var exposure: String?
     var iso: Int?
     var temperature: Int?
+    /// The shutter count from the Pentax maker notes.
+    var shutterCount: Int?
     var fNumber: Double?
     var focalLength: Double?
     var lens: String?
@@ -126,6 +128,7 @@ enum PhotoPixels {
         if let data = try? Data(contentsOf: url, options: .alwaysMapped), data.count < 400 * 1024 * 1024 {
             let metadata = PentaxMetadataReader.read([UInt8](data))
             facts.temperature = metadata?.pentax?.cameraTemperature
+            facts.shutterCount = metadata?.pentax?.shutterCount.map { Int($0) }
             if facts.model == nil { facts.model = metadata?.model }
         }
         return facts

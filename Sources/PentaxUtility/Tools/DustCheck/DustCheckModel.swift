@@ -17,6 +17,9 @@ struct DustCheckRecord: Codable, Identifiable, Sendable, Equatable {
     var fNumber: Double?
     var exposure: String?
     var iso: Int?
+    /// Added in 0.9.0, so older checks don't have it.
+    var shutterCount: Int?
+    var temperature: Int?
     var sensitivity: String
     var threshold: Double
     var brightness: Double
@@ -166,6 +169,7 @@ final class DustCheckModel: ObservableObject {
                                      photoName: url.lastPathComponent, width: scan.width, height: scan.height,
                                      aperture: outcome.facts.apertureLabel, fNumber: outcome.facts.fNumber,
                                      exposure: outcome.facts.exposure, iso: outcome.facts.iso,
+                                     shutterCount: outcome.facts.shutterCount, temperature: outcome.facts.temperature,
                                      sensitivity: sensitivity.title, threshold: scan.threshold,
                                      brightness: scan.brightness, truncated: scan.truncated, spots: scan.spots)
         latest = record

@@ -15,6 +15,8 @@ struct HotPixelRecord: Codable, Identifiable, Sendable, Equatable {
     var exposure: String?
     var iso: Int?
     var temperature: Int?
+    /// Added in 0.9.0, so older checks don't have it.
+    var shutterCount: Int?
     var sensitivity: String
     var threshold: Int
     var backgroundMean: Double
@@ -153,7 +155,8 @@ final class HotPixelModel: ObservableObject {
         let record = HotPixelRecord(fileStem: HotPixelModel.stem(for: date), date: date, model: model,
                                     photoName: url.lastPathComponent, width: scan.width, height: scan.height,
                                     exposure: outcome.facts.exposure, iso: outcome.facts.iso,
-                                    temperature: outcome.facts.temperature, sensitivity: sensitivity.title,
+                                    temperature: outcome.facts.temperature, shutterCount: outcome.facts.shutterCount,
+                                    sensitivity: sensitivity.title,
                                     threshold: scan.threshold, backgroundMean: scan.backgroundMean,
                                     truncated: scan.truncated, pixels: scan.pixels)
         latest = record
