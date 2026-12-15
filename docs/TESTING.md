@@ -1,8 +1,15 @@
-# Trying 0.9.2 with a camera
+# Trying 0.9.3 with a camera
 
 A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6, Sensor Dust Check in 0.8 and Camera Health Log in 0.9, and these are still to be tried. The camera clock from 0.7 and Focus Stacking (0.8.4) were checked on a KP. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
 Before you start: `swift run RunTests` should end with "All 127 tests passed".
+
+## Connecting with a full memory card (new in 0.9.3)
+
+1. Put the card with many photos in the camera, connect it, and start the app. Note how long until the header says the camera is ready.
+2. While it waits, check the header says macOS is reading the photos already on the card, with seconds, a percentage and a file count.
+3. In the log, look for "The camera answered after … while Image Capture is still reading the card". If it is there, the app started early; note the time and check Pentax control mode came on ("Vendor mode on") and Tether works. If it isn't, note the "Early check" lines and the "Card catalog complete after … s" line.
+4. Take one photo and check only that photo is downloaded, not old ones from the card.
 
 ## Live View
 

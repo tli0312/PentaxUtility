@@ -21,7 +21,7 @@ public final class CameraBrowser: NSObject, ICDeviceBrowserDelegate, ICCameraDev
     }
 
     /// How long to wait for Image Capture to read the card before trying the
-    /// camera anyway. While it reads, the camera doesn't answer other commands:
+    /// camera anyway, if the camera doesn't answer the early checks first. While it reads, the camera doesn't answer other commands:
     /// in the 12 December test a K-3 Mark III with a full card was still being
     /// read after 75 s, and commands sent after 8 s got no answer.
     public static let catalogWait: TimeInterval = 180
@@ -34,6 +34,11 @@ public final class CameraBrowser: NSObject, ICDeviceBrowserDelegate, ICCameraDev
     /// Files Image Capture has listed so far while reading the card.
     private var filesListed = 0
     public private(set) var catalogComplete = false
+    /// A question sent to the camera while Image Capture reads the card, to
+    /// see whether the camera already answers. Only one is out at a time.
+    private var probeOut = false
+    /// Early checks that got no usable answer, so the log notes only some.
+    private var probeMisses = 0
     private let onEvent: @MainActor (Event) -> Void
 
     public init(onEvent: @escaping @MainActor (Event) -> Void) {
@@ -89,6 +94,8 @@ public final class CameraBrowser: NSObject, ICDeviceBrowserDelegate, ICCameraDev
     private func open(_ camera: ICCameraDevice) {
         sessionReported = false
         catalogComplete = false
+        probeOut = false
+        probeMisses = 0
         filesListed = 0
         sessionOpenedAt = Date()
         send(.status("Opening \(camera.name ?? "camera")…"))
@@ -102,6 +109,51 @@ public final class CameraBrowser: NSObject, ICDeviceBrowserDelegate, ICCameraDev
         readyTimer = nil
         send(.log("Session ready (\(why))"))
         send(.sessionReady(camera))
+    }
+
+    /// Image Capture reads every file on the card before it reports the
+    /// camera ready, and on a full card that takes minutes. The camera may
+    /// already answer our own commands in between, so ask it something that
+    /// only the camera can answer (the battery level), one question at a time.
+    /// If it answers, start at once; the card's old files are never needed,
+    /// since tethering only takes new photos.
+    private func probe(_ camera: ICCameraDevice) {
+        guard !sessionReported, !probeOut, camera === self.camera else { return }
+        probeOut = true
+        let sentAt = Date()
+        let question = PTPOperation(PTPCode.getDevicePropValue, [UInt32(PTPCode.batteryLevel)])
+        let command = Data(question.commandContainer(transactionID: 1))
+        camera.requestSendPTPCommand(command, outData: nil) { [weak self] _, response, error in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.probeOut = false
+                guard camera === self.camera, !self.sessionReported else { return }
+                let waited = String(format: "%.1f s", Date().timeIntervalSince(self.sessionOpenedAt))
+                let took = String(format: "%.1f s", Date().timeIntervalSince(sentAt))
+                func missed(_ why: String) {
+                    self.probeMisses += 1
+                    if self.probeMisses == 1 || self.probeMisses % 15 == 0 {
+                        self.send(.log("Early check \(self.probeMisses) at \(waited): \(why); waiting for the card to be read"))
+                    }
+                }
+                if let error {
+                    missed(error.localizedDescription)
+                    return
+                }
+                guard let answer = PTPResult.parseResponseContainer([UInt8](response)) else {
+                    missed("unreadable answer")
+                    return
+                }
+                let code = "0x" + String(answer.code, radix: 16, uppercase: true)
+                if answer.code == PTPCode.deviceBusy {
+                    missed("the camera says it is busy (\(code))")
+                    return
+                }
+                let percent = camera.contentCatalogPercentCompleted
+                self.send(.log("The camera answered after \(waited) (in \(took), \(code)) while Image Capture is still reading the card (\(percent)%, \(self.filesListed) files so far)"))
+                self.reportSessionReady(camera, why: "camera answers while the card is still being read")
+            }
+        }
     }
 
     // MARK: ICDeviceBrowserDelegate
@@ -151,6 +203,7 @@ public final class CameraBrowser: NSObject, ICDeviceBrowserDelegate, ICCameraDev
         // The catalog can be complete before this arrives (an empty card).
         guard !sessionReported else { return }
         send(.status("Reading the camera's memory card…"))
+        if let cam = camera { probe(cam) }
         // The camera only answers our commands once Image Capture has finished
         // reading the card. A full card can take minutes, so show progress and
         // only give up waiting after catalogWait.
@@ -164,8 +217,12 @@ public final class CameraBrowser: NSObject, ICDeviceBrowserDelegate, ICCameraDev
             if waited >= CameraBrowser.catalogWait {
                 self.reportSessionReady(cam, why: "card still being read after \(Int(waited)) s, \(self.filesListed) files so far; trying anyway")
             } else {
-                let files = self.filesListed > 0 ? ", \(self.filesListed) files so far" : ""
-                self.send(.status("Reading the camera's memory card (\(Int(waited)) s\(files))… A card with many photos takes a while."))
+                self.probe(cam)
+                var done = "\(Int(waited)) s"
+                let percent = cam.contentCatalogPercentCompleted
+                if percent > 0 && percent < 100 { done += ", \(percent)%" }
+                if self.filesListed > 0 { done += ", \(self.filesListed) files" }
+                self.send(.status("macOS is reading the photos already on the memory card (\(done)). The camera waits for this, so a full card takes a while; a fresh card connects at once."))
             }
         }
     }
@@ -176,6 +233,7 @@ public final class CameraBrowser: NSObject, ICDeviceBrowserDelegate, ICCameraDev
 
     public func deviceDidBecomeReady(_ device: ICDevice) {
         send(.log("Device ready"))
+        if let cam = camera, device === cam { probe(cam) }
     }
 
     public func device(_ device: ICDevice, didEncounterError error: Error?) {

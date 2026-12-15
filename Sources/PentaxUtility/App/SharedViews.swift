@@ -16,7 +16,8 @@ struct CameraHeader<Trailing: View>: View {
                 Text(session.statusText)
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
             trailing()
