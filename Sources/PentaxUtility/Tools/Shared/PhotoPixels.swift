@@ -42,6 +42,19 @@ struct PhotoFacts: Sendable {
     }
 }
 
+/// How a RAW file is rendered for measuring.
+enum RawRendering: String, Sendable {
+    /// Apple's usual rendering (tone curve, local tone map and lens corrections
+    /// as macOS applies them), less noise reduction and sharpening. Hot Pixel
+    /// Check's brightness bands and saved history were set on it, and AF
+    /// Fine-Tune and Star Focus only compare shots within one series.
+    case camera
+    /// Values proportional to the light, with the lens's own faults left in:
+    /// tone curve, local tone map and lens corrections off, as well as noise
+    /// reduction and sharpening. For Lens Test and Sensor Dust Check.
+    case linear
+}
+
 /// Turns a photo into pixels for measuring. RAW files are rendered with noise
 /// reduction and sharpening turned off, so a single bright pixel isn't
 /// smoothed away and sharpness isn't faked.
@@ -51,13 +64,24 @@ enum PhotoPixels {
     /// About 61 megapixels, a bit above the largest Pentax sensor.
     static let maximumPixels = 64_000_000
 
-    static func image(_ url: URL) -> CIImage? {
+    /// JPEG and TIFF files are read as they are, whatever `rendering` says.
+    static func image(_ url: URL, rendering: RawRendering = .camera) -> CIImage? {
         if ImageFormats.isRaw(url), let raw = CIRAWFilter(imageURL: url) {
             if raw.isLuminanceNoiseReductionSupported { raw.luminanceNoiseReductionAmount = 0 }
             if raw.isColorNoiseReductionSupported { raw.colorNoiseReductionAmount = 0 }
             if raw.isSharpnessSupported { raw.sharpnessAmount = 0 }
             if raw.isDetailSupported { raw.detailAmount = 0 }
             if raw.isMoireReductionSupported { raw.moireReductionAmount = 0 }
+            if rendering == .linear {
+                // As FilmConverter.linearImage does: no tone curve and no local
+                // tone map, so values stay proportional to the light.
+                raw.boostAmount = 0
+                if raw.isLocalToneMapSupported { raw.localToneMapAmount = 0 }
+                // Keep vignetting, distortion and corner softness in the
+                // picture: Lens Test measures them, and Dust Check removes the
+                // falloff itself.
+                if raw.isLensCorrectionSupported { raw.isLensCorrectionEnabled = false }
+            }
             if let output = raw.outputImage { return output }
         }
         return CIImage(contentsOf: url, options: [.applyOrientationProperty: true])

@@ -78,6 +78,23 @@ if [[ -f "$OUT/AppIcon.icns" ]]; then
     cp "$OUT/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 fi
 
+# Licence texts: PentaxUtility (GPLv3) and LibRaw (LGPL 2.1 or CDDL 1.0),
+# which is compiled into the app. They travel inside the app, and make-dmg.sh
+# also puts them beside it on the disk image. Added before signing, since the
+# signature covers them.
+echo "==> Adding licence texts"
+LIC="$APP/Contents/Resources/Licenses"
+for f in LICENSE ThirdParty/LibRaw/LICENSE.LGPL ThirdParty/LibRaw/LICENSE.CDDL ThirdParty/LibRaw/COPYRIGHT; do
+    [[ -f "$f" ]] || { echo "error: licence file $f is missing" >&2; exit 1; }
+done
+mkdir -p "$LIC/LibRaw"
+cp LICENSE "$LIC/PentaxUtility-LICENSE.txt"
+cp ThirdParty/LibRaw/LICENSE.LGPL "$LIC/LibRaw/LICENSE.LGPL.txt"
+cp ThirdParty/LibRaw/LICENSE.CDDL "$LIC/LibRaw/LICENSE.CDDL.txt"
+cp ThirdParty/LibRaw/COPYRIGHT "$LIC/LibRaw/COPYRIGHT.txt"
+# The standard About window shows Contents/Resources/Credits.rtf.
+cp Resources/Credits.rtf "$APP/Contents/Resources/Credits.rtf"
+
 echo "==> Signing"
 if [[ -n "${SIGN_IDENTITY:-}" ]]; then
     # Hardened runtime + secure timestamp: required for notarization.

@@ -33,6 +33,9 @@ trap cleanup EXIT
 echo "==> Staging"
 ditto "$APP" "$STAGE/$APP_NAME.app"
 ln -s /Applications "$STAGE/Applications"
+# Licence texts beside the app on the disk image, as well as inside it.
+[[ -d "$APP/Contents/Resources/Licenses" ]] || { echo "error: the app has no licence texts; run scripts/build-app.sh" >&2; exit 1; }
+ditto "$APP/Contents/Resources/Licenses" "$STAGE/Licenses"
 
 echo "==> Creating $DMG"
 rm -f "$DMG"

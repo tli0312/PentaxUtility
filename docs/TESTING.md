@@ -1,8 +1,23 @@
-# Trying 0.9.4 with a camera
+# Trying 0.9.5 with a camera
 
 A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6, Sensor Dust Check in 0.8 and Camera Health Log in 0.9. The camera clock from 0.7 and Focus Stacking (0.8.4) were checked on a KP, and Lens Test (0.9.2), Sensor Dust Check and Camera Health Log on a K-1. Star Focus Meter is the one tool still to be tried with a camera, and version 1.0 waits on it. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
 Before you start: `swift run RunTests` should end with "All 129 tests passed".
+
+## Lens Test and Sensor Dust Check in linear light (new in 0.9.5)
+
+RAW files are now measured with Apple's tone curve, local tone mapping and lens corrections off. Results move a little compared with 0.9.4, so this is a re-check rather than a new test.
+
+1. Lens Test: run a series on the same lens, chart and light as a 0.9.2 to 0.9.4 test, then compare the CSVs. Sharpness (MTF50) may shift somewhat, and light falloff should show more, closer to real stops. Note any aperture that now comes out blank or underexposed.
+2. Sensor Dust Check: take a check as before (f/16 to f/22, about +1 EV, RAW+JPEG). Note whether it says the photo is too dark; if so, try +1.5 EV and note which works.
+3. Compare the grades with what you see: do real spots still come out dark or noticeable, and does a clean area stay free of faint spots? The grade limits (12 % and 5 %) were set on the old rendering and may need new numbers, so note the depths of a few spots you can see in the photo.
+4. Check the History marks older RAW checks "before 0.9.5", and that the new check says earlier checks were measured differently instead of listing them all as new spots. Take a second check and check it is compared with the first new one.
+
+## Licence texts and About window (new in 0.9.5)
+
+1. Choose PentaxUtility > About PentaxUtility. Check the credits show the GPL, the source link and LibRaw, and the line under the version mentions LibRaw.
+2. Open the DMG and check a Licenses folder sits beside the app, with PentaxUtility-LICENSE.txt and a LibRaw folder holding three files.
+3. In the app (right-click > Show Package Contents), check Contents/Resources/Licenses holds the same files, and that the app still opens without a damaged-app message.
 
 ## Camera Info memory cards (new in 0.9.4)
 

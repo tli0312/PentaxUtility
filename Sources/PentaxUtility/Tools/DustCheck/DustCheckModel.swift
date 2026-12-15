@@ -3,6 +3,10 @@ import Foundation
 import ImageKit
 import PTPKit
 
+/// RAW photos are measured in linear light, with Apple's tone curve, local
+/// tone map and lens corrections off.
+private let dustCheckRendering = RawRendering.linear
+
 /// One saved dust check. Kept on this Mac only, without the camera's serial
 /// number.
 struct DustCheckRecord: Codable, Identifiable, Sendable, Equatable {
@@ -25,8 +29,22 @@ struct DustCheckRecord: Codable, Identifiable, Sendable, Equatable {
     var brightness: Double
     var truncated: Bool
     var spots: [DustSpot]
+    /// How a RAW photo was rendered for measuring: "linear" from 0.9.5. Missing
+    /// on older checks and on JPEG checks.
+    var rendering: String? = nil
 
     var verdict: DustVerdict { DustVerdict(spots) }
+
+    /// How the photo was measured. Only checks measured the same way are
+    /// compared: RAW checks from before 0.9.5 went through Apple's tone curve,
+    /// so their spot depths differ from linear ones.
+    var measurement: String {
+        if let rendering { return rendering }
+        return ImageFormats.isRaw(URL(fileURLWithPath: photoName)) ? RawRendering.camera.rawValue : "file"
+    }
+
+    /// A RAW check measured the way builds before 0.9.5 did.
+    var measuredBeforeLinear: Bool { measurement == RawRendering.camera.rawValue }
 
     func count(_ grade: DustGrade) -> Int { spots.filter { $0.grade == grade }.count }
 
@@ -147,7 +165,7 @@ final class DustCheckModel: ObservableObject {
 
     nonisolated private static func measureFile(_ url: URL, sensitivity: DustFinder.Sensitivity) -> MeasureOutcome {
         let facts = PhotoPixels.facts(url)
-        guard let image = PhotoPixels.image(url) else {
+        guard let image = PhotoPixels.image(url, rendering: dustCheckRendering) else {
             return MeasureOutcome(scan: nil, facts: facts, error: "Couldn't open \(url.lastPathComponent) as a photo.")
         }
         guard let pixels = PhotoPixels.render(image) else {
@@ -171,7 +189,8 @@ final class DustCheckModel: ObservableObject {
                                      exposure: outcome.facts.exposure, iso: outcome.facts.iso,
                                      shutterCount: outcome.facts.shutterCount, temperature: outcome.facts.temperature,
                                      sensitivity: sensitivity.title, threshold: scan.threshold,
-                                     brightness: scan.brightness, truncated: scan.truncated, spots: scan.spots)
+                                     brightness: scan.brightness, truncated: scan.truncated, spots: scan.spots,
+                                     rendering: ImageFormats.isRaw(url) ? dustCheckRendering.rawValue : nil)
         latest = record
         enhanced = DustCheckModel.grayImage(scan.enhanced, width: scan.enhancedWidth, height: scan.enhancedHeight)
         warnings = DustCheckModel.warnings(for: scan, fNumber: outcome.facts.fNumber)
@@ -212,13 +231,27 @@ final class DustCheckModel: ObservableObject {
 
     private func compare(_ record: DustCheckRecord, from list: [DustCheckRecord]) -> DustComparison? {
         guard let previous = list.first(where: {
-            $0.id != record.id && $0.date < record.date && $0.model == record.model
-                && $0.width == record.width && $0.height == record.height
+            $0.id != record.id && $0.date < record.date && isComparable($0, record)
+                && $0.measurement == record.measurement
         }) else { return nil }
         let tolerance = DustFinder.tolerance(width: record.width, height: record.height)
         let result = DustFinder.compare(record.spots, with: previous.spots, tolerance: tolerance)
         return DustComparison(previousDate: previous.date, previousAperture: previous.aperture,
                               new: result.new, still: result.still, gone: result.gone)
+    }
+
+    private func isComparable(_ a: DustCheckRecord, _ b: DustCheckRecord) -> Bool {
+        a.model == b.model && a.width == b.width && a.height == b.height
+    }
+
+    /// True when `record` has no earlier check to compare with only because
+    /// the earlier ones were measured differently (before 0.9.5).
+    func onlyEarlierChecksMeasuredDifferently(_ record: DustCheckRecord) -> Bool {
+        guard comparison == nil, latest == record else { return false }
+        return history.contains {
+            $0.id != record.id && $0.date < record.date && isComparable($0, record)
+                && $0.measurement != record.measurement
+        }
     }
 
     /// Shows a saved check again, compared with the one before it.

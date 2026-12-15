@@ -179,6 +179,13 @@ struct DustCheckTool: View {
                                     }
                                 }
                             }
+                        } else if model.onlyEarlierChecksMeasuredDifferently(record) {
+                            GridRow(alignment: .top) {
+                                Text("Earlier checks").foregroundStyle(.secondary)
+                                Text("They were measured with Apple's tone curve, before 0.9.5, so spot depths differ and this check isn't compared with them. Your next check will be.")
+                                    .font(.callout)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                     }
                     .textSelection(.enabled)
@@ -300,6 +307,12 @@ struct DustCheckTool: View {
                             .frame(width: 170, alignment: .leading)
                         Text(record.model).frame(width: 120, alignment: .leading)
                         Text(record.summaryLine).foregroundStyle(.secondary)
+                        if record.measuredBeforeLinear {
+                            Text("before 0.9.5")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .help("Measured with Apple's tone curve, as builds before 0.9.5 did. Newer checks aren't compared with it.")
+                        }
                         Spacer()
                         Button("Show") { model.show(record) }
                             .buttonStyle(.borderless)

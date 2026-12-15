@@ -387,7 +387,7 @@ final class LensTestModel: ObservableObject {
             return MeasureOutcome(result: result, preview: nil)
         }
 
-        guard let image = PhotoPixels.image(url) else {
+        guard let image = PhotoPixels.image(url, rendering: .linear) else {
             return failed("macOS couldn't open it as a photo.")
         }
         // Render the picture once; reading nine places from the RAW file
