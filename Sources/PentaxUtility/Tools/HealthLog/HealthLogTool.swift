@@ -10,15 +10,18 @@ struct HealthLogTool: View {
     @ObservedObject var model: HealthLogModel
     @ObservedObject var hotPixels: HotPixelModel
     @ObservedObject var dust: DustCheckModel
+    @ObservedObject var bodies: BodyRegistry
     /// The body shown, by its key. Empty means the connected or newest body.
     @State private var chosenBody = ""
     @State private var dropTargeted = false
+    @State private var renaming: CameraBody?
+    @State private var newName = ""
 
     var body: some View {
         let bodies = model.bodies(hotPixels: hotPixels.history, dust: dust.history)
         let key = shownBody(bodies)
         let rows = model.rows(for: key, hotPixels: hotPixels.history, dust: dust.history)
-        let name = bodies.first { $0.key == key }?.name ?? key.map(HealthLog.displayName) ?? "Camera"
+        let name = bodies.first { $0.key == key }?.name ?? "Camera"
         return ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 CameraHeader(session: session)
@@ -40,11 +43,12 @@ struct HealthLogTool: View {
                         .pickerStyle(.segmented)
                         .frame(maxWidth: 520)
                     }
+                    if let key { bodySection(key) }
                     summarySection(HealthLog.summary(rows), name: name)
                 }
                 addSection(rows: rows, name: name)
                 historySection(rows)
-                Text("Kept on this Mac only, one history per camera model, without the serial number. Two bodies of the same model share a history. The shutter count is the one the camera writes into each photo; it doesn't count live view and may be reset by a service.")
+                Text("Kept on this Mac only, one history per camera body. Two bodies of the same model are told apart by a code made from the serial number with a key that stays on this Mac; the serial number itself isn't saved. The shutter count is the one the camera writes into each photo; it doesn't count live view and may be reset by a service.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -52,13 +56,60 @@ struct HealthLogTool: View {
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
+        .alert("Name this camera", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField("Like Main K-1", text: $newName)
+            Button("Save") {
+                if let body = renaming { self.bodies.setNickname(newName, for: body.id) }
+                renaming = nil
+            }
+            Button("Cancel", role: .cancel) { renaming = nil }
+        } message: {
+            Text("The name shows in the Health Log, Hot Pixel Check and Sensor Dust Check. Leave it empty to go back to the model name.")
+        }
+    }
+
+    // MARK: The body
+
+    /// The body's name and ID, and which body older history belongs to when
+    /// there are two of the same model.
+    @ViewBuilder private func bodySection(_ key: String) -> some View {
+        if let body = bodies.directory.body(forGroup: key) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 10) {
+                    Text("Body \(body.id)")
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.secondary)
+                        .help("Made from the camera's serial number with a key kept on this Mac. The serial number isn't saved.")
+                    Button(body.nickname == nil ? "Name This Camera…" : "Rename…") {
+                        newName = body.nickname ?? ""
+                        renaming = body
+                    }
+                    .buttonStyle(.link)
+                }
+                if let choice = model.olderHistoryChoice(for: key, hotPixels: hotPixels.history, dust: dust.history) {
+                    Picker("History from before 0.9.6 belongs to", selection: Binding(
+                        get: { choice.owner },
+                        set: { bodies.setOlderHistoryOwner($0, model: body.model) })) {
+                        ForEach(choice.bodies) { item in
+                            Text(bodies.name(model: item.model, bodyID: item.id)).tag(item.id)
+                        }
+                    }
+                    .frame(maxWidth: 420)
+                    Text("Earlier versions kept one history per model, so those readings can't tell your bodies apart. They go with the body you pick here.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
     }
 
     /// The chosen body, else the connected one, else the newest.
     private func shownBody(_ bodies: [(key: String, name: String)]) -> String? {
         if !chosenBody.isEmpty, bodies.contains(where: { $0.key == chosenBody }) { return chosenBody }
         if let camera = session.camera {
-            let connected = HealthLog.bodyKey(camera.deviceModel.isEmpty ? camera.displayName : camera.deviceModel)
+            let connected = self.bodies.groupKey(model: camera.deviceModel.isEmpty ? camera.displayName : camera.deviceModel,
+                                                 bodyID: model.connectionBodyID)
             if bodies.contains(where: { $0.key == connected }) { return connected }
         }
         return bodies.first?.key

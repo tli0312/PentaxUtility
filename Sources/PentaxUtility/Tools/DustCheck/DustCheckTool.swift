@@ -8,6 +8,8 @@ import SwiftUI
 struct DustCheckTool: View {
     @ObservedObject var session: CameraSession
     @ObservedObject var model: DustCheckModel
+    /// Watched so a camera's new name shows straight away.
+    @ObservedObject var bodies: BodyRegistry
     @State private var dropTargeted = false
     @State private var showEnhanced = true
     @State private var asSeenFromFront = false
@@ -161,7 +163,7 @@ struct DustCheckTool: View {
                             }
                         }
                         row("Photo", record.photoName)
-                        row("Camera", record.model)
+                        row("Camera", model.cameraName(record))
                         row("Taken at", [record.aperture, record.exposure, record.iso.map { "ISO \($0)" }]
                             .compactMap { $0 }.joined(separator: ", ").nonEmpty ?? "Not recorded")
                         row("Counted from", "\(String(format: "%.1f", record.threshold)) % darker (\(record.sensitivity) sensitivity)")
@@ -305,7 +307,7 @@ struct DustCheckTool: View {
                         Text(record.date.formatted(date: .abbreviated, time: .shortened))
                             .monospacedDigit()
                             .frame(width: 170, alignment: .leading)
-                        Text(record.model).frame(width: 120, alignment: .leading)
+                        Text(model.cameraName(record)).frame(width: 120, alignment: .leading)
                         Text(record.summaryLine).foregroundStyle(.secondary)
                         if record.measuredBeforeLinear {
                             Text("before 0.9.5")

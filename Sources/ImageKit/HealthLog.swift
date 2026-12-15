@@ -43,11 +43,14 @@ public struct HealthEntry: Codable, Sendable, Equatable, Identifiable {
     public var darkDustSpots: Int?
     /// A short note, like the photo's name or the exposure of a dark frame.
     public var detail: String?
+    /// Which body, as a salted hash of its serial number (see BodyIdentity).
+    /// nil on entries from before 0.9.6 and when the serial couldn't be read.
+    public var bodyID: String?
 
     public init(id: String = UUID().uuidString, date: Date, model: String, source: Source,
                 shutterCount: Int? = nil, temperature: Int? = nil, firmware: String? = nil,
                 batteryPercent: Int? = nil, hotPixels: Int? = nil, dustSpots: Int? = nil,
-                darkDustSpots: Int? = nil, detail: String? = nil) {
+                darkDustSpots: Int? = nil, detail: String? = nil, bodyID: String? = nil) {
         self.id = id
         self.date = date
         self.model = model
@@ -60,6 +63,7 @@ public struct HealthEntry: Codable, Sendable, Equatable, Identifiable {
         self.dustSpots = dustSpots
         self.darkDustSpots = darkDustSpots
         self.detail = detail
+        self.bodyID = bodyID
     }
 
     /// True when the entry holds no reading at all.
@@ -184,8 +188,10 @@ public enum HealthLog {
 
     /// The history as CSV, oldest first, with the date in local time as
     /// "2026-12-14 14:03:21". Empty cells mean the source didn't give that
-    /// reading; battery health is named as not reported.
-    public static func csv(_ entries: [HealthEntry], timeZone: TimeZone = .current) -> String {
+    /// reading; battery health is named as not reported. `cameraName` names
+    /// each row's camera, like a body's own name; the model by default.
+    public static func csv(_ entries: [HealthEntry], timeZone: TimeZone = .current,
+                           cameraName: ((HealthEntry) -> String)? = nil) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = timeZone
@@ -201,7 +207,7 @@ public enum HealthLog {
         var lines = [csvColumns.map { cell($0) }.joined(separator: ",")]
         for e in entries.sorted(by: { $0.date < $1.date }) {
             let row: [String] = [
-                cell(formatter.string(from: e.date)), cell(displayName(e.model)), cell(e.source.title),
+                cell(formatter.string(from: e.date)), cell(cameraName?(e) ?? displayName(e.model)), cell(e.source.title),
                 number(e.shutterCount), number(e.temperature), cell(e.firmware), number(e.batteryPercent),
                 cell(batteryHealthUnavailable), number(e.hotPixels), number(e.dustSpots), number(e.darkDustSpots),
                 cell(e.detail),

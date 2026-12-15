@@ -66,6 +66,8 @@ final class CameraSession: ObservableObject {
     let dustCheck: DustCheckModel
     /// Camera Health Log's history of each body.
     let healthLog: HealthLogModel
+    /// The bodies seen on this Mac, told apart by a salted hash of the serial.
+    let bodies: BodyRegistry
 
     @Published private(set) var mode: Mode = .searching
     @Published private(set) var statusText = "Starting…"
@@ -131,6 +133,7 @@ final class CameraSession: ObservableObject {
         starFocus = StarFocusModel()
         dustCheck = DustCheckModel()
         healthLog = HealthLogModel()
+        bodies = BodyRegistry()
         hotPixels.session = self
         fineTune.session = self
         filmScan.session = self

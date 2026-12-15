@@ -40,6 +40,9 @@ await runTest("MakerNoteTests.testPEFLittleEndianNote") { MakerNoteTests().testP
 await runTest("MakerNoteTests.testBlankByteOrderFallsBackToTheFile") { MakerNoteTests().testBlankByteOrderFallsBackToTheFile() }
 await runTest("MakerNoteTests.testDNGPrivateData") { MakerNoteTests().testDNGPrivateData() }
 await runTest("MakerNoteTests.testAdobeWrappedNote") { MakerNoteTests().testAdobeWrappedNote() }
+await runTest("MakerNoteTests.testSerialFromPentaxNote") { MakerNoteTests().testSerialFromPentaxNote() }
+await runTest("MakerNoteTests.testSerialFromAOCNote") { MakerNoteTests().testSerialFromAOCNote() }
+await runTest("MakerNoteTests.testNoSerialWhenTheFileHasNone") { MakerNoteTests().testNoSerialWhenTheFileHasNone() }
 await runTest("MakerNoteTests.testOtherMakersHaveNoPentaxNotes") { MakerNoteTests().testOtherMakersHaveNoPentaxNotes() }
 await runTest("MakerNoteTests.testDamagedFilesDoNotCrash") { MakerNoteTests().testDamagedFilesDoNotCrash() }
 await runTest("MakerNoteTests.testShutterCountFormulaIsItsOwnInverse") { MakerNoteTests().testShutterCountFormulaIsItsOwnInverse() }
@@ -129,6 +132,13 @@ await runTest("HealthLogTests.testBatteryPercentUsesTheStatedRange") { HealthLog
 await runTest("HealthLogTests.testOnlyChangesOrOldEntriesAreAdded") { HealthLogTests().testOnlyChangesOrOldEntriesAreAdded() }
 await runTest("HealthLogTests.testSummaryTakesTheNewestOfEachReading") { HealthLogTests().testSummaryTakesTheNewestOfEachReading() }
 await runTest("HealthLogTests.testCSVIsOldestFirstWithBatteryHealthNamed") { HealthLogTests().testCSVIsOldestFirstWithBatteryHealthNamed() }
+await runTest("BodyIdentityTests.testSerialIsNormalized") { BodyIdentityTests().testSerialIsNormalized() }
+await runTest("BodyIdentityTests.testBodyIDIsAKeyedHashOfTheSerial") { BodyIdentityTests().testBodyIDIsAKeyedHashOfTheSerial() }
+await runTest("BodyIdentityTests.testSerialNeverPrints") { BodyIdentityTests().testSerialNeverPrints() }
+await runTest("BodyIdentityTests.testFirstBodyOfAModelTakesTheOlderHistory") { BodyIdentityTests().testFirstBodyOfAModelTakesTheOlderHistory() }
+await runTest("BodyIdentityTests.testNicknames") { BodyIdentityTests().testNicknames() }
+await runTest("BodyIdentityTests.testLinkingFoldsASecondID") { BodyIdentityTests().testLinkingFoldsASecondID() }
+await runTest("BodyIdentityTests.testDirectoryRoundTrips") { try BodyIdentityTests().testDirectoryRoundTrips() }
 await runTest("LensTestReportTests.testMeasuredShotLogsEachRing") { LensTestReportTests().testMeasuredShotLogsEachRing() }
 await runTest("LensTestReportTests.testMissingPlacesAreNamed") { LensTestReportTests().testMissingPlacesAreNamed() }
 await runTest("LensTestReportTests.testFailureAndPixelShiftAreSaid") { LensTestReportTests().testFailureAndPixelShiftAreSaid() }
@@ -137,5 +147,5 @@ await runTest("LensTestReportTests.testDarkPaperIsCalledUnderexposed") { LensTes
 await runTest("LensTestReportTests.testShutterFollowsTheAperture") { LensTestReportTests().testShutterFollowsTheAperture() }
 
 let failures = TestLog.shared.failureCount
-print(failures == 0 ? "All 129 tests passed" : "\(failures) checks failed")
+print(failures == 0 ? "All 139 tests passed" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)

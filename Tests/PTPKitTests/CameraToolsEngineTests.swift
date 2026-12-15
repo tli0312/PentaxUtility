@@ -225,6 +225,11 @@ final class CameraToolsEngineTests: XCTestCase {
         XCTAssertFalse(log.text.contains("1234567"))
         XCTAssertFalse(log.text.contains("OWNERS CARD"))
         XCTAssertFalse(String(describing: report).contains("1234567"))
+        // The summary carries the serial for the body ID, but never prints it.
+        let summary = connected(events)
+        XCTAssertEqual(summary?.serialNumber?.value, "1234567")
+        XCTAssertFalse(String(describing: summary).contains("1234567"))
+        XCTAssertFalse(String(reflecting: summary).contains("1234567"))
         // Reading is read-only: nothing was set on the camera.
         XCTAssertFalse(cam.operations.contains(PTPCode.setDevicePropValue))
     }

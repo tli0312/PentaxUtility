@@ -1,8 +1,26 @@
-# Trying 0.9.5 with a camera
+# Trying 0.9.6 with a camera
 
 A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6, Sensor Dust Check in 0.8 and Camera Health Log in 0.9. The camera clock from 0.7 and Focus Stacking (0.8.4) were checked on a KP, and Lens Test (0.9.2), Sensor Dust Check and Camera Health Log on a K-1. Star Focus Meter is the one tool still to be tried with a camera, and version 1.0 waits on it. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
-Before you start: `swift run RunTests` should end with "All 129 tests passed".
+Before you start: `swift run RunTests` should end with "All 139 tests passed".
+
+## One history per camera body (new in 0.9.6)
+
+With one body of a model:
+
+1. Open Camera Health Log before connecting. Check your older K-1 history is still there under PENTAX K-1.
+2. Connect the K-1 and take a photo. Check the log has "Camera body … (from the serial number over USB, hashed)" with a 12-character code, and no serial number anywhere in the log.
+3. Check Health Log still shows the older history together with the new rows, with "Body" and the code above the summary, and no question about older history.
+4. If the log also has "linked as one body", the camera spells its serial differently over USB and in photos. Note it; that is handled, but good to know.
+5. Press Name This Camera…, give it a name, and check the name shows in Health Log, Hot Pixel Check's and Sensor Dust Check's history and the CSV.
+6. Drop an older K-1 PEF or DNG, and a JPEG, on Health Log. Check they land on the same body, not a new one. If one lands on a new body, note the file type.
+7. Do the same with the KP.
+
+With two bodies of one model (if you can borrow one):
+
+1. Connect the second body and take a photo. Check Health Log now lists both, as PENTAX K-1 (1) and (2) or by name, with different codes.
+2. Check "History from before 0.9.6 belongs to" appears, and that switching it moves the older rows between the two.
+3. Run a Hot Pixel Check on each. Check each is compared only with its own earlier check.
 
 ## Lens Test and Sensor Dust Check in linear light (new in 0.9.5)
 

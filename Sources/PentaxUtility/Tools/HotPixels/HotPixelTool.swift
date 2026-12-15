@@ -8,6 +8,8 @@ import SwiftUI
 struct HotPixelTool: View {
     @ObservedObject var session: CameraSession
     @ObservedObject var model: HotPixelModel
+    /// Watched so a camera's new name shows straight away.
+    @ObservedObject var bodies: BodyRegistry
     @State private var dropTargeted = false
 
     var body: some View {
@@ -145,7 +147,7 @@ struct HotPixelTool: View {
                                 .font(.title2.weight(.semibold).monospacedDigit())
                         }
                         row("Photo", record.photoName)
-                        row("Camera", record.model)
+                        row("Camera", model.cameraName(record))
                         row("Taken at", [record.exposure, record.iso.map { "ISO \($0)" }].compactMap { $0 }.joined(separator: ", ").nonEmpty ?? "Not recorded")
                         if let temperature = record.temperature { row("Camera temperature", "\(temperature) °C") }
                         bandsRow(record)
@@ -246,7 +248,7 @@ struct HotPixelTool: View {
                         Text(record.date.formatted(date: .abbreviated, time: .shortened))
                             .monospacedDigit()
                             .frame(width: 170, alignment: .leading)
-                        Text(record.model).frame(width: 120, alignment: .leading)
+                        Text(model.cameraName(record)).frame(width: 120, alignment: .leading)
                         Text(record.summaryLine).foregroundStyle(.secondary)
                         Spacer()
                         Button("Show") { model.show(record) }

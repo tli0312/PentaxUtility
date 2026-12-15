@@ -14,6 +14,8 @@ public struct PentaxMakerNotes: Sendable, Equatable {
     public var cameraDateTime: String?
     /// The Pentax model ID (tag 0x0005), useful for checking the file is Pentax.
     public var modelID: UInt32?
+    /// The body's serial number (tag 0x0229), only for making a body ID.
+    public var serialNumber: CameraSerial?
 }
 
 /// What the file says about the camera, read straight from its EXIF.
@@ -22,6 +24,20 @@ public struct PhotoMetadata: Sendable, Equatable {
     public var model: String?
     /// nil when the file has no Pentax maker notes we can read.
     public var pentax: PentaxMakerNotes?
+    /// The EXIF BodySerialNumber (0xA431), when the camera writes it.
+    public var bodySerialNumber: CameraSerial?
+
+    public init(make: String? = nil, model: String? = nil, pentax: PentaxMakerNotes? = nil,
+                bodySerialNumber: CameraSerial? = nil) {
+        self.make = make
+        self.model = model
+        self.pentax = pentax
+        self.bodySerialNumber = bodySerialNumber
+    }
+
+    /// The serial to make a body ID from: EXIF's when there, else the maker
+    /// notes'.
+    public var serialNumber: CameraSerial? { bodySerialNumber ?? pentax?.serialNumber }
 }
 
 /// Reads EXIF and Pentax maker notes from JPEG, PEF and DNG files. Every read
@@ -67,18 +83,22 @@ public enum PentaxMetadataReader {
         let tiff = TIFF(bytes: b, base: base, order: order)
         guard tiff.u16(at: base + 2) == 42, let ifd0 = tiff.u32(at: base + 4) else { return nil }
         let entries0 = tiff.entries(ifdAt: base + Int(ifd0))
-        var meta = PhotoMetadata(make: nil, model: nil, pentax: nil)
+        var meta = PhotoMetadata()
         meta.make = entries0.first { $0.tag == 0x010F }.flatMap { tiff.string($0) }
         meta.model = entries0.first { $0.tag == 0x0110 }.flatMap { tiff.string($0) }
 
         // DNG: Pentax puts its maker notes in DNGPrivateData in IFD0.
         if let privateData = entries0.first(where: { $0.tag == 0xC634 }), let range = tiff.valueRange(privateData) {
-            meta.pentax = makerNotes(b, range: range, tiff: tiff)
+            meta.pentax = makerNotes(b, range: range, tiff: tiff, valueBases: [])
         }
-        if meta.pentax == nil, let exif = entries0.first(where: { $0.tag == 0x8769 }), let exifOffset = tiff.number(exif) {
+        if let exif = entries0.first(where: { $0.tag == 0x8769 }), let exifOffset = tiff.number(exif) {
             let exifEntries = tiff.entries(ifdAt: base + Int(exifOffset))
-            if let note = exifEntries.first(where: { $0.tag == 0x927C }), let range = tiff.valueRange(note) {
-                meta.pentax = makerNotes(b, range: range, tiff: tiff)
+            if meta.pentax == nil, let note = exifEntries.first(where: { $0.tag == 0x927C }), let range = tiff.valueRange(note) {
+                meta.pentax = makerNotes(b, range: range, tiff: tiff, valueBases: [base])
+            }
+            if let serial = exifEntries.first(where: { $0.tag == 0xA431 }).flatMap({ tiff.string($0) }),
+               BodyIdentity.isPlausibleSerial(serial) {
+                meta.bodySerialNumber = CameraSerial(serial)
             }
         }
         return meta
@@ -88,8 +108,12 @@ public enum PentaxMetadataReader {
     /// byte order (JPEG and PEF), "PENTAX \0" plus a byte order (newer bodies
     /// and DNG private data), and Adobe's "Adobe\0MakN" wrapper in converted
     /// DNG files. The tags read here are all stored inside their IFD entries,
-    /// so the offset base, which varies between bodies, doesn't matter.
-    static func makerNotes(_ b: [UInt8], range: Range<Int>, tiff: TIFF) -> PentaxMakerNotes? {
+    /// so the offset base, which varies between bodies, doesn't matter. The
+    /// serial number is the one value stored elsewhere: "PENTAX \0" notes
+    /// count its offset from the note's start, "AOC\0" notes from the file's
+    /// TIFF header (`valueBases`), so both are tried and only a serial that
+    /// reads as one is kept.
+    static func makerNotes(_ b: [UInt8], range: Range<Int>, tiff: TIFF, valueBases: [Int]) -> PentaxMakerNotes? {
         let start = range.lowerBound
         func has(_ text: String, at offset: Int) -> Bool {
             let bytes = Array(text.utf8)
@@ -107,16 +131,26 @@ public enum PentaxMetadataReader {
             // Adobe wrapper: count (4, big-endian), byte order (2), original offset (4), then the maker note.
             let inner = start + 20
             guard inner < range.upperBound else { return nil }
-            return makerNotes(b, range: inner..<range.upperBound, tiff: tiff)
+            // Offsets inside count from the original file's TIFF header,
+            // which was this many bytes before the note.
+            var bases: [Int] = []
+            if start + 20 <= b.count {
+                let original = b[(start + 16)..<(start + 20)].reduce(0) { $0 << 8 | Int($1) }
+                if inner - original >= 0 { bases.append(inner - original) }
+            }
+            return makerNotes(b, range: inner..<range.upperBound, tiff: tiff, valueBases: bases)
         }
         let ifdStart: Int
         let declared: TIFF.Order?
+        let serialBases: [Int]
         if has("PENTAX \0", at: start) {
             ifdStart = start + 10
             declared = orderAt(start + 8)
+            serialBases = [start]
         } else if has("AOC\0", at: start) {
             ifdStart = start + 6
             declared = orderAt(start + 4)
+            serialBases = valueBases + [start]
         } else {
             return nil
         }
@@ -143,6 +177,14 @@ public enum PentaxMetadataReader {
             }
             if let id = entries.first(where: { $0.tag == 0x0005 }) {
                 result.modelID = note.number(id)
+            }
+            if let entry = entries.first(where: { $0.tag == 0x0229 }) {
+                for base in serialBases {
+                    if let text = TIFF(bytes: b, base: base, order: order).string(entry), BodyIdentity.isPlausibleSerial(text) {
+                        result.serialNumber = CameraSerial(text)
+                        break
+                    }
+                }
             }
             return result
         }

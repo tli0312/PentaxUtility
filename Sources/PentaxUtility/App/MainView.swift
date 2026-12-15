@@ -59,11 +59,12 @@ struct MainView: View {
         case .cameraInfo:
             CameraInfoTool(session: session, settings: settings)
         case .hotPixels:
-            HotPixelTool(session: session, model: session.hotPixels)
+            HotPixelTool(session: session, model: session.hotPixels, bodies: session.bodies)
         case .dustCheck:
-            DustCheckTool(session: session, model: session.dustCheck)
+            DustCheckTool(session: session, model: session.dustCheck, bodies: session.bodies)
         case .healthLog:
-            HealthLogTool(session: session, model: session.healthLog, hotPixels: session.hotPixels, dust: session.dustCheck)
+            HealthLogTool(session: session, model: session.healthLog, hotPixels: session.hotPixels, dust: session.dustCheck,
+                          bodies: session.bodies)
         case .afFineTune:
             AFFineTuneTool(session: session, model: session.fineTune)
         case .filmScan:

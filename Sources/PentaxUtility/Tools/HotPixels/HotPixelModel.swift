@@ -3,7 +3,7 @@ import ImageKit
 import PTPKit
 
 /// One saved hot pixel check. Kept on this Mac only, without the camera's
-/// serial number.
+/// serial number; the body ID is a salted hash of it.
 struct HotPixelRecord: Codable, Identifiable, Sendable, Equatable {
     var id: String { fileStem }
     var fileStem: String
@@ -22,6 +22,8 @@ struct HotPixelRecord: Codable, Identifiable, Sendable, Equatable {
     var backgroundMean: Double
     var truncated: Bool
     var pixels: [HotPixel]
+    /// Which body, from 0.9.6. nil on older checks and photos without a serial.
+    var bodyID: String? = nil
 
     var summaryLine: String {
         var parts = ["\(pixels.count)\(truncated ? "+" : "") hot pixels"]
@@ -158,7 +160,8 @@ final class HotPixelModel: ObservableObject {
                                     temperature: outcome.facts.temperature, shutterCount: outcome.facts.shutterCount,
                                     sensitivity: sensitivity.title,
                                     threshold: scan.threshold, backgroundMean: scan.backgroundMean,
-                                    truncated: scan.truncated, pixels: scan.pixels)
+                                    truncated: scan.truncated, pixels: scan.pixels, bodyID: outcome.facts.bodyID)
+        session?.bodies.note(record.bodyID, model: model)
         latest = record
         if scan.looksLit {
             // A lit photo would fill the history with false spots.
@@ -167,7 +170,7 @@ final class HotPixelModel: ObservableObject {
             session?.record("Hot pixel check: \(url.lastPathComponent) looks lit, not saved")
             return
         }
-        let previous = history.first { $0.model == model && $0.width == scan.width && $0.height == scan.height }
+        let previous = history.first { sameBody($0, record) && $0.width == scan.width && $0.height == scan.height }
         if let previous {
             let result = HotPixelFinder.compare(scan.pixels, with: previous.pixels)
             comparison = HotPixelComparison(previousDate: previous.date, new: result.new, still: result.still, gone: result.gone)
@@ -185,13 +188,25 @@ final class HotPixelModel: ObservableObject {
         message = nil
         if let index = history.firstIndex(of: record),
            let previous = history[(index + 1)...].first(where: {
-               $0.model == record.model && $0.width == record.width && $0.height == record.height
+               sameBody($0, record) && $0.width == record.width && $0.height == record.height
            }) {
             let result = HotPixelFinder.compare(record.pixels, with: previous.pixels)
             comparison = HotPixelComparison(previousDate: previous.date, new: result.new, still: result.still, gone: result.gone)
         } else {
             comparison = nil
         }
+    }
+
+    /// Whether two checks are of the same body: by body ID, and older checks
+    /// by the body their model's older history goes with.
+    private func sameBody(_ a: HotPixelRecord, _ b: HotPixelRecord) -> Bool {
+        let directory = session?.bodies.directory ?? BodyDirectory()
+        return directory.groupKey(model: a.model, bodyID: a.bodyID) == directory.groupKey(model: b.model, bodyID: b.bodyID)
+    }
+
+    /// The name to show for a check's camera.
+    func cameraName(_ record: HotPixelRecord) -> String {
+        session?.bodies.name(model: record.model, bodyID: record.bodyID) ?? HealthLog.displayName(record.model)
     }
 
     // MARK: History

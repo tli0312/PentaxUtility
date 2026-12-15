@@ -85,6 +85,21 @@ public struct CameraSummary: Sendable, Equatable {
     public var model: PentaxModel?
     public var vendorMode: Bool
     public var vendorFlags: UInt32?
+    /// From DeviceInfo, only for telling bodies of one model apart. It never
+    /// shows when printed or logged.
+    public var serialNumber: USBSerialNumber?
+}
+
+/// The serial number a camera gives over USB. Its text never shows when the
+/// value is printed, logged or dumped; read `value` only to make a body ID.
+public struct USBSerialNumber: Sendable, Equatable, CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
+    public let value: String
+
+    public init(_ value: String) { self.value = value }
+
+    public var description: String { "(serial number hidden)" }
+    public var debugDescription: String { "(serial number hidden)" }
+    public var customMirror: Mirror { Mirror(self, children: [Mirror.Child]()) }
 }
 
 public struct ExposureControl: Sendable, Identifiable, Equatable {
@@ -317,8 +332,10 @@ public actor TetherEngine {
     }
 
     private func summary(name: String) -> CameraSummary {
-        CameraSummary(displayName: name, deviceModel: deviceInfo?.model ?? "", firmware: deviceInfo?.deviceVersion ?? "",
-                      model: model, vendorMode: vendorMode, vendorFlags: vendorFlags)
+        let serial = deviceInfo?.serialNumber.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return CameraSummary(displayName: name, deviceModel: deviceInfo?.model ?? "", firmware: deviceInfo?.deviceVersion ?? "",
+                             model: model, vendorMode: vendorMode, vendorFlags: vendorFlags,
+                             serialNumber: serial.isEmpty ? nil : USBSerialNumber(serial))
     }
 
     private func disconnect() async {

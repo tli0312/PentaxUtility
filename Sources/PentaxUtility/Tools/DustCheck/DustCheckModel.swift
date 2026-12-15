@@ -8,7 +8,7 @@ import PTPKit
 private let dustCheckRendering = RawRendering.linear
 
 /// One saved dust check. Kept on this Mac only, without the camera's serial
-/// number.
+/// number; the body ID is a salted hash of it.
 struct DustCheckRecord: Codable, Identifiable, Sendable, Equatable {
     var id: String { fileStem }
     var fileStem: String
@@ -32,6 +32,8 @@ struct DustCheckRecord: Codable, Identifiable, Sendable, Equatable {
     /// How a RAW photo was rendered for measuring: "linear" from 0.9.5. Missing
     /// on older checks and on JPEG checks.
     var rendering: String? = nil
+    /// Which body, from 0.9.6. nil on older checks and photos without a serial.
+    var bodyID: String? = nil
 
     var verdict: DustVerdict { DustVerdict(spots) }
 
@@ -190,7 +192,9 @@ final class DustCheckModel: ObservableObject {
                                      shutterCount: outcome.facts.shutterCount, temperature: outcome.facts.temperature,
                                      sensitivity: sensitivity.title, threshold: scan.threshold,
                                      brightness: scan.brightness, truncated: scan.truncated, spots: scan.spots,
-                                     rendering: ImageFormats.isRaw(url) ? dustCheckRendering.rawValue : nil)
+                                     rendering: ImageFormats.isRaw(url) ? dustCheckRendering.rawValue : nil,
+                                     bodyID: outcome.facts.bodyID)
+        session?.bodies.note(record.bodyID, model: model)
         latest = record
         enhanced = DustCheckModel.grayImage(scan.enhanced, width: scan.enhancedWidth, height: scan.enhancedHeight)
         warnings = DustCheckModel.warnings(for: scan, fNumber: outcome.facts.fNumber)
@@ -240,8 +244,17 @@ final class DustCheckModel: ObservableObject {
                               new: result.new, still: result.still, gone: result.gone)
     }
 
+    /// Same body (by body ID, and older checks by the body their model's
+    /// older history goes with) and same picture size.
     private func isComparable(_ a: DustCheckRecord, _ b: DustCheckRecord) -> Bool {
-        a.model == b.model && a.width == b.width && a.height == b.height
+        let directory = session?.bodies.directory ?? BodyDirectory()
+        return directory.groupKey(model: a.model, bodyID: a.bodyID) == directory.groupKey(model: b.model, bodyID: b.bodyID)
+            && a.width == b.width && a.height == b.height
+    }
+
+    /// The name to show for a check's camera.
+    func cameraName(_ record: DustCheckRecord) -> String {
+        session?.bodies.name(model: record.model, bodyID: record.bodyID) ?? HealthLog.displayName(record.model)
     }
 
     /// True when `record` has no earlier check to compare with only because

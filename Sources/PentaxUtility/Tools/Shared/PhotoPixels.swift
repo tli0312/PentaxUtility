@@ -34,6 +34,9 @@ struct PhotoFacts: Sendable {
     var fNumber: Double?
     var focalLength: Double?
     var lens: String?
+    /// Which body took it: a salted hash of the serial number in the file,
+    /// never the serial itself. nil when the file has no serial.
+    var bodyID: String?
 
     /// The aperture as the camera shows it, like f/5.6.
     var apertureLabel: String? {
@@ -191,12 +194,16 @@ enum PhotoPixels {
             facts.fNumber = (exif?[kCGImagePropertyExifFNumber] as? NSNumber)?.doubleValue
             facts.focalLength = (exif?[kCGImagePropertyExifFocalLength] as? NSNumber)?.doubleValue
             facts.lens = (exif?[kCGImagePropertyExifLensModel] as? String)?.trimmingCharacters(in: .whitespaces)
+            if let serial = exif?[kCGImagePropertyExifBodySerialNumber] as? String, BodyIdentity.isPlausibleSerial(serial) {
+                facts.bodyID = BodySalt.bodyID(CameraSerial(serial))
+            }
         }
         if let data = try? Data(contentsOf: url, options: .alwaysMapped), data.count < 400 * 1024 * 1024 {
             let metadata = PentaxMetadataReader.read([UInt8](data))
             facts.temperature = metadata?.pentax?.cameraTemperature
             facts.shutterCount = metadata?.pentax?.shutterCount.map { Int($0) }
             if facts.model == nil { facts.model = metadata?.model }
+            if let serial = metadata?.serialNumber { facts.bodyID = BodySalt.bodyID(serial) }
         }
         return facts
     }

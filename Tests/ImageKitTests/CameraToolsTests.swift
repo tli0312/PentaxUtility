@@ -37,14 +37,18 @@ private let noteDate: [UInt8] = [0x07, 0xEA, 0x0C, 0x0D]
 private let noteTime: [UInt8] = [0x0E, 0x1E, 0x05]
 private let rawCount: [UInt8] = [0xF6, 0x0B, 0xC6, 0xCB]
 
-private func pentaxIFD(big: Bool) -> [UInt8] {
-    TIFFBytes.ifd(big: big, [
+private func pentaxEntries(big: Bool) -> [(tag: UInt16, type: UInt16, count: UInt32, value: [UInt8])] {
+    [
         (0x0005, 4, 1, TIFFBytes.long(0x13222, big: big)),
         (0x0006, 7, 4, noteDate),
         (0x0007, 7, 3, noteTime),
         (0x0047, 6, 1, [38]),
         (0x005D, 7, 4, rawCount),
-    ])
+    ]
+}
+
+private func pentaxIFD(big: Bool) -> [UInt8] {
+    TIFFBytes.ifd(big: big, pentaxEntries(big: big))
 }
 
 /// A whole TIFF: IFD0 with Make and Model, and either an Exif IFD holding the
@@ -128,6 +132,41 @@ final class MakerNoteTests: XCTestCase {
         wrapper += Array("MM".utf8) + [0, 0, 0x10, 0x00] + inner
         check(PentaxMetadataReader.read(tiff(big: false, make: "RICOH IMAGING COMPANY, LTD.", model: "PENTAX KP", note: wrapper, inDNGPrivateData: true)),
               model: "PENTAX KP")
+    }
+
+    /// The serial (0x0229) is the one value stored outside its entry: a
+    /// "PENTAX \0" note counts the offset from the note's start.
+    func testSerialFromPentaxNote() {
+        var entries = pentaxEntries(big: true)
+        let ifdSize = 2 + (entries.count + 1) * 12 + 4
+        entries.append((0x0229, 2, 8, TIFFBytes.long(UInt32(10 + ifdSize), big: true)))
+        let note = Array("PENTAX \0MM".utf8) + TIFFBytes.ifd(big: true, entries) + Array("1234567\0".utf8)
+        let meta = PentaxMetadataReader.read(tiff(big: false, make: "RICOH IMAGING COMPANY, LTD.", model: "PENTAX K-1 Mark II",
+                                                  note: note, inDNGPrivateData: true))
+        check(meta, model: "PENTAX K-1 Mark II")
+        XCTAssertEqual(meta?.serialNumber?.value, "1234567")
+        XCTAssertFalse(String(describing: meta).contains("1234567"), "the serial doesn't show when printed")
+        XCTAssertFalse(String(reflecting: meta).contains("1234567"), "the serial doesn't show when dumped")
+    }
+
+    /// An "AOC\0" note in a JPEG counts the offset from the TIFF header.
+    func testSerialFromAOCNote() {
+        let make = "RICOH IMAGING COMPANY, LTD.", model = "PENTAX K-1"
+        // Where tiff() puts the note: header, IFD0, Exif IFD, then the two names.
+        let noteAt = 8 + (2 + 3 * 12 + 4) + (2 + 12 + 4) + make.utf8.count + 1 + model.utf8.count + 1
+        var entries = pentaxEntries(big: true)
+        let ifdSize = 2 + (entries.count + 1) * 12 + 4
+        entries.append((0x0229, 2, 8, TIFFBytes.long(UInt32(noteAt + 6 + ifdSize), big: true)))
+        let note = Array("AOC\0MM".utf8) + TIFFBytes.ifd(big: true, entries) + Array("7654321\0".utf8)
+        let meta = PentaxMetadataReader.read(jpeg(withTIFF: tiff(big: false, make: make, model: model, note: note)))
+        check(meta, model: model)
+        XCTAssertEqual(meta?.serialNumber?.value, "7654321")
+    }
+
+    func testNoSerialWhenTheFileHasNone() {
+        let note = Array("AOC\0MM".utf8) + pentaxIFD(big: true)
+        let meta = PentaxMetadataReader.read(tiff(big: false, make: "RICOH IMAGING COMPANY, LTD.", model: "PENTAX KP", note: note))
+        XCTAssertTrue(meta?.serialNumber == nil)
     }
 
     func testOtherMakersHaveNoPentaxNotes() {
