@@ -30,14 +30,34 @@ fi
 arch_flags=()
 for arch in $ARCHS; do arch_flags+=(--arch "$arch"); done
 
+# Keep this Mac's folder paths out of the app. The compilers write the path of
+# each source file into the binary (for crash messages and debug info), which
+# would show the user name in /Users/<name>/... to anyone who downloads it.
+# These maps write the paths relative to the package instead ("./Sources/...").
+ROOT="$(pwd -P)"
+path_flags=(
+    -Xswiftc -file-prefix-map -Xswiftc "$ROOT=."
+    -Xcc "-ffile-prefix-map=$ROOT=."
+    -Xcxx "-ffile-prefix-map=$ROOT=."
+)
+
 echo "==> Building $EXECUTABLE ($ARCHS, release)"
-swift build -c release --product "$EXECUTABLE" "${arch_flags[@]}"
-BIN_DIR="$(swift build -c release "${arch_flags[@]}" --show-bin-path)"
+swift build -c release --product "$EXECUTABLE" "${arch_flags[@]}" "${path_flags[@]}"
+BIN_DIR="$(swift build -c release "${arch_flags[@]}" "${path_flags[@]}" --show-bin-path)"
 
 echo "==> Assembling $APP"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/$EXECUTABLE" "$APP/Contents/MacOS/$EXECUTABLE"
+# The linker also lists every object file it used, by full path, for the
+# debugger. Strip that list (and local symbol names); crash reports still work.
+strip -S -x "$APP/Contents/MacOS/$EXECUTABLE"
+left="$(LC_ALL=C grep -a -o '/Users/[^/]*/' "$APP/Contents/MacOS/$EXECUTABLE" | wc -l | tr -d ' ')"
+if [[ "$left" != "0" ]]; then
+    echo "warning: $left folder paths under /Users are still in the app; check before sharing it" >&2
+else
+    echo "==> No /Users folder paths in the app"
+fi
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
