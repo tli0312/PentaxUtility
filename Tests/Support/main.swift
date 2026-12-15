@@ -148,7 +148,10 @@ await runTest("LensTestReportTests.testDarkPaperIsCalledUnderexposed") { LensTes
 await runTest("LensTestReportTests.testShutterFollowsTheAperture") { LensTestReportTests().testShutterFollowsTheAperture() }
 await runTest("HotPixelCheckTests.testHistoryStoreSavesAndLoadsNewestFirst") { try HotPixelCheckTests().testHistoryStoreSavesAndLoadsNewestFirst() }
 await runTest("HotPixelCheckTests.testPreviousIsTheSameBodyAndSize") { HotPixelCheckTests().testPreviousIsTheSameBodyAndSize() }
+await runTest("TestRunTests.testEachTestsRunsAreSavedApartNewestFirst") { try TestRunTests().testEachTestsRunsAreSavedApartNewestFirst() }
+await runTest("TestRunTests.testBestFromTheSavedNumbers") { TestRunTests().testBestFromTheSavedNumbers() }
+await runTest("TestRunTests.testSameLensNeedsTheSameNameAndFocalLength") { TestRunTests().testSameLensNeedsTheSameNameAndFocalLength() }
 
 let failures = TestLog.shared.failureCount
-print(failures == 0 ? "All 142 tests passed" : "\(failures) checks failed")
+print(failures == 0 ? "All 145 tests passed" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)

@@ -33,6 +33,9 @@ struct LensShotResult: Identifiable, Sendable {
     let fNumber: Double?
     let lens: String?
     let focalLength: Double?
+    /// The camera model and body ID from the photo, for saving the run.
+    let model: String?
+    let bodyID: String?
     let pictureHeight: Int
     let zones: [LensZoneResult]
     /// What was found, in words, for the log and the table's note.
@@ -109,6 +112,10 @@ final class LensTestModel: ObservableObject {
     private var stopAfterShot = false
     private var measureQueue: [(URL, String?)] = []
     private var measuring = false
+    /// The results from here on make up the run being saved for reports: a
+    /// series starts a new one, and photos you drop join the current one.
+    private var runStart = 0
+    private var savedRun: (stem: String, date: Date)?
 
     /// The share of the picture's longer edge each zone covers.
     nonisolated static let zoneFraction: CGFloat = 0.12
@@ -218,6 +225,8 @@ final class LensTestModel: ObservableObject {
         restoreValue = control.current
         stopAfterShot = false
         index = 0
+        runStart = results.count
+        savedRun = nil
         session.clearSideShotFiles(.lensTest)
         session.record("Lens test: \(plan.map { $0.label }.joined(separator: " ")) into \(folder.lastPathComponent)\(exposureNote)")
         take()
@@ -344,6 +353,7 @@ final class LensTestModel: ObservableObject {
             measuring = false
             measuringName = nil
             waitingToMeasure = 0
+            saveRun()
             return
         }
         measuring = true
@@ -384,7 +394,8 @@ final class LensTestModel: ObservableObject {
             let report = LensTestReport(name: name, aperture: label, seconds: Date().timeIntervalSince(started),
                                         pixelShift: pixelShift, failure: why)
             let result = LensShotResult(url: url, aperture: label, fNumber: facts.fNumber, lens: facts.lens,
-                                        focalLength: facts.focalLength, pictureHeight: 0, zones: [], report: report)
+                                        focalLength: facts.focalLength, model: facts.model, bodyID: facts.bodyID,
+                                        pictureHeight: 0, zones: [], report: report)
             return MeasureOutcome(result: result, preview: nil)
         }
 
@@ -434,7 +445,8 @@ final class LensTestModel: ObservableObject {
                                     unreadable: unreadable, noEdge: noEdge, pixelShift: pixelShift,
                                     paper: zones.first(where: { $0.zone == .centre })?.brightness)
         let result = LensShotResult(url: url, aperture: label, fNumber: facts.fNumber, lens: facts.lens,
-                                    focalLength: facts.focalLength, pictureHeight: height, zones: zones, report: report)
+                                    focalLength: facts.focalLength, model: facts.model, bodyID: facts.bodyID,
+                                    pictureHeight: height, zones: zones, report: report)
         return MeasureOutcome(result: result, preview: PhotoPixels.scaled(whole, maxPixelSize: 1400))
     }
 
@@ -457,6 +469,38 @@ final class LensTestModel: ObservableObject {
         shown = nil
         preview = nil
         message = nil
+        runStart = 0
+        savedRun = nil
+    }
+
+    // MARK: Saving for reports
+
+    /// Saves the current run's results, so other apps on the engine (such as
+    /// PentaxAI) can report on them. Each save replaces the last one of the
+    /// same run.
+    private func saveRun() {
+        guard runStart < results.count else { return }
+        let shots = Array(results[runStart...])
+        let first = shots.first(where: { $0.report.failure == nil }) ?? shots[0]
+        let run = savedRun ?? (stem: TestRunStore.stem(), date: Date())
+        savedRun = run
+        let model = first.model?.trimmingCharacters(in: .whitespaces) ?? ""
+        let lens = first.lens?.trimmingCharacters(in: .whitespaces) ?? ""
+        let gear = RunGear(model: model.isEmpty ? "Unknown camera" : model, bodyID: first.bodyID,
+                           lens: lens.isEmpty ? nil : lens, focalLength: first.focalLength)
+        let saved = LensTestRun(fileStem: run.stem, date: run.date, gear: gear, shots: shots.map { result in
+            LensTestRun.Shot(aperture: result.aperture, fNumber: result.fNumber, pictureHeight: result.pictureHeight,
+                             zones: result.zones.map {
+                                 LensTestRun.Zone(zone: $0.zone, mtf50: $0.sharpness, brightness: $0.brightness)
+                             },
+                             pixelShift: result.report.pixelShift, paper: result.report.paper,
+                             failure: result.report.failure)
+        })
+        do {
+            try TestRunStore.pentaxUtility.save(saved)
+        } catch {
+            session?.record("Lens test: couldn't save the run: \(error.localizedDescription)")
+        }
     }
 
     func revealFolder() {

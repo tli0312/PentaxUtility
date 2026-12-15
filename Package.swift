@@ -42,7 +42,8 @@ let package = Package(
 
         // The tools' work without their screens: rendering and reading photos
         // for measuring, body IDs, Hot Pixel Check's measuring and history,
-        // and a camera connection for apps without PentaxUtility's viewer.
+        // the saved runs of AF Fine-Tune, Lens Test and Star Focus, and a
+        // camera connection for apps without PentaxUtility's viewer.
         // Shared with other apps on this engine, so a fix lands once.
         .target(
             name: "ToolKit",

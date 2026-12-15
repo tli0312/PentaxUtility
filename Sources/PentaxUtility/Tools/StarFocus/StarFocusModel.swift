@@ -81,6 +81,10 @@ final class StarFocusModel: ObservableObject {
     private var sweepPoints: [(position: Int, hfr: Double)] = []
     private var sweepCentre = 0
     private var stopAfterShot = false
+    /// The sweep's readings with their star counts, and the first shot's
+    /// facts, for saving the sweep for reports.
+    private var sweepLog: [StarFocusRun.Point] = []
+    private var sweepFacts: PhotoFacts?
 
     nonisolated static let stepRange = 1...20
     nonisolated static let sweepRange = 5...21
@@ -191,6 +195,8 @@ final class StarFocusModel: ObservableObject {
         sweepPlan = FocusCurve.sweep(shots: sweepShots, step: stepSize).map { position + $0 }
         sweepIndex = 0
         sweepPoints = []
+        sweepLog = []
+        sweepFacts = nil
         phase = .sweeping(shot: 1, of: sweepPlan.count)
         session.record("Star focus: sweep of \(sweepPlan.count) shots, \(stepSize) steps apart")
         if !takeShot(moveFirst: sweepPlan[0] - position) { phase = .idle }
@@ -242,6 +248,7 @@ final class StarFocusModel: ObservableObject {
         Task { @MainActor [weak self] in
             let result = await Task.detached(priority: .userInitiated) { () -> ShotResult in
                 var out = ShotResult()
+                out.facts = PhotoPixels.facts(chosen)
                 out.preview = PhotoPixels.preview(chosen, maxPixelSize: 1400)
                 if let image = PhotoPixels.image(chosen) {
                     out.measurement = Self.measure(image, box: box, maxRadius: 25)
@@ -251,6 +258,7 @@ final class StarFocusModel: ObservableObject {
             guard let self else { return }
             self.measuring = false
             self.shotPreview = result.preview
+            if case .sweeping = self.phase, self.sweepFacts == nil { self.sweepFacts = result.facts }
             var hfr: Double?
             if let m = result.measurement {
                 self.measured = Measured(stars: m.reading.stars, width: m.width, height: m.height, box: box)
@@ -270,6 +278,7 @@ final class StarFocusModel: ObservableObject {
     private struct ShotResult: @unchecked Sendable {
         var preview: CGImage?
         var measurement: BoxResult?
+        var facts: PhotoFacts?
     }
 
     private func shotDone(hfr: Double?) {
@@ -283,7 +292,10 @@ final class StarFocusModel: ObservableObject {
                 phase = .idle
             }
         case .sweeping:
-            if let hfr { sweepPoints.append((position, hfr)) }
+            if let hfr {
+                sweepPoints.append((position, hfr))
+                sweepLog.append(StarFocusRun.Point(position: position, hfr: hfr, stars: readings.last?.stars ?? 0))
+            }
             sweepIndex += 1
             if sweepIndex < sweepPlan.count && !stopAfterShot {
                 phase = .sweeping(shot: sweepIndex + 1, of: sweepPlan.count)
@@ -301,6 +313,7 @@ final class StarFocusModel: ObservableObject {
             return
         }
         best = found
+        saveSweep()
         let target = Int(found.position.rounded())
         // Come back to the best place from the same side the sweep moved, so
         // play in the focus drive doesn't shift it.
@@ -312,6 +325,23 @@ final class StarFocusModel: ObservableObject {
             ? "The smallest stars were at the \(target < sweepCentre ? "near" : "far") end of the range. Focus is there now; sweep again to look further."
             : "Best focus is at position \(target) (star size " + String(format: "%.2f", found.hfr) + " px). Focus has moved there; take a test shot to check."
         session?.record("Star focus: sweep finished, best at \(target)")
+    }
+
+    /// Saves the sweep, so other apps on the engine (such as PentaxAI) can
+    /// report on it.
+    private func saveSweep() {
+        guard !sweepLog.isEmpty else { return }
+        let facts = sweepFacts ?? PhotoFacts()
+        let date = Date()
+        let run = StarFocusRun(fileStem: TestRunStore.stem(for: date), date: date, gear: RunGear(facts),
+                               exposure: facts.exposure, iso: facts.iso, stepSize: stepSize,
+                               plannedShots: sweepPlan.count, points: sweepLog)
+        do {
+            try TestRunStore.pentaxUtility.save(run)
+            session?.record("Star focus: sweep saved for reports")
+        } catch {
+            session?.record("Star focus: couldn't save the sweep: \(error.localizedDescription)")
+        }
     }
 
     private func add(hfr: Double, stars: Int, fromShot: Bool) {

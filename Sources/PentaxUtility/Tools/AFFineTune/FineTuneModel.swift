@@ -72,6 +72,11 @@ final class FineTuneModel: ObservableObject {
     private var timeout: Task<Void, Never>?
     private var rawWait: Task<Void, Never>?
     private var pendingAfterNextShot: Task<Void, Never>?
+    /// The saved run for this series, once it has been saved, so measuring
+    /// again at another point replaces it rather than adding a second.
+    private var savedRun: (stem: String, date: Date)?
+    /// Save the series as soon as every shot has its score.
+    private var saveWhenMeasured = false
 
     init() {
         let stored = UserDefaults.standard.object(forKey: "fineTuneShotsPerValue") as? Int
@@ -94,6 +99,8 @@ final class FineTuneModel: ObservableObject {
         message = nil
         lastAcceptedBase = nil
         shotCounter = 0
+        savedRun = nil
+        saveWhenMeasured = false
         session?.clearSideShotFiles(.fineTune)
         if let first = values.first {
             phase = .ready(first)
@@ -130,6 +137,7 @@ final class FineTuneModel: ObservableObject {
     func finishNow() {
         stopShooting()
         phase = shots.isEmpty ? .idle : .finished
+        if phase == .finished { saveRunWhenMeasured() }
     }
 
     func reset() {
@@ -138,6 +146,8 @@ final class FineTuneModel: ObservableObject {
         shots = []
         lastPreview = nil
         message = nil
+        savedRun = nil
+        saveWhenMeasured = false
         session?.clearSideShotFiles(.fineTune)
     }
 
@@ -181,6 +191,7 @@ final class FineTuneModel: ObservableObject {
             if let best {
                 session?.record("AF fine-tune result: sharpest at \(Self.label(best.value))")
             }
+            saveRunWhenMeasured()
         }
     }
 
@@ -251,6 +262,7 @@ final class FineTuneModel: ObservableObject {
             if let index = self.shots.firstIndex(where: { $0.id == shot.id }) {
                 self.shots[index].score = result.score
             }
+            if self.measuring == 0, self.saveWhenMeasured { self.saveRun() }
             if let image = result.preview { self.lastPreview = image }
             if result.score == nil {
                 self.message = "Couldn't measure \(shot.url.lastPathComponent)."
@@ -275,6 +287,43 @@ final class FineTuneModel: ObservableObject {
         measurePoint = CGPoint(x: min(1, max(0, point.x)), y: min(1, max(0, point.y)))
         for index in shots.indices { shots[index].score = nil }
         for shot in shots { measure(shot, preview: false) }
+        // A finished series is saved again with the new scores.
+        if phase == .finished, !shots.isEmpty { saveWhenMeasured = true }
+    }
+
+    // MARK: Saving for reports
+
+    /// Saves the series once every shot has its score, so other apps on the
+    /// engine (such as PentaxAI) can report on it.
+    private func saveRunWhenMeasured() {
+        saveWhenMeasured = true
+        if measuring == 0 { saveRun() }
+    }
+
+    private func saveRun() {
+        saveWhenMeasured = false
+        guard let first = shots.first else { return }
+        let measured = scores
+        guard !measured.isEmpty else { return }
+        let run = savedRun ?? (stem: TestRunStore.stem(), date: Date())
+        savedRun = run
+        let settings = measured.keys.sorted().map { FineTuneRun.Setting(value: $0, scores: measured[$0] ?? []) }
+        let perValue = shotsPerValue
+        let defocus = defocusFirst
+        let point = measurePoint
+        let url = first.url
+        Task { @MainActor [weak self] in
+            let facts = await Task.detached(priority: .utility) { PhotoPixels.facts(url) }.value
+            let saved = FineTuneRun(fileStem: run.stem, date: run.date, gear: RunGear(facts), settings: settings,
+                                    shotsPerValue: perValue, defocusFirst: defocus,
+                                    measureX: Double(point.x), measureY: Double(point.y))
+            do {
+                try TestRunStore.pentaxUtility.save(saved)
+                self?.session?.record("AF fine-tune: series saved for reports")
+            } catch {
+                self?.session?.record("AF fine-tune: couldn't save the series: \(error.localizedDescription)")
+            }
+        }
     }
 
     // MARK: Results
