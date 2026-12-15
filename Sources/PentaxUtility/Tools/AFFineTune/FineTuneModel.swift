@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import ImageKit
 import PTPKit
+import ToolKit
 
 /// One test shot and how sharp it measured.
 struct FineTuneShot: Identifiable, Sendable {

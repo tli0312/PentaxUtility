@@ -1,3 +1,6 @@
+// Moved from the app to ToolKit in 0.9.8, so PentaxUtility and other apps on
+// the same engine render and read photos the same way.
+
 import CoreGraphics
 import CoreImage
 import Foundation
@@ -5,13 +8,19 @@ import ImageIO
 import ImageKit
 
 /// 8-bit RGBA pixels, top row first.
-struct PhotoPixelData: Sendable {
-    let width: Int
-    let height: Int
-    let rgba: [UInt8]
+public struct PhotoPixelData: Sendable {
+    public let width: Int
+    public let height: Int
+    public let rgba: [UInt8]
+
+    public init(width: Int, height: Int, rgba: [UInt8]) {
+        self.width = width
+        self.height = height
+        self.rgba = rgba
+    }
 
     /// Brightness of each pixel, 0 to 255.
-    var luma: [UInt8] {
+    public var luma: [UInt8] {
         var out = [UInt8](repeating: 0, count: width * height)
         rgba.withUnsafeBufferPointer { p in
             for i in 0..<(width * height) {
@@ -24,29 +33,31 @@ struct PhotoPixelData: Sendable {
 }
 
 /// What the measuring tools need to know about a photo besides its pixels.
-struct PhotoFacts: Sendable {
-    var model: String?
-    var exposure: String?
-    var iso: Int?
-    var temperature: Int?
+public struct PhotoFacts: Sendable {
+    public var model: String?
+    public var exposure: String?
+    public var iso: Int?
+    public var temperature: Int?
     /// The shutter count from the Pentax maker notes.
-    var shutterCount: Int?
-    var fNumber: Double?
-    var focalLength: Double?
-    var lens: String?
+    public var shutterCount: Int?
+    public var fNumber: Double?
+    public var focalLength: Double?
+    public var lens: String?
     /// Which body took it: a salted hash of the serial number in the file,
     /// never the serial itself. nil when the file has no serial.
-    var bodyID: String?
+    public var bodyID: String?
+
+    public init() {}
 
     /// The aperture as the camera shows it, like f/5.6.
-    var apertureLabel: String? {
+    public var apertureLabel: String? {
         guard let fNumber, fNumber > 0 else { return nil }
         return fNumber >= 10 ? String(format: "f/%.0f", fNumber) : String(format: "f/%g", (fNumber * 10).rounded() / 10)
     }
 }
 
 /// How a RAW file is rendered for measuring.
-enum RawRendering: String, Sendable {
+public enum RawRendering: String, Sendable {
     /// Apple's usual rendering (tone curve, local tone map and lens corrections
     /// as macOS applies them), less noise reduction and sharpening. Hot Pixel
     /// Check's brightness bands and saved history were set on it, and AF
@@ -61,14 +72,14 @@ enum RawRendering: String, Sendable {
 /// Turns a photo into pixels for measuring. RAW files are rendered with noise
 /// reduction and sharpening turned off, so a single bright pixel isn't
 /// smoothed away and sharpness isn't faked.
-enum PhotoPixels {
+public enum PhotoPixels {
     private static let context = CIContext(options: [.cacheIntermediates: false])
     private static let sRGB = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
     /// About 61 megapixels, a bit above the largest Pentax sensor.
-    static let maximumPixels = 64_000_000
+    public static let maximumPixels = 64_000_000
 
     /// JPEG and TIFF files are read as they are, whatever `rendering` says.
-    static func image(_ url: URL, rendering: RawRendering = .camera) -> CIImage? {
+    public static func image(_ url: URL, rendering: RawRendering = .camera) -> CIImage? {
         if ImageFormats.isRaw(url), let raw = CIRAWFilter(imageURL: url) {
             if raw.isLuminanceNoiseReductionSupported { raw.luminanceNoiseReductionAmount = 0 }
             if raw.isColorNoiseReductionSupported { raw.colorNoiseReductionAmount = 0 }
@@ -92,7 +103,7 @@ enum PhotoPixels {
 
     /// The pixels of `image`, or of the part `crop` covers. `crop` is in
     /// fractions of the picture, measured from the top left.
-    static func render(_ image: CIImage, crop: CGRect? = nil) -> PhotoPixelData? {
+    public static func render(_ image: CIImage, crop: CGRect? = nil) -> PhotoPixelData? {
         let extent = image.extent
         guard extent.width.isFinite, extent.height.isFinite, extent.width >= 3, extent.height >= 3 else { return nil }
         var area = extent
@@ -121,7 +132,7 @@ enum PhotoPixels {
 
     /// The whole picture rendered once, so measuring several places in a RAW
     /// file decodes it only once.
-    static func renderWhole(_ image: CIImage) -> CGImage? {
+    public static func renderWhole(_ image: CIImage) -> CGImage? {
         let extent = image.extent.integral
         guard extent.width.isFinite, extent.height.isFinite, extent.width >= 3, extent.height >= 3,
               Int(extent.width) * Int(extent.height) <= maximumPixels else { return nil }
@@ -130,7 +141,7 @@ enum PhotoPixels {
 
     /// The pixels of the part of an already rendered picture that `crop`
     /// covers, in fractions of the picture from the top left.
-    static func pixels(of whole: CGImage, crop: CGRect) -> PhotoPixelData? {
+    public static func pixels(of whole: CGImage, crop: CGRect) -> PhotoPixelData? {
         let w = CGFloat(whole.width), h = CGFloat(whole.height)
         let area = CGRect(x: crop.minX * w, y: crop.minY * h, width: crop.width * w, height: crop.height * h)
             .integral.intersection(CGRect(x: 0, y: 0, width: w, height: h))
@@ -150,7 +161,7 @@ enum PhotoPixels {
 
     /// A square patch around `point` (fractions from the top left), its side
     /// `fraction` of the photo's longer edge, as fractions of the photo.
-    static func patch(around point: CGPoint, in extent: CGRect, fraction: CGFloat) -> CGRect {
+    public static func patch(around point: CGPoint, in extent: CGRect, fraction: CGFloat) -> CGRect {
         let w = max(1, extent.width), h = max(1, extent.height)
         let side = max(w, h) * fraction
         let fw = min(1, side / w), fh = min(1, side / h)
@@ -160,7 +171,7 @@ enum PhotoPixels {
     }
 
     /// A smaller copy of an already rendered picture, for showing on screen.
-    static func scaled(_ whole: CGImage, maxPixelSize: Int) -> CGImage? {
+    public static func scaled(_ whole: CGImage, maxPixelSize: Int) -> CGImage? {
         let longest = max(whole.width, whole.height)
         guard longest > 0 else { return nil }
         let factor = min(1, Double(maxPixelSize) / Double(longest))
@@ -173,12 +184,7 @@ enum PhotoPixels {
         return bitmap.makeImage()
     }
 
-    /// A smaller copy for showing on screen.
-    static func preview(_ url: URL, maxPixelSize: Int = 1600) -> CGImage? {
-        ImageDecoder.decode(url: url, maxPixelSize: maxPixelSize)?.image
-    }
-
-    static func facts(_ url: URL) -> PhotoFacts {
+    public static func facts(_ url: URL) -> PhotoFacts {
         var facts = PhotoFacts()
         if let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] {

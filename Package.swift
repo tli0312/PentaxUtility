@@ -13,6 +13,12 @@ let package = Package(
     products: [
         .executable(name: "PentaxUtility", targets: ["PentaxUtility"]),
         .executable(name: "RunTests", targets: ["RunTests"]),
+        // The camera engine, for other apps built on it (PentaxAI depends on
+        // these by path while developing, and by tag for builds).
+        .library(name: "PTPKit", targets: ["PTPKit"]),
+        .library(name: "CameraKit", targets: ["CameraKit"]),
+        .library(name: "ImageKit", targets: ["ImageKit"]),
+        .library(name: "ToolKit", targets: ["ToolKit"]),
     ],
     targets: [
         // The camera protocol and tethering loop. Foundation only, so it can be
@@ -33,6 +39,20 @@ let package = Package(
         // list, the file-finished check, image formats). No AppKit, so it can be
         // unit tested on its own.
         .target(name: "ImageKit"),
+
+        // The tools' work without their screens: rendering and reading photos
+        // for measuring, body IDs, Hot Pixel Check's measuring and history,
+        // and a camera connection for apps without PentaxUtility's viewer.
+        // Shared with other apps on this engine, so a fix lands once.
+        .target(
+            name: "ToolKit",
+            dependencies: ["PTPKit", "CameraKit", "ImageKit"],
+            linkerSettings: [
+                .linkedFramework("CoreImage"),
+                .linkedFramework("ImageCaptureCore"),
+                .linkedFramework("ImageIO"),
+            ]
+        ),
 
         // LibRaw (ThirdParty/LibRaw, LGPL 2.1 or CDDL 1.0, unchanged) reads the
         // four frames of a Pixel Shift file, behind a small C interface
@@ -59,7 +79,7 @@ let package = Package(
         // viewer window, folder watching (FSEvents) and image decoding (ImageIO).
         .executableTarget(
             name: "PentaxUtility",
-            dependencies: ["PTPKit", "CameraKit", "ImageKit", "LibRawBridge"],
+            dependencies: ["PTPKit", "CameraKit", "ImageKit", "ToolKit", "LibRawBridge"],
             linkerSettings: [
                 .linkedFramework("AppKit"),
                 .linkedFramework("CoreServices"),
@@ -75,7 +95,7 @@ let package = Package(
         // the viewer's folder logic.
         .executableTarget(
             name: "RunTests",
-            dependencies: ["PTPKit", "ImageKit"],
+            dependencies: ["PTPKit", "ImageKit", "ToolKit"],
             path: "Tests"
         ),
     ],

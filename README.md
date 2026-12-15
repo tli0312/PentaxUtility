@@ -248,11 +248,12 @@ They include a full connect, shoot and download run against a simulated camera, 
 - `Sources/PTPKit`: the camera protocol and the tethering loop from PentaxTether, plus the side shots, camera info and clock commands the tools use. Foundation only, tested with a simulated camera (`Tests/PTPKitTests`, run by `swift run RunTests`). [docs/PROTOCOL.md](docs/PROTOCOL.md) lists each command.
 - `Sources/CameraKit`: finding and opening the camera (`CameraBrowser`), sending commands through ImageCaptureCore (`ICCTransport`), and the log files.
 - `Sources/ImageKit`: the viewer's folder logic (which files are photos, when a file has finished copying, RAW+JPEG pairs), tested in `Tests/ImageKitTests`. It also holds the live view analysis (histogram, peaking), the maker note reader for the shutter count, the hot pixel and dust finders, the health log's summary and CSV, the sharpness measure, the Pixel Shift merge and the star size measure.
+- `Sources/ToolKit`: the tools' work without their screens, shared with other apps built on this engine: reading photos into pixels for measuring (`PhotoPixels`), the body ID key (`BodySalt`), Hot Pixel Check's measuring, comparing and history (`HotPixelCheck`), and a camera connection for apps without the viewer (`CameraLink`). PTPKit, CameraKit, ImageKit and ToolKit are also library products, so another package can depend on them; a fix made here reaches every app on the engine.
 - `ThirdParty/LibRaw`: LibRaw 0.22.3, unchanged, for reading the frames of Pixel Shift files. `ThirdParty/LibRawBridge` is the small C interface the app calls it through.
 - `Sources/PentaxUtility`: the app.
   - `App/`: the app, its settings, the sidebar and the list of tools.
   - `Camera/CameraSession.swift`: the one object that owns the camera connection, so only one thing sends commands at a time. Every tool goes through it.
-  - `Tools/`: one folder per tool (`Tether/`, `LiveView/`, `CameraInfo/`, `HotPixels/`, `DustCheck/`, `HealthLog/`, `AFFineTune/`, `FilmScan/`, `FocusStack/`, `LensTest/`, `PixelShift/`, `StarFocus/`), and `Shared/` for reading photos into pixels.
+  - `Tools/`: one folder per tool (`Tether/`, `LiveView/`, `CameraInfo/`, `HotPixels/`, `DustCheck/`, `HealthLog/`, `AFFineTune/`, `FilmScan/`, `FocusStack/`, `LensTest/`, `PixelShift/`, `StarFocus/`), and `Shared/` for the preview helper and series folders.
   - `Viewer/`: the viewer window, folder watching and image decoding.
 - `docs/screenshots/`: one screenshot per tool, used in this README.
 

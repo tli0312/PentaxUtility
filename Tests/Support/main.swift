@@ -146,7 +146,9 @@ await runTest("LensTestReportTests.testFailureAndPixelShiftAreSaid") { LensTestR
 await runTest("LensTestReportTests.testEveryZoneHasATitle") { LensTestReportTests().testEveryZoneHasATitle() }
 await runTest("LensTestReportTests.testDarkPaperIsCalledUnderexposed") { LensTestReportTests().testDarkPaperIsCalledUnderexposed() }
 await runTest("LensTestReportTests.testShutterFollowsTheAperture") { LensTestReportTests().testShutterFollowsTheAperture() }
+await runTest("HotPixelCheckTests.testHistoryStoreSavesAndLoadsNewestFirst") { try HotPixelCheckTests().testHistoryStoreSavesAndLoadsNewestFirst() }
+await runTest("HotPixelCheckTests.testPreviousIsTheSameBodyAndSize") { HotPixelCheckTests().testPreviousIsTheSameBodyAndSize() }
 
 let failures = TestLog.shared.failureCount
-print(failures == 0 ? "All 140 tests passed" : "\(failures) checks failed")
+print(failures == 0 ? "All 142 tests passed" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)

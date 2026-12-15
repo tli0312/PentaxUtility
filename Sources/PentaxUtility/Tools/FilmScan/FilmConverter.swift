@@ -3,6 +3,7 @@ import CoreImage
 import Foundation
 import ImageIO
 import ImageKit
+import ToolKit
 import UniformTypeIdentifiers
 
 /// A small linear copy of a photo, 3 values per pixel, top row first. Kept so

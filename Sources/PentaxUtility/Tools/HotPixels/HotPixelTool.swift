@@ -2,6 +2,7 @@ import AppKit
 import ImageKit
 import PTPKit
 import SwiftUI
+import ToolKit
 
 /// Takes or reads a dark frame, finds the pixels that stay bright, and
 /// compares them with the previous check of the same camera.

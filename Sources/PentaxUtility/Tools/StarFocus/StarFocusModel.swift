@@ -4,6 +4,7 @@ import CoreImage
 import Foundation
 import ImageKit
 import PTPKit
+import ToolKit
 
 /// Star Focus Meter's state: star sizes measured from live view frames or
 /// from test shots, the focus position, and the sweep that finds best focus.

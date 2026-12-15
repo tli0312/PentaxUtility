@@ -2,6 +2,7 @@ import Charts
 import ImageKit
 import PTPKit
 import SwiftUI
+import ToolKit
 
 /// Guides a series of test shots, one group per AF Fine Adjustment value you
 /// set on the camera, and shows which value gave the sharpest result.

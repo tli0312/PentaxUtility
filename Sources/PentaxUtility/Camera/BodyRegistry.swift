@@ -1,46 +1,7 @@
 import Foundation
 import ImageKit
 import PTPKit
-
-/// The key for body IDs: 32 random bytes made the first time they are
-/// needed and kept in Application Support/PentaxUtility/BodySalt, readable
-/// only by you. The serial number itself is never saved; only the ID made
-/// from it with this key is. Deleting the file gives every camera a new ID,
-/// so their histories start again under the new one.
-enum BodySalt {
-    static let value: Data = load()
-
-    /// Application Support/PentaxUtility, where the key and the camera list are kept.
-    static let folder: URL = {
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? FileManager.default.temporaryDirectory
-        return support.appendingPathComponent("PentaxUtility", isDirectory: true)
-    }()
-
-    static var file: URL { folder.appendingPathComponent("BodySalt") }
-
-    private static func load() -> Data {
-        if let data = try? Data(contentsOf: file), data.count >= 16 { return data }
-        let salt = BodyIdentity.makeSalt()
-        let fm = FileManager.default
-        try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
-        // Made readable by you alone before the key goes in.
-        if fm.createFile(atPath: file.path, contents: nil, attributes: [.posixPermissions: 0o600]) {
-            try? salt.write(to: file)
-        }
-        return salt
-    }
-
-    /// The body ID for a serial read from a photo.
-    static func bodyID(_ serial: CameraSerial?) -> String? {
-        serial.flatMap { BodyIdentity.bodyID(serial: $0.value, salt: value) }
-    }
-
-    /// The body ID for a serial the camera gave over USB.
-    static func bodyID(_ serial: USBSerialNumber?) -> String? {
-        serial.flatMap { BodyIdentity.bodyID(serial: $0.value, salt: value) }
-    }
-}
+import ToolKit
 
 /// The camera bodies seen on this Mac, their names, and which older history
 /// goes with which. Saved in Application Support/PentaxUtility/Bodies.json.
@@ -49,7 +10,7 @@ final class BodyRegistry: ObservableObject {
     @Published private(set) var directory = BodyDirectory()
     @Published private(set) var message: String?
 
-    private static var file: URL { BodySalt.folder.appendingPathComponent("Bodies.json") }
+    private static var file: URL { BodySalt.bodiesFile }
 
     init() {
         load()
@@ -117,11 +78,6 @@ final class BodyRegistry: ObservableObject {
     }
 
     private func load() {
-        guard let data = try? Data(contentsOf: Self.file) else { return }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        if let saved = try? decoder.decode(BodyDirectory.self, from: data) {
-            directory = saved
-        }
+        directory = BodySalt.loadBodies()
     }
 }

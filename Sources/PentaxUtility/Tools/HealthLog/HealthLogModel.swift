@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import ImageKit
 import PTPKit
+import ToolKit
 import UniformTypeIdentifiers
 
 /// Camera Health Log's history. CameraSession owns it, so a connection, a

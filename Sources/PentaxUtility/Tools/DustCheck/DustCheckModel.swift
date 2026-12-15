@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import ImageKit
 import PTPKit
+import ToolKit
 
 /// RAW photos are measured in linear light, with Apple's tone curve, local
 /// tone map and lens corrections off.
