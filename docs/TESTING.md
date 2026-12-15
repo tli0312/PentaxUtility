@@ -4,6 +4,28 @@ A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were 
 
 Before you start: `swift run RunTests` should end with "All 140 tests passed".
 
+## Left before 1.0
+
+1. Sensor Dust Check: one K-1 check to set the new grade limits (below).
+2. Lens Test: a re-run on the K-1 in linear light (0.9.5 section).
+3. Unplugging the camera (below).
+4. Pixel Shift memory on a K-1 file (below).
+5. Star Focus Meter: a daytime try with a pinhole light, then a clear night.
+
+## Unplugging the camera
+
+1. Open Live View with the camera connected, then pull the USB cable while the picture is moving. Check the app says the camera is gone within a few seconds, doesn't freeze or quit, and that the window can still be used.
+2. Plug the camera back in. Check it connects again by itself, and that Live View can be started again.
+3. Start tethering to a folder, take a shot, and pull the cable while the photo is downloading. Check the app doesn't quit, and that the folder holds no half-written file: the app writes each photo in one go, so the photo should be either whole or missing.
+4. Plug it back in and take another shot. Check it downloads as usual.
+5. Note anything odd in the log (Camera > Show Log Files), with the time.
+
+## Pixel Shift memory on a K-1 file
+
+1. Open Activity Monitor on the Memory tab and find PentaxUtility.
+2. Merge a K-1 Pixel Shift PEF or DNG, with motion correction on and then off.
+3. Note the highest Memory figure during each merge and once it's done. A few hundred MB to about 1.5 GB during the merge is expected for a 36 MP file. Note it if it goes much above 2 GB, stays high after the merge, or the Mac slows down or the memory pressure graph turns yellow or red.
+
 ## Sensor Dust Check depths as a share of light (new in 0.9.7)
 
 Spot depths are now the share of light a spot blocks, so the same spot reads about twice as deep as in 0.9.5 and 0.9.6. The grade limits (dark from 12 %, noticeable from 5 %) haven't been changed yet, so more spots will come out dark or noticeable until they are tuned. Expect them to end up near dark from about 25 % and noticeable from about 10 %.
