@@ -157,9 +157,9 @@ struct DustCheckTool: View {
                         GridRow(alignment: .top) {
                             Text("By darkness").foregroundStyle(.secondary)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("\(record.count(.dark)) dark (12 % and more): show in sky even at f/5.6 to f/8")
-                                Text("\(record.count(.noticeable)) noticeable (5 to 12 %): show in sky from about f/11")
-                                Text("\(record.count(.faint)) faint: show only in smooth sky at f/16 and smaller")
+                                Text("\(record.count(.dark)) dark (25 % and more): show in sky even at f/5.6 to f/8")
+                                Text("\(record.count(.noticeable)) noticeable (15 to 25 %): show in sky from about f/11")
+                                Text("\(record.count(.faint)) faint (under 15 %): show only in smooth sky at f/16 and smaller")
                             }
                         }
                         row("Photo", record.photoName)
@@ -181,17 +181,19 @@ struct DustCheckTool: View {
                                     }
                                 }
                             }
-                        } else if model.onlyEarlierChecksMeasuredDifferently(record) {
-                            GridRow(alignment: .top) {
-                                Text("Earlier checks").foregroundStyle(.secondary)
-                                Text("They were measured differently, before 0.9.7, so spot depths differ and this check isn't compared with them. Your next check will be.")
-                                    .font(.callout)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
                         }
                     }
                     .textSelection(.enabled)
                     darkestList(record)
+                }
+                if model.comparison == nil && model.onlyEarlierChecksMeasuredDifferently(record) {
+                    // Outside the grid: a long line wrapped inside a grid row
+                    // could run into the row below it.
+                    Text("Earlier checks were measured differently, before 0.9.7, so their spot depths differ and this check isn't compared with them. Your next check will be.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: 760, alignment: .leading)
                 }
                 HStack(spacing: 16) {
                     Toggle("Raised contrast", isOn: $showEnhanced)

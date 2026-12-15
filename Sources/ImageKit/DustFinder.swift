@@ -19,17 +19,19 @@ public struct DustSpot: Codable, Sendable, Equatable, Hashable {
 
 /// How easily a dust spot shows in a photo.
 public enum DustGrade: Int, Sendable, CaseIterable, Comparable {
-    /// Below 5 %: shows only in smooth sky at small apertures.
+    /// Below 15 % of the light: shows only in smooth sky at small apertures.
     case faint
-    /// 5 to 12 %: shows in sky from about f/11.
+    /// 15 to 25 %: shows in sky from about f/11.
     case noticeable
-    /// 12 % and more: shows in sky even at middle apertures.
+    /// 25 % and more: shows in sky even at middle apertures.
     case dark
 
+    /// Limits from 0.9.8, for depths as a share of the light, measured at
+    /// f/16 to f/22. Spots of 7 to 16 % at f/22 on a K-1 didn't show at f/8.
     public init(depth: Double) {
-        if depth >= 12 {
+        if depth >= 25 {
             self = .dark
-        } else if depth >= 5 {
+        } else if depth >= 15 {
             self = .noticeable
         } else {
             self = .faint
@@ -140,9 +142,10 @@ public enum DustFinder {
             }
         }
 
-        /// The least a spot must be darker, in percent, and how many noise
-        /// spreads it must reach.
-        var minimumDepth: Double { [4, 2.5, 1.5][rawValue] }
+        /// The least a spot must be darker, in percent of the light, and how
+        /// many noise spreads it must reach. Doubled in 0.9.8, when depths
+        /// became a share of the light, to count the same spots as before.
+        var minimumDepth: Double { [8, 5, 3][rawValue] }
         var spreads: Double { [6, 5, 4][rawValue] }
     }
 

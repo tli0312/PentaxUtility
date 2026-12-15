@@ -1,12 +1,12 @@
-# Trying 0.9.7 with a camera
+# Trying 0.9.8 with a camera
 
 A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6, Sensor Dust Check in 0.8 and Camera Health Log in 0.9. The camera clock from 0.7 and Focus Stacking (0.8.4) were checked on a KP, and Lens Test (0.9.2), Sensor Dust Check and Camera Health Log on a K-1. Star Focus Meter is the one tool still to be tried with a camera, and version 1.0 waits on it. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
-Before you start: `swift run RunTests` should end with "All 140 tests passed".
+Before you start: `swift run RunTests` should end with "All 145 tests passed".
 
 ## Left before 1.0
 
-1. Sensor Dust Check: one K-1 check to set the new grade limits (below).
+1. Sensor Dust Check: new grade limits set in 0.9.8 from a K-1 check (below).
 2. Lens Test: a re-run on the K-1 in linear light (0.9.5 section).
 3. Unplugging the camera (below).
 4. Pixel Shift memory on a K-1 file (below).
@@ -25,6 +25,14 @@ Before you start: `swift run RunTests` should end with "All 140 tests passed".
 1. Open Activity Monitor on the Memory tab and find PentaxUtility.
 2. Merge a K-1 Pixel Shift PEF or DNG, with motion correction on and then off.
 3. Note the highest Memory figure during each merge and once it's done. A few hundred MB to about 1.5 GB during the merge is expected for a 36 MP file. Note it if it goes much above 2 GB, stays high after the merge, or the Mac slows down or the memory pressure graph turns yellow or red.
+
+## Sensor Dust Check grade limits (new in 0.9.8)
+
+A K-1 check at f/22 in 0.9.7 found 9 spots of 7.4 to 16.1 %. None showed at f/8 or in everyday photos, so the limits are now dark from 25 %, noticeable from 15 % and faint below that. That check now reads "A few spots", with 1 noticeable and 8 faint, where 0.9.7 said "Worth cleaning". Each sensitivity's least counted depth is doubled to 8, 5 and 3 % (Low, Medium, High), to count the same spots as before.
+
+1. Show that K-1 check again from the History. Check it now says "A few spots", 0 dark, 1 noticeable and 8 faint.
+2. Check the note that earlier checks were measured differently sits on its own line below the result, with its last line whole and clear of the Raised contrast box.
+3. If you can, take one sky shot at f/11 and look for the 16 % spot (bottom left). If it shows, the noticeable limit is about right; if nothing shows at f/11 either, tell me and I'll move it up.
 
 ## Sensor Dust Check depths as a share of light (new in 0.9.7)
 

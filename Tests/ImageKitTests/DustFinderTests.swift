@@ -50,7 +50,7 @@ private func near(_ spot: DustSpot, _ x: Int, _ y: Int, within: Int = 3) -> Bool
 final class DustFinderTests: XCTestCase {
     func testFindsDustAndLeavesTheEdgeOut() {
         let spots: [(x: Int, y: Int, r: Double, depth: Double)] = [
-            (150, 100, 8, 10), (420, 260, 5, 6), (300, 330, 12, 3), (3, 200, 4, 15),
+            (150, 100, 8, 20), (420, 260, 5, 12), (300, 330, 12, 6), (3, 200, 4, 30),
         ]
         let values = skyFrame(width: 600, height: 400, spots: spots)
         let scan = DustFinder.scan(values: values, width: 600, height: 400)
@@ -60,7 +60,7 @@ final class DustFinderTests: XCTestCase {
         guard scan.spots.count == 3 else { return }
         // Darkest first.
         XCTAssertTrue(near(scan.spots[0], 150, 100))
-        XCTAssertTrue(abs(scan.spots[0].depth - 10) < 1.5, "depth \(scan.spots[0].depth)")
+        XCTAssertTrue(abs(scan.spots[0].depth - 20) < 1.5, "depth \(scan.spots[0].depth)")
         XCTAssertTrue((8...12).contains(scan.spots[0].radius), "radius \(scan.spots[0].radius)")
         XCTAssertEqual(scan.spots[0].grade, .noticeable)
         XCTAssertTrue(near(scan.spots[1], 420, 260))
@@ -71,11 +71,11 @@ final class DustFinderTests: XCTestCase {
     }
 
     func testSensitivityDecidesTheFaintSpots() {
-        let spots: [(x: Int, y: Int, r: Double, depth: Double)] = [(150, 100, 8, 10), (300, 330, 12, 3)]
+        let spots: [(x: Int, y: Int, r: Double, depth: Double)] = [(150, 100, 8, 20), (300, 330, 12, 6)]
         let values = skyFrame(width: 600, height: 400, spots: spots)
         let low = DustFinder.scan(values: values, width: 600, height: 400, sensitivity: .low)
         let high = DustFinder.scan(values: values, width: 600, height: 400, sensitivity: .high)
-        XCTAssertEqual(low.spots.count, 1, "a 3 % spot is below the low threshold")
+        XCTAssertEqual(low.spots.count, 1, "a 6 % spot is below the low threshold")
         XCTAssertEqual(high.spots.count, 2)
         XCTAssertTrue(high.threshold < low.threshold)
     }
@@ -90,7 +90,7 @@ final class DustFinderTests: XCTestCase {
     }
 
     func testLargePhotoIsMeasuredSmallButReportedFullSize() {
-        let spots: [(x: Int, y: Int, r: Double, depth: Double)] = [(500, 400, 30, 8), (1500, 900, 20, 15)]
+        let spots: [(x: Int, y: Int, r: Double, depth: Double)] = [(500, 400, 30, 16), (1500, 900, 20, 30)]
         let values = skyFrame(width: 2000, height: 1200, seed: 3, spots: spots)
         let scan = DustFinder.scan(values: values, width: 2000, height: 1200)
         XCTAssertEqual(DustFinder.binFactor(width: 2000, height: 1200), 2)
@@ -124,7 +124,7 @@ final class DustFinderTests: XCTestCase {
 
     func testRGBAGivesTheSameSpots() {
         let width = 600, height = 400
-        let values = skyFrame(width: width, height: height, spots: [(150, 100, 8, 10), (420, 260, 5, 6)])
+        let values = skyFrame(width: width, height: height, spots: [(150, 100, 8, 20), (420, 260, 5, 12)])
         let fromValues = DustFinder.scan(values: values, width: width, height: height)
         let fromRGBA = DustFinder.scan(rgba: srgbRGBA(values), width: width, height: height)
         XCTAssertEqual(fromRGBA.spots.count, fromValues.spots.count)
@@ -161,14 +161,16 @@ final class DustFinderTests: XCTestCase {
     }
 
     func testGradesAndVerdict() {
-        XCTAssertEqual(DustGrade(depth: 3), .faint)
-        XCTAssertEqual(DustGrade(depth: 5), .noticeable)
-        XCTAssertEqual(DustGrade(depth: 12), .dark)
+        XCTAssertEqual(DustGrade(depth: 14.9), .faint)
+        XCTAssertEqual(DustGrade(depth: 15), .noticeable)
+        XCTAssertEqual(DustGrade(depth: 25), .dark)
         func spots(_ depths: [Double]) -> [DustSpot] { depths.map { DustSpot(x: 0, y: 0, radius: 5, depth: $0) } }
-        XCTAssertEqual(DustVerdict(spots([2, 3, 4.9])), .clean)
-        XCTAssertEqual(DustVerdict(spots([6, 3])), .light)
-        XCTAssertEqual(DustVerdict(spots([6, 7, 8, 9])), .cleanSoon)
-        XCTAssertEqual(DustVerdict(spots([13])), .cleanSoon)
+        XCTAssertEqual(DustVerdict(spots([4, 8, 14.9])), .clean)
+        XCTAssertEqual(DustVerdict(spots([16, 8])), .light)
+        XCTAssertEqual(DustVerdict(spots([15, 17, 19, 21])), .cleanSoon)
+        XCTAssertEqual(DustVerdict(spots([26])), .cleanSoon)
+        // A K-1 check at f/22 whose spots didn't show at f/8.
+        XCTAssertEqual(DustVerdict(spots([16.1, 14.0, 13.8, 12.7, 11.7, 8.8, 7.5, 7.5, 7.4])), .light)
     }
 
     func testTinyOrShortInputDoesNotCrash() {
