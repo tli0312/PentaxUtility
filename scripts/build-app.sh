@@ -30,15 +30,16 @@ fi
 arch_flags=()
 for arch in $ARCHS; do arch_flags+=(--arch "$arch"); done
 
-# Keep this Mac's folder paths out of the app. The compilers write the path of
-# each source file into the binary (for crash messages and debug info), which
-# would show the user name in /Users/<name>/... to anyone who downloads it.
-# These maps write the paths relative to the package instead ("./Sources/...").
+# Keep this Mac's folder paths out of the app. Crash messages carry the source
+# file's path, which would show the user name in /Users/<name>/... to anyone
+# who downloads it. ConciseMagicFile makes Swift write "Module/File.swift"
+# instead, and the macro map makes LibRaw's C++ __FILE__ relative to the
+# package. Only names in the app change; debug info keeps its full paths, so
+# the module cache is still found while building.
 ROOT="$(pwd -P)"
 path_flags=(
-    -Xswiftc -file-prefix-map -Xswiftc "$ROOT=."
-    -Xcc "-ffile-prefix-map=$ROOT=."
-    -Xcxx "-ffile-prefix-map=$ROOT=."
+    -Xswiftc -enable-upcoming-feature -Xswiftc ConciseMagicFile
+    -Xcxx "-fmacro-prefix-map=$ROOT=."
 )
 
 echo "==> Building $EXECUTABLE ($ARCHS, release)"
@@ -52,7 +53,8 @@ cp "$BIN_DIR/$EXECUTABLE" "$APP/Contents/MacOS/$EXECUTABLE"
 # The linker also lists every object file it used, by full path, for the
 # debugger. Strip that list (and local symbol names); crash reports still work.
 strip -S -x "$APP/Contents/MacOS/$EXECUTABLE"
-left="$(LC_ALL=C grep -a -o '/Users/[^/]*/' "$APP/Contents/MacOS/$EXECUTABLE" | wc -l | tr -d ' ')"
+# grep finds nothing (exit 1) when the app is clean; don't let that stop the script.
+left="$( (LC_ALL=C grep -a -o '/Users/[^/]*/' "$APP/Contents/MacOS/$EXECUTABLE" || true) | wc -l | tr -d ' ')"
 if [[ "$left" != "0" ]]; then
     echo "warning: $left folder paths under /Users are still in the app; check before sharing it" >&2
 else
