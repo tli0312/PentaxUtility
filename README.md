@@ -28,7 +28,17 @@ PentaxUtility grew out of PentaxTether and Tether Viewer, and puts both in one a
 
 Cameras: camera control is aimed at the K-1, K-1 Mark II, KP and K-3 Mark III. Older bodies will get the tools that work on files.
 
+Each tool below starts with a screenshot of it connected to a K-1, so you can see what it does without running the app.
+
+## Tether
+
+![Tether on a K-1: Take Photo, the interval timer, the exposure settings and the photos saved this session](docs/screenshots/tether.png)
+
+The tether window from PentaxTether. **Take Photo** (with autofocus first if you like) shoots and downloads the photo to the save folder, the interval timer takes a set number of photos a set time apart, and aperture, shutter, ISO and exposure compensation can be changed from the Mac (those the camera's mode dial sets are greyed out). Each photo saved in the session is listed with its size and download time, and **Open Viewer** shows the photos as they arrive. The save folder's path is blurred in the screenshot.
+
 ## Live View
+
+![Live View on a K-1 with the fine grid, the histogram and the focus check box](docs/screenshots/live-view.png)
 
 The camera's live view on the Mac, with a grid (thirds or fine), a histogram, focus peaking (red on the sharpest edges, three sensitivities) and the focus buttons. Live view stops when you leave the tool, because it keeps the mirror up.
 
@@ -48,6 +58,8 @@ The histogram comes from the live view frame, which the camera has already proce
 
 ## Camera Info
 
+![Camera Info on a K-1: model, firmware, battery, both memory cards, the camera clock and the current settings](docs/screenshots/camera-info.png)
+
 From the camera: model, firmware, whether Pentax control mode is on, battery level and the memory cards (free space and about how many more photos). The camera's own count of photos left is shown only when it makes sense for the free space; otherwise the app estimates it from a typical RAW file for that body and says so. Extra entries some bodies list that aren't real cards (a K-1 lists four for its two slots) are left out. The serial number is never shown or logged. Run Camera Check saves the full read-only report as before.
 
 Clock: the camera's date and time beside the Mac's, and how far apart they are. **Set to Mac Time** sets the camera to the Mac's local time, to the second, and reads it back; **Set it each time a camera connects** does that on every connection, so each body you plug in is put right. The camera's own time zone, daylight saving and World Time settings are left alone. It uses the standard PTP DateTime property; a body that doesn't offer it over USB says so.
@@ -55,6 +67,8 @@ Clock: the camera's date and time beside the Mac's, and how far apart they are. 
 From a photo: the shutter count and camera temperature that Pentax bodies write into each photo. It reads the newest photo in the save folder, or any Pentax JPEG, PEF or DNG you drop on the window or choose. The shutter count counts mechanical shutter releases only, not live view or video, and a service can reset it.
 
 ## Hot Pixel Check
+
+![Hot Pixel Check with the dark frame steps and a saved check in the history](docs/screenshots/hot-pixel-check.png)
 
 Finds the pixels that stay bright in a dark frame, a photo taken with the lens cap on. With the camera in Pentax control mode, set the shutter speed and ISO in the tool and press **Take Dark Frame** (⌘↩). The tool takes the shot without autofocus and keeps it out of your save folder. You can also drop or choose a dark frame you took yourself.
 
@@ -66,6 +80,8 @@ The result also splits the count by brightness. The very bright ones (200 and up
 
 ## Sensor Dust Check
 
+![Sensor Dust Check with the test shot steps and a saved check in the history](docs/screenshots/sensor-dust-check.png)
+
 Maps the dust on the sensor from a photo of a plain bright sky or a plain wall, taken at f/16 to f/22 with the subject blurred. Dust sits a little in front of the sensor, so it casts a soft shadow that is sharpest and darkest at small apertures. With the camera in Pentax control mode, set the aperture, exposure compensation and ISO in the tool and press **Take Test Shot** (⌘↩). The shot is taken without autofocus and kept out of your save folder. You can also drop or choose a photo you took yourself.
 
 How to take it: switch the lens to manual focus and turn it so the subject is a blur (closest distance for a sky, infinity for a nearby wall), fill the frame, hold the camera level, and add about +1 EV so the frame is bright but not white. A lens at 50 mm or longer shows dust most clearly. Shoot RAW or RAW+JPEG; with RAW+JPEG the RAW file is measured.
@@ -75,6 +91,8 @@ The tool takes out the lens's falloff and any gradient in the sky, then looks fo
 Each check is saved on this Mac (`~/Library/Application Support/PentaxUtility/DustChecks/`, without the serial number) and compared with the previous check of the same camera, so you can see which spots are new, still there or gone, for example after a day of lens changes or after cleaning. A photo that is too dark, nearly white, or not plain enough (detail, clouds or shadows) is measured and shown with a note, but not saved. Checks at different apertures show different faint spots, so compare checks taken at the same aperture.
 
 ## Camera Health Log
+
+![Camera Health Log for a K-1: shutter count, temperature, firmware, battery, hot pixels, dust and the history](docs/screenshots/camera-health-log.png)
 
 A running history of each camera body, built as you use the app, with nothing extra to shoot:
 
@@ -91,6 +109,8 @@ A connection or photo is noted only when a reading changed or six hours have pas
 
 ## AF Fine-Tune Helper
 
+![AF Fine-Tune Helper set up to try -8, -4, 0, +4 and +8 with three shots each](docs/screenshots/af-fine-tune-helper.png)
+
 Finds the AF Fine Adjustment value that gives the sharpest focus with a lens. The camera doesn't let a computer change that value, so you set it on the camera and the tool does the rest.
 
 1. Put the camera on a tripod in front of a flat, detailed target at your usual distance, with the lens wide open and AF-S on the centre point.
@@ -102,6 +122,8 @@ Finds the AF Fine Adjustment value that gives the sharpest focus with a lens. Th
 The test shots stay out of your save folder. Remember whether the camera applies the value to all lenses or only this one.
 
 ## Film Scanning
+
+![Film Scanning set for colour negatives, with the film base, adjust and saving settings](docs/screenshots/film-scanning.png)
 
 Turns film negatives shot with the camera into positives. Put the negative on an even light (a light pad, or a phone or tablet at full white in a dark room) in a holder that keeps it flat, and use a macro lens.
 
@@ -120,6 +142,8 @@ The conversion is a straightforward one (film base, a density curve per channel,
 
 ## Focus Stacking
 
+![Focus Stacking in live view, with the range, the steps between shots and the gap buttons](docs/screenshots/focus-stacking.png)
+
 Shoots a focus stack: a series of shots with the focus moved a set number of steps between them, for merging in a stacking app. It needs the camera in Pentax control mode, an autofocus lens set to AF, and a tripod.
 
 - **Find the range:** in live view, focus on the nearest part of the subject and press **Mark Start**. Move to the farthest part with the gap buttons (← and →, or ⇧ for five gaps) and press **Mark End**. Each press moves one gap between shots, sent as the same focus command the series sends, so one press shows in live view how far apart two shots will be; if it barely changes the focus, raise the steps between shots first. The fine buttons (⌥← and ⌥→) make the smallest move the KP accepts (3 steps; it refuses a single step) to set the start and aren't used while measuring. The tool counts the gaps between the marks and sets the number of shots and the direction so the series runs back from where you are to the first mark. You can also skip this and set the shots and direction yourself.
@@ -129,6 +153,8 @@ Shoots a focus stack: a series of shots with the focus moved a set number of ste
 The camera has no focus distance it reports, so the range is counted in its own focus steps, which change size with the lens and the distance. A focus step is the camera's own unit, not a distance: each step is a lens move of the open-aperture value × 5/6 (23 on a KP with an f/2.8-class reading), and how far that shifts focus depends on the lens and the distance. The camera takes at most 7 steps in one command, so a larger gap is split into even parts (8 as 4 and 4, 15 as 5, 5 and 5), because the KP refuses a single step. On a KP test, 4 steps between shots was a small change, 8 clearly visible, and 12 a good balance of speed and overlap, so 12 is the starting value; up to 60 can be set. Try a short series first and check the shots overlap. Set the exposure in manual mode so every shot matches. (Before 0.8.1 the series stopped live view first, so the lens didn't move and every shot came out the same.)
 
 ## Lens Test
+
+![Lens Test with the chart button and the apertures chosen for a series](docs/screenshots/lens-test.png)
 
 Measures how sharp a lens is in the centre, halfway out and in the corners, at each aperture, and how much darker the middle and the corners are.
 
@@ -142,6 +168,8 @@ RAW files are read with sharpening and noise reduction off. The numbers compare 
 
 ## Pixel Shift
 
+![Pixel Shift with motion correction, exposure and saving settings](docs/screenshots/pixel-shift.png)
+
 Merges a Pentax Pixel Shift photo into one full-colour picture. With Pixel Shift Resolution on, the camera takes four frames, moving the sensor one pixel between them, so every point is seen through red, blue and two green filters. Putting them together gives each pixel its own red, green and blue with no demosaicing, so fine detail and colour are cleaner than in a single shot. The camera saves all four frames in one PEF or DNG file.
 
 - **From the camera:** with the camera in Pentax control mode and **Merge each new shot** on, each Pixel Shift RAW file is merged as it arrives. Shoot from the camera or with **Shoot** (⌘↩). JPEGs and ordinary shots are left alone.
@@ -154,6 +182,8 @@ Merged pictures are saved as 16-bit TIFF files (LZW, sRGB) in a **Pixel Shift** 
 The frames are read with LibRaw. The order the sensor moved in is found from the picture itself; when the picture is too plain to tell, LibRaw's order for Pentax is used.
 
 ## Star Focus Meter
+
+![Star Focus Meter with the star size chart, test shots and Find Best Focus](docs/screenshots/star-focus-meter.png)
 
 Helps you focus on stars at night. It shows one number, the half-flux radius of the stars in a box you draw: the radius in pixels that holds half of each star's light, as a median over the stars. It falls as the stars get sharper, so focus is best where it is smallest. A graph shows every reading, so the low point is easy to see while you turn the ring or step focus.
 
@@ -213,6 +243,7 @@ They include a full connect, shoot and download run against a simulated camera, 
   - `Camera/CameraSession.swift`: the one object that owns the camera connection, so only one thing sends commands at a time. Every tool goes through it.
   - `Tools/`: one folder per tool (`Tether/`, `LiveView/`, `CameraInfo/`, `HotPixels/`, `DustCheck/`, `HealthLog/`, `AFFineTune/`, `FilmScan/`, `FocusStack/`, `LensTest/`, `PixelShift/`, `StarFocus/`), and `Shared/` for reading photos into pixels.
   - `Viewer/`: the viewer window, folder watching and image decoding.
+- `docs/screenshots/`: one screenshot per tool, used in this README.
 
 ## Distribution and signing
 
