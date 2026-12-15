@@ -31,6 +31,18 @@ private func skyFrame(width: Int, height: Int, base: Double = 180, falloff: Doub
     return values
 }
 
+/// Linear values (0 to 255) as 8-bit sRGB RGBA, as a photo is handed over.
+private func srgbRGBA(_ linear: [UInt8]) -> [UInt8] {
+    var rgba = [UInt8](repeating: 255, count: linear.count * 4)
+    for i in 0..<linear.count {
+        let x = Double(linear[i]) / 255
+        let e = x <= 0.0031308 ? x * 12.92 : 1.055 * pow(x, 1 / 2.4) - 0.055
+        let v = UInt8(max(0, min(255, (e * 255).rounded())))
+        rgba[4 * i] = v; rgba[4 * i + 1] = v; rgba[4 * i + 2] = v
+    }
+    return rgba
+}
+
 private func near(_ spot: DustSpot, _ x: Int, _ y: Int, within: Int = 3) -> Bool {
     abs(spot.x - x) <= within && abs(spot.y - y) <= within
 }
@@ -102,7 +114,7 @@ final class DustFinderTests: XCTestCase {
         XCTAssertTrue(shadow.largeAreas > 0)
         XCTAssertTrue(shadow.looksBusy)
 
-        let dark = DustFinder.scan(values: skyFrame(width: 600, height: 400, base: 30), width: 600, height: 400)
+        let dark = DustFinder.scan(values: skyFrame(width: 600, height: 400, base: 5), width: 600, height: 400)
         XCTAssertTrue(dark.looksTooDark)
 
         let white = DustFinder.scan(values: [UInt8](repeating: 255, count: 600 * 400), width: 600, height: 400)
@@ -113,13 +125,28 @@ final class DustFinderTests: XCTestCase {
     func testRGBAGivesTheSameSpots() {
         let width = 600, height = 400
         let values = skyFrame(width: width, height: height, spots: [(150, 100, 8, 10), (420, 260, 5, 6)])
-        var rgba = [UInt8](repeating: 255, count: width * height * 4)
-        for i in 0..<(width * height) {
-            rgba[4 * i] = values[i]; rgba[4 * i + 1] = values[i]; rgba[4 * i + 2] = values[i]
-        }
         let fromValues = DustFinder.scan(values: values, width: width, height: height)
-        let fromRGBA = DustFinder.scan(rgba: rgba, width: width, height: height)
-        XCTAssertEqual(fromRGBA.spots, fromValues.spots)
+        let fromRGBA = DustFinder.scan(rgba: srgbRGBA(values), width: width, height: height)
+        XCTAssertEqual(fromRGBA.spots.count, fromValues.spots.count)
+        guard fromRGBA.spots.count == fromValues.spots.count else { return }
+        for (a, b) in zip(fromRGBA.spots, fromValues.spots) {
+            XCTAssertTrue(near(a, b.x, b.y, within: 2), "\(a) and \(b)")
+            XCTAssertTrue(abs(a.depth - b.depth) < 1, "\(a.depth) and \(b.depth)")
+        }
+    }
+
+    func testDepthIsAShareOfTheLightNearWhite() {
+        // A spot that blocks 10 % of the light on a nearly white sky. In
+        // sRGB values it is only about 4 to 5 % darker.
+        let width = 600, height = 400
+        let values = skyFrame(width: width, height: height, base: 215, falloff: 0.1, spots: [(300, 200, 10, 10)])
+        let scan = DustFinder.scan(rgba: srgbRGBA(values), width: width, height: height)
+        XCTAssertEqual(scan.spots.count, 1)
+        guard let spot = scan.spots.first else { return }
+        XCTAssertTrue(near(spot, 300, 200))
+        XCTAssertTrue(abs(spot.depth - 10) < 1.5, "depth \(spot.depth)")
+        XCTAssertTrue(scan.usable)
+        XCTAssertEqual(DustFinder.depthScale, "light")
     }
 
     func testCompareFindsNewStillAndGone() {

@@ -34,19 +34,31 @@ struct DustCheckRecord: Codable, Identifiable, Sendable, Equatable {
     var rendering: String? = nil
     /// Which body, from 0.9.6. nil on older checks and photos without a serial.
     var bodyID: String? = nil
+    /// "light" from 0.9.7: spot depths are a share of the light. Missing on
+    /// older checks, whose depths were measured on sRGB-encoded values.
+    var depthScale: String? = nil
 
     var verdict: DustVerdict { DustVerdict(spots) }
 
     /// How the photo was measured. Only checks measured the same way are
     /// compared: RAW checks from before 0.9.5 went through Apple's tone curve,
-    /// so their spot depths differ from linear ones.
+    /// and checks from before 0.9.7 measured depths on sRGB-encoded values,
+    /// so their spot depths differ from later ones.
     var measurement: String {
-        if let rendering { return rendering }
-        return ImageFormats.isRaw(URL(fileURLWithPath: photoName)) ? RawRendering.camera.rawValue : "file"
+        let base = rendering
+            ?? (ImageFormats.isRaw(URL(fileURLWithPath: photoName)) ? RawRendering.camera.rawValue : "file")
+        if let depthScale { return base + "/" + depthScale }
+        return base
     }
 
     /// A RAW check measured the way builds before 0.9.5 did.
-    var measuredBeforeLinear: Bool { measurement == RawRendering.camera.rawValue }
+    var measuredBeforeLinear: Bool {
+        rendering == nil && ImageFormats.isRaw(URL(fileURLWithPath: photoName))
+    }
+
+    /// A check whose spot depths were measured on sRGB-encoded values, as
+    /// builds before 0.9.7 did.
+    var measuredBeforeLinearDepths: Bool { depthScale == nil }
 
     func count(_ grade: DustGrade) -> Int { spots.filter { $0.grade == grade }.count }
 
@@ -193,7 +205,8 @@ final class DustCheckModel: ObservableObject {
                                      sensitivity: sensitivity.title, threshold: scan.threshold,
                                      brightness: scan.brightness, truncated: scan.truncated, spots: scan.spots,
                                      rendering: ImageFormats.isRaw(url) ? dustCheckRendering.rawValue : nil,
-                                     bodyID: outcome.facts.bodyID)
+                                     bodyID: outcome.facts.bodyID,
+                                     depthScale: DustFinder.depthScale)
         session?.bodies.note(record.bodyID, model: model)
         latest = record
         enhanced = DustCheckModel.grayImage(scan.enhanced, width: scan.enhancedWidth, height: scan.enhancedHeight)
@@ -258,7 +271,7 @@ final class DustCheckModel: ObservableObject {
     }
 
     /// True when `record` has no earlier check to compare with only because
-    /// the earlier ones were measured differently (before 0.9.5).
+    /// the earlier ones were measured differently (before 0.9.5 or 0.9.7).
     func onlyEarlierChecksMeasuredDifferently(_ record: DustCheckRecord) -> Bool {
         guard comparison == nil, latest == record else { return false }
         return history.contains {

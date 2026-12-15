@@ -1,8 +1,18 @@
-# Trying 0.9.6 with a camera
+# Trying 0.9.7 with a camera
 
 A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6, Sensor Dust Check in 0.8 and Camera Health Log in 0.9. The camera clock from 0.7 and Focus Stacking (0.8.4) were checked on a KP, and Lens Test (0.9.2), Sensor Dust Check and Camera Health Log on a K-1. Star Focus Meter is the one tool still to be tried with a camera, and version 1.0 waits on it. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
-Before you start: `swift run RunTests` should end with "All 139 tests passed".
+Before you start: `swift run RunTests` should end with "All 140 tests passed".
+
+## Sensor Dust Check depths as a share of light (new in 0.9.7)
+
+Spot depths are now the share of light a spot blocks, so the same spot reads about twice as deep as in 0.9.5 and 0.9.6. The grade limits (dark from 12 %, noticeable from 5 %) haven't been changed yet, so more spots will come out dark or noticeable until they are tuned. Expect them to end up near dark from about 25 % and noticeable from about 10 %.
+
+1. Take a check as before (f/16 to f/22, about +1 EV, RAW+JPEG) on the K-1.
+2. Check it says earlier checks were measured differently, and that the History marks 0.9.5 and 0.9.6 checks "before 0.9.7".
+3. Pick a few spots you can see in the photo and note each one's depth and whether it shows at f/8 to f/11, only at f/16 and smaller, or hardly at all. Those notes set the new limits.
+4. Note whether it says the photo is too dark or nearly white. The limits are meant to match 0.9.6's.
+5. Take a second check and check it is compared with the first new one.
 
 ## One history per camera body (new in 0.9.6)
 

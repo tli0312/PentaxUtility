@@ -83,7 +83,7 @@ public struct DustScan: Sendable, Equatable {
     public var spots: [DustSpot]
     /// How much darker a spot had to be to count, in percent.
     public var threshold: Double
-    /// Mean brightness of the photo, 0 to 255.
+    /// Mean brightness of the photo in linear light, 0 to 255.
     public var brightness: Double
     /// How uneven the photo is once the shading is taken out, in percent.
     /// A plain sky or wall gives well under 1.
@@ -98,8 +98,10 @@ public struct DustScan: Sendable, Equatable {
     public var enhancedWidth: Int
     public var enhancedHeight: Int
 
-    public var looksTooDark: Bool { brightness < 50 }
-    public var looksClipped: Bool { brightness > 245 }
+    /// In linear light: 8 is about 50 and 233 about 245 in 8-bit sRGB values,
+    /// the limits builds before 0.9.7 used on encoded values.
+    public var looksTooDark: Bool { brightness < 8 }
+    public var looksClipped: Bool { brightness > 233 }
     /// The photo isn't plain enough for a fair count.
     public var looksBusy: Bool { texture > 2 || largeAreas > 0 }
     /// Whether the result is fair enough to keep in the history.
@@ -116,6 +118,16 @@ public enum DustFinder {
     public static let maximumCount = 500
     /// The longer edge of the working copy, in pixels.
     public static let workingSize = 1600
+    /// Spot depths are a share of the light from 0.9.7. Builds before it
+    /// measured them on 8-bit sRGB values, where a spot that blocks 10 % of
+    /// the light near white reads only about 4 to 5 % darker.
+    public static let depthScale = "light"
+
+    /// 8-bit sRGB value to linear light, 0 to 1.
+    static let linearTable: [Float] = (0..<256).map { (i: Int) -> Float in
+        let v = Float(i) / 255
+        return v <= 0.04045 ? v / 12.92 : powf((v + 0.055) / 1.055, 2.4)
+    }
 
     public enum Sensitivity: Int, CaseIterable, Sendable {
         case low, medium, high
@@ -134,7 +146,9 @@ public enum DustFinder {
         var spreads: Double { [6, 5, 4][rawValue] }
     }
 
-    /// `rgba` is 8-bit RGBA, row by row.
+    /// `rgba` is 8-bit sRGB RGBA, row by row. It is turned back into linear
+    /// light before measuring, so a spot's depth is the share of light it
+    /// blocks.
     public static func scan(rgba: [UInt8], width: Int, height: Int, sensitivity: Sensitivity = .medium) -> DustScan {
         let factor = binFactor(width: width, height: height)
         let bw = width / factor, bh = height / factor
@@ -142,19 +156,23 @@ public enum DustFinder {
             return empty(width: width, height: height)
         }
         var binned = [Float](repeating: 0, count: bw * bh)
-        let scale = 1 / Float(factor * factor * 1000)
+        // Linear luma on the 0 to 255 scale the search expects.
+        let scale = 255 / Float(factor * factor)
+        let lin = linearTable
         rgba.withUnsafeBufferPointer { p in
-            for by in 0..<bh {
-                for bx in 0..<bw {
-                    var sum = 0
-                    for y in (by * factor)..<(by * factor + factor) {
-                        var i = (y * width + bx * factor) * 4
-                        for _ in 0..<factor {
-                            sum += 299 * Int(p[i]) + 587 * Int(p[i + 1]) + 114 * Int(p[i + 2])
-                            i += 4
+            lin.withUnsafeBufferPointer { t in
+                for by in 0..<bh {
+                    for bx in 0..<bw {
+                        var sum: Float = 0
+                        for y in (by * factor)..<(by * factor + factor) {
+                            var i = (y * width + bx * factor) * 4
+                            for _ in 0..<factor {
+                                sum += 0.2126 * t[Int(p[i])] + 0.7152 * t[Int(p[i + 1])] + 0.0722 * t[Int(p[i + 2])]
+                                i += 4
+                            }
                         }
+                        binned[by * bw + bx] = sum * scale
                     }
-                    binned[by * bw + bx] = Float(sum) * scale
                 }
             }
         }
@@ -162,7 +180,8 @@ public enum DustFinder {
                     width: width, height: height, sensitivity: sensitivity)
     }
 
-    /// `values` is the brightness of each pixel, row by row.
+    /// `values` is the brightness of each pixel, row by row, already in
+    /// linear light (proportional to the light, 0 to 255).
     public static func scan(values: [UInt8], width: Int, height: Int, sensitivity: Sensitivity = .medium) -> DustScan {
         let factor = binFactor(width: width, height: height)
         let bw = width / factor, bh = height / factor
@@ -297,10 +316,11 @@ public enum DustFinder {
         }
 
         // 5. A picture with the contrast raised: 0 % darker is light grey,
-        // 8 % darker is near black.
+        // 16 % less light is near black (about 8 % darker in sRGB values,
+        // as before 0.9.7).
         var enhanced = [UInt8](repeating: 0, count: n)
         for i in 0..<n {
-            let v = 200 - depth[i] * 2000
+            let v = 200 - depth[i] * 1000
             enhanced[i] = UInt8(max(0, min(255, v)))
         }
 

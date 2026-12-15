@@ -62,6 +62,7 @@ await runTest("DustFinderTests.testFalloffAndGradientAloneFindNothing") { DustFi
 await runTest("DustFinderTests.testLargePhotoIsMeasuredSmallButReportedFullSize") { DustFinderTests().testLargePhotoIsMeasuredSmallButReportedFullSize() }
 await runTest("DustFinderTests.testBusyDarkAndBrightPhotosAreFlagged") { DustFinderTests().testBusyDarkAndBrightPhotosAreFlagged() }
 await runTest("DustFinderTests.testRGBAGivesTheSameSpots") { DustFinderTests().testRGBAGivesTheSameSpots() }
+await runTest("DustFinderTests.testDepthIsAShareOfTheLightNearWhite") { DustFinderTests().testDepthIsAShareOfTheLightNearWhite() }
 await runTest("DustFinderTests.testCompareFindsNewStillAndGone") { DustFinderTests().testCompareFindsNewStillAndGone() }
 await runTest("DustFinderTests.testGradesAndVerdict") { DustFinderTests().testGradesAndVerdict() }
 await runTest("DustFinderTests.testTinyOrShortInputDoesNotCrash") { DustFinderTests().testTinyOrShortInputDoesNotCrash() }
@@ -147,5 +148,5 @@ await runTest("LensTestReportTests.testDarkPaperIsCalledUnderexposed") { LensTes
 await runTest("LensTestReportTests.testShutterFollowsTheAperture") { LensTestReportTests().testShutterFollowsTheAperture() }
 
 let failures = TestLog.shared.failureCount
-print(failures == 0 ? "All 139 tests passed" : "\(failures) checks failed")
+print(failures == 0 ? "All 140 tests passed" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)

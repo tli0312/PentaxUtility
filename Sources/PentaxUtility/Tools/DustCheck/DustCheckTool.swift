@@ -184,7 +184,7 @@ struct DustCheckTool: View {
                         } else if model.onlyEarlierChecksMeasuredDifferently(record) {
                             GridRow(alignment: .top) {
                                 Text("Earlier checks").foregroundStyle(.secondary)
-                                Text("They were measured with Apple's tone curve, before 0.9.5, so spot depths differ and this check isn't compared with them. Your next check will be.")
+                                Text("They were measured differently, before 0.9.7, so spot depths differ and this check isn't compared with them. Your next check will be.")
                                     .font(.callout)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
@@ -314,6 +314,11 @@ struct DustCheckTool: View {
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .help("Measured with Apple's tone curve, as builds before 0.9.5 did. Newer checks aren't compared with it.")
+                        } else if record.measuredBeforeLinearDepths {
+                            Text("before 0.9.7")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .help("Spot depths were measured on sRGB values, as builds before 0.9.7 did. Newer checks aren't compared with it.")
                         }
                         Spacer()
                         Button("Show") { model.show(record) }
