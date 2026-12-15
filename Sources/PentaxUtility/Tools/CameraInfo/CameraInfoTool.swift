@@ -125,7 +125,14 @@ struct CameraInfoTool: View {
             let free = ByteCountFormatter.string(fromByteCount: Int64(clamping: card.freeBytes), countStyle: .file)
             let total = ByteCountFormatter.string(fromByteCount: Int64(clamping: card.maxCapacity), countStyle: .file)
             var line = "\(name): \(free) free of \(total)"
-            if let images = card.freeImages { line += ", about \(images.formatted()) more photos" }
+            switch card.photosLeft(typicalPhotoBytes: info.knownModel?.typicalRawBytes) {
+            case .camera(let count):
+                line += ", about \(count.formatted()) more photos"
+            case .estimate(let count):
+                line += ", roughly \(count.formatted()) more RAW photos (estimated from the free space)"
+            case nil:
+                break
+            }
             if card.isReadOnly { line += ", locked" }
             return line
         }

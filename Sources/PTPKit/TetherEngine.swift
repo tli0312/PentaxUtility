@@ -794,8 +794,13 @@ public actor TetherEngine {
                 guard StorageInfo.hasMedia(id) else { emptySlots += 1; continue }
                 do {
                     let info = try StorageInfo(id: id, try await camera.storageInfoBytes(id))
+                    let sizes = "\(info.freeBytes / 1_048_576) MB free of \(info.maxCapacity / 1_048_576) MB, \(info.freeImages.map(String.init) ?? "-") photos"
+                    if info.isPlaceholder {
+                        log(String(format: "Storage 0x%08X: ", id) + "not a real card (" + sizes + "), left out")
+                        continue
+                    }
                     storages.append(info)
-                    log(String(format: "Storage 0x%08X: ", id) + "\(info.storageDescription), \(info.freeBytes / 1_048_576) MB free of \(info.maxCapacity / 1_048_576) MB, \(info.freeImages.map(String.init) ?? "-") photos")
+                    log(String(format: "Storage 0x%08X: ", id) + "\(info.storageDescription), " + sizes)
                 } catch {
                     log(String(format: "GetStorageInfo 0x%08X failed: ", id) + "\(error)")
                 }

@@ -50,6 +50,20 @@ public struct PentaxModel: Sendable, Equatable {
 
     public static let usbVendorID = 0x25FB
 
+    /// About how big one RAW file from this body is, for estimating how many
+    /// more photos fit on a card: roughly 1.4 MB per megapixel, the top of what
+    /// K-1 (46 to 51 MB), KP (31 to 33 MB) and K-3 Mark III (33 to 35 MB) files
+    /// measured. nil for a body without a figure.
+    public var typicalRawBytes: UInt64? {
+        guard let megapixels = PentaxModel.megapixels[name] else { return nil }
+        return UInt64(megapixels * 1_400_000)
+    }
+
+    static let megapixels: [String: Double] = [
+        "K-1 Mark II": 36.4, "K-1": 36.4, "KP": 24.3, "K-3 Mark III Monochrome": 25.7,
+        "K-3 Mark III": 25.7, "K-70": 24.2, "KF": 24.2, "645Z": 51.4, "K-3": 24.3,
+    ]
+
     /// Model numbers and focus families as published by the libgphoto2 Pentax
     /// research fork (docs/pentax). The K-1, KP and K-3 Mark III rows were
     /// confirmed on hardware with PentaxTether 0.1.1 on 12 December 2026

@@ -2,13 +2,13 @@
 
 Native Apple silicon tools for Pentax cameras on macOS. No Java, no Rosetta and no driver: it talks to the camera over USB through macOS's own Image Capture framework (ImageCaptureCore).
 
-Version 0.9.3 (development) · macOS 14 Sonoma or later · arm64 · unsigned by default · GPLv3
+Version 0.9.4 (development) · macOS 14 Sonoma or later · arm64 · unsigned by default · GPLv3
 
 PentaxUtility grew out of PentaxTether and Tether Viewer, and puts both in one app. The main window has a sidebar of tools. The first ten tools are built: Tether, Live View, Camera Info, Hot Pixel Check, Star Focus Meter, AF Fine-Tune Helper, Film Scanning, Focus Stacking, Lens Test and Pixel Shift, and the viewer is a window of the app. Sensor Dust Check came in 0.8 and Camera Health Log in 0.9.
 
 ## Status: 0.9, camera health log
 
-0.0.1 moved the PentaxTether 0.1.2 code into the new app. 0.1 added Live View and Camera Info, which were checked with a camera. 0.2 added Hot Pixel Check and AF Fine-Tune Helper, which were checked with a camera. 0.3 added Film Scanning, which was tried with film. 0.4 added Focus Stacking and Lens Test, not yet tried with a camera. 0.5 added Pixel Shift, which merges the camera's four frames itself. 0.6 added Star Focus Meter, the last of the first ten tools. 0.7 added setting the camera's clock from the Mac, in Camera Info, which was checked on a KP. 0.8 adds Sensor Dust Check, 0.8.1 fixes focus not moving in Focus Stacking, Star Focus Meter's sweep and the AF Fine-Tune Helper, 0.8.2 makes Focus Stacking's range buttons move exactly as far as the series does, 0.8.3 has Focus Stacking check in live view whether each move holds through the shot, and 0.8.4 splits larger gaps into even moves the KP accepts; Focus Stacking then worked on a KP, with 12 steps between shots a good fit. 0.9 adds Camera Health Log, and 0.9.1 fixes a test shot getting stuck in AF Fine-Tune Helper when the camera starts sending the file over. 0.9.2 fixes Lens Test leaving most apertures blank when the camera is in M: the shutter speed now follows each aperture, darker shots are still measured and named as underexposed, Pixel Shift files are recognised, and each measurement is logged. Lens Test 0.9.2 then worked on a K-1. 0.9.3 tries not to wait for macOS to read a full memory card before connecting. Pixel Shift merging worked with a KP file. Star Focus Meter, Sensor Dust Check and Camera Health Log are still to be tried with a camera. [docs/TESTING.md](docs/TESTING.md) lists what to try.
+0.0.1 moved the PentaxTether 0.1.2 code into the new app. 0.1 added Live View and Camera Info, which were checked with a camera. 0.2 added Hot Pixel Check and AF Fine-Tune Helper, which were checked with a camera. 0.3 added Film Scanning, which was tried with film. 0.4 added Focus Stacking and Lens Test, not yet tried with a camera. 0.5 added Pixel Shift, which merges the camera's four frames itself. 0.6 added Star Focus Meter, the last of the first ten tools. 0.7 added setting the camera's clock from the Mac, in Camera Info, which was checked on a KP. 0.8 adds Sensor Dust Check, 0.8.1 fixes focus not moving in Focus Stacking, Star Focus Meter's sweep and the AF Fine-Tune Helper, 0.8.2 makes Focus Stacking's range buttons move exactly as far as the series does, 0.8.3 has Focus Stacking check in live view whether each move holds through the shot, and 0.8.4 splits larger gaps into even moves the KP accepts; Focus Stacking then worked on a KP, with 12 steps between shots a good fit. 0.9 adds Camera Health Log, and 0.9.1 fixes a test shot getting stuck in AF Fine-Tune Helper when the camera starts sending the file over. 0.9.2 fixes Lens Test leaving most apertures blank when the camera is in M: the shutter speed now follows each aperture, darker shots are still measured and named as underexposed, Pixel Shift files are recognised, and each measurement is logged. Lens Test 0.9.2 then worked on a K-1. 0.9.3 tries not to wait for macOS to read a full memory card before connecting, and 0.9.4 fixes Camera Info listing cards that aren't there and an impossible count of photos left. Pixel Shift merging worked with a KP file. Star Focus Meter, Sensor Dust Check and Camera Health Log are still to be tried with a camera. [docs/TESTING.md](docs/TESTING.md) lists what to try.
 
 | Tool | Status |
 | --- | --- |
@@ -48,7 +48,7 @@ The histogram comes from the live view frame, which the camera has already proce
 
 ## Camera Info
 
-From the camera: model, firmware, whether Pentax control mode is on, battery level and the memory cards (free space and about how many more photos). The serial number is never shown or logged. Run Camera Check saves the full read-only report as before.
+From the camera: model, firmware, whether Pentax control mode is on, battery level and the memory cards (free space and about how many more photos). The camera's own count of photos left is shown only when it makes sense for the free space; otherwise the app estimates it from a typical RAW file for that body and says so. Extra entries some bodies list that aren't real cards (a K-1 lists four for its two slots) are left out. The serial number is never shown or logged. Run Camera Check saves the full read-only report as before.
 
 Clock: the camera's date and time beside the Mac's, and how far apart they are. **Set to Mac Time** sets the camera to the Mac's local time, to the second, and reads it back; **Set it each time a camera connects** does that on every connection, so each body you plug in is put right. The camera's own time zone, daylight saving and World Time settings are left alone. It uses the standard PTP DateTime property; a body that doesn't offer it over USB says so.
 
@@ -185,7 +185,7 @@ You need the Xcode Command Line Tools (or full Xcode). If `swift --version` does
 bash scripts/make-dmg.sh
 ```
 
-This builds `build/PentaxUtility.app` (arm64, ad-hoc signed) and `build/PentaxUtility-0.9.3.dmg`. To build only the app, run `bash scripts/build-app.sh`. The first build compiles LibRaw (in `ThirdParty/LibRaw`) as well, so it takes a few minutes longer than later ones.
+This builds `build/PentaxUtility.app` (arm64, ad-hoc signed) and `build/PentaxUtility-0.9.4.dmg`. To build only the app, run `bash scripts/build-app.sh`. The first build compiles LibRaw (in `ThirdParty/LibRaw`) as well, so it takes a few minutes longer than later ones.
 
 To run the tests:
 

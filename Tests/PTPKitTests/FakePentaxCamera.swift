@@ -102,11 +102,13 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
         case PTPCode.getDevicePropDesc:
             return propDesc(UInt16(op.params[0]))
         case PTPCode.getStorageIDs:
-            // Slot 1 has a card, slot 2 is empty.
+            // Slot 1 has a card, slot 2 is empty, and a third entry is one of
+            // the extra entries a K-1 lists that isn't a real card.
             var w = ByteWriter()
-            w.u32(2); w.u32(0x0001_0001); w.u32(0x0002_0000)
+            w.u32(3); w.u32(0x0001_0001); w.u32(0x0002_0000); w.u32(0x0003_0001)
             return ok(w.bytes)
         case PTPCode.getStorageInfo:
+            if op.params.first == 0x0003_0001 { return ok(CameraInfoDatasetTests.k1Placeholder) }
             guard op.params.first == 0x0001_0001 else { return PTPResult(code: 0x2008) } // InvalidStorageID
             return ok(FakePentaxCamera.storageInfo())
         case PTPCode.getDevicePropValue:

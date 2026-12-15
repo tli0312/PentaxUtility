@@ -1,8 +1,15 @@
-# Trying 0.9.3 with a camera
+# Trying 0.9.4 with a camera
 
 A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6, Sensor Dust Check in 0.8 and Camera Health Log in 0.9, and these are still to be tried. The camera clock from 0.7 and Focus Stacking (0.8.4) were checked on a KP. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
-Before you start: `swift run RunTests` should end with "All 127 tests passed".
+Before you start: `swift run RunTests` should end with "All 129 tests passed".
+
+## Camera Info memory cards (new in 0.9.4)
+
+1. Open Camera Info on the K-1 with both cards in. Check only SD1 and SD2 are listed, with no rows of odd characters and 70 TB.
+2. Check each card says roughly how many more RAW photos fit, marked as estimated, and that the numbers are in proportion to the free space (about 50 MB a photo on the K-1).
+3. On a KP, check the one card shows the same way and nothing else is listed.
+4. In the log, look for "not a real card" lines for the extra entries.
 
 ## Connecting with a full memory card (new in 0.9.3)
 

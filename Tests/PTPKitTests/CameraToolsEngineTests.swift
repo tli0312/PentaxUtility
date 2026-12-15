@@ -23,6 +23,61 @@ final class CameraInfoDatasetTests: XCTestCase {
         XCTAssertThrowsError(try StorageInfo(id: 1, [0, 0, 0]))
     }
 
+    /// The second K-1 card exactly as the camera reported it: 122 GB free and
+    /// 886,474 free shots, which is about 140 KB a photo.
+    static let k1SecondCard: [UInt8] = [
+        0x04, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x60, 0xC3, 0x1D, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x98, 0xC0, 0x1D, 0x00, 0x00, 0x00, 0xCA, 0x86, 0x0D, 0x00, 0x04, 0x53, 0x00, 0x44, 0x00, 0x32,
+        0x00, 0x00, 0x00, 0x00,
+    ]
+
+    /// One of the two extra entries a K-1 lists for its two slots, exactly as
+    /// the camera answered GetStorageInfo for it.
+    static let k1Placeholder: [UInt8] = [
+        0x04, 0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0xC0, 0xFF, 0xFF, 0xFF, 0x3F, 0x00, 0x00, 0x00, 0xC0,
+        0xFF, 0xFF, 0xFF, 0x3F, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x09, 0xE8, 0x00, 0xB3, 0x00, 0x86,
+        0x00, 0x42, 0x00, 0x54, 0x00, 0xB4, 0x00, 0x53, 0x00, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x01, 0x10, 0x02,
+    ]
+
+    func testPlaceholderStorage() throws {
+        let fake = try StorageInfo(id: 0x0003_0001, CameraInfoDatasetTests.k1Placeholder)
+        XCTAssertEqual(fake.maxCapacity, 0x3FFF_FFFF_C000)
+        XCTAssertEqual(fake.freeImages, 0)
+        XCTAssertTrue(fake.isPlaceholder)
+        let card = try StorageInfo(id: 0x0002_0001, CameraInfoDatasetTests.k1SecondCard)
+        XCTAssertEqual(card.storageDescription, "SD2")
+        XCTAssertFalse(card.isPlaceholder)
+        XCTAssertFalse(try StorageInfo(id: 0x0001_0001, FakePentaxCamera.storageInfo()).isPlaceholder)
+    }
+
+    func testPhotosLeft() throws {
+        let k1 = PentaxModel.identify(deviceModel: "PENTAX K-1", usbProductID: nil)?.typicalRawBytes
+        guard let k1 else { XCTFail("no typical RAW size for the K-1"); return }
+        XCTAssertTrue(k1 > 45_000_000 && k1 < 55_000_000)
+        // The camera's 886,474 makes no sense, so it's estimated: about 2,500.
+        let card = try StorageInfo(id: 0x0002_0001, CameraInfoDatasetTests.k1SecondCard)
+        XCTAssertEqual(card.photosLeft(typicalPhotoBytes: k1), .estimate(Int(127_785_238_528 / k1)))
+        XCTAssertEqual(card.photosLeft(typicalPhotoBytes: nil), nil)
+        // 20 GB free for 1234 shots is about 16 MB each, so the camera is believed.
+        let fake = try StorageInfo(id: 0x0001_0001, FakePentaxCamera.storageInfo())
+        XCTAssertEqual(fake.photosLeft(typicalPhotoBytes: k1), .camera(1234))
+        // The K-1 later reported 1,107 shots for 60 GB, about 55 MB each.
+        var later = card
+        later.freeBytes = 63_276_122_112
+        later.freeImages = 1107
+        XCTAssertEqual(later.photosLeft(typicalPhotoBytes: k1), .camera(1107))
+        // A full card: no shots left and a few MB free.
+        var full = card
+        full.freeBytes = 30_000_000
+        full.freeImages = 0
+        XCTAssertEqual(full.photosLeft(typicalPhotoBytes: k1), .camera(0))
+        // Not reported at all.
+        var silent = card
+        silent.freeImages = nil
+        XCTAssertEqual(silent.photosLeft(typicalPhotoBytes: k1), .estimate(Int(127_785_238_528 / k1)))
+    }
+
     func testBatteryReading() throws {
         var w = ByteWriter()
         w.u16(0x5001); w.u16(0x0002); w.u8(0); w.u8(100); w.u8(72); w.u8(1); w.u8(0); w.u8(100); w.u8(1)
@@ -161,6 +216,8 @@ final class CameraToolsEngineTests: XCTestCase {
         XCTAssertEqual(report?.storages.first?.freeImages, 1234)
         XCTAssertEqual(report?.emptySlots, 1)
         XCTAssertEqual(report?.storageReadable, true)
+        // The extra entry the K-1 lists is left out, not shown as a card.
+        XCTAssertTrue(log.text.contains("Storage 0x00030001: not a real card"))
 
         await engine.stop()
         await task.value

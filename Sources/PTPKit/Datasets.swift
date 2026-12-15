@@ -198,6 +198,50 @@ public struct StorageInfo: Sendable, Equatable {
 
     /// 0 read-write, 1 read-only without delete, 2 read-only with delete.
     public var isReadOnly: Bool { accessCapability != 0 }
+
+    /// True for an entry the camera lists that is not a real card. The K-1
+    /// lists four storage IDs for its two slots and the KP two for its one;
+    /// the extra ones answer GetStorageInfo with about 70 TB free of 70 TB
+    /// (0x3FFF_FFFF_C000 bytes), 0 free shots and a description of stray
+    /// bytes. No SD card is anywhere near that size.
+    public var isPlaceholder: Bool {
+        if maxCapacity >= StorageInfo.largestPlausibleCard || freeBytes > maxCapacity { return true }
+        return storageDescription.unicodeScalars.contains { $0.value < 0x20 || $0.value > 0x7E }
+    }
+
+    /// 16 TB: eight times the largest SDXC card.
+    public static let largestPlausibleCard: UInt64 = 16_000_000_000_000
+
+    /// How many more photos fit, from the camera when its count makes sense,
+    /// otherwise estimated from the free space and a typical RAW file.
+    public enum PhotosLeft: Sendable, Equatable {
+        case camera(Int)
+        case estimate(Int)
+    }
+
+    /// The camera's free shot count is only trusted when it works out to a
+    /// sensible size per photo. A K-1 reported 886,474 shots for 122 GB free
+    /// (about 140 KB each) and a KP 1,321,121 for 5 GB (about 4 KB each),
+    /// while the same K-1 reported 1,107 for 60 GB (about 55 MB each).
+    public func photosLeft(typicalPhotoBytes: UInt64?) -> PhotosLeft? {
+        if let images = freeImages {
+            if images == 0 {
+                if freeBytes < StorageInfo.smallestPlausiblePhoto * 100 { return .camera(0) }
+            } else {
+                let average = freeBytes / UInt64(images)
+                if average >= StorageInfo.smallestPlausiblePhoto && average <= StorageInfo.largestPlausiblePhoto {
+                    return .camera(Int(images))
+                }
+            }
+        }
+        guard let typical = typicalPhotoBytes, typical > 0 else { return nil }
+        return .estimate(Int(clamping: freeBytes / typical))
+    }
+
+    /// 2 MB: below even a small JPEG from these cameras.
+    public static let smallestPlausiblePhoto: UInt64 = 2_000_000
+    /// 300 MB: above a Pixel Shift RAW+JPEG from a 36 MP body.
+    public static let largestPlausiblePhoto: UInt64 = 300_000_000
 }
 
 /// Battery level from the standard BatteryLevel property (0x5001). The PTP

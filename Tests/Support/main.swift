@@ -23,6 +23,8 @@ await runTest("EngineTests.testDownloadFollowsTheCameraStartingTheFileOver") { t
 await runTest("EngineTests.testControlsAndSetting") { try await EngineTests().testControlsAndSetting() }
 await runTest("EngineTests.testUnknownModelFallsBackToBasicMode") { try await EngineTests().testUnknownModelFallsBackToBasicMode() }
 await runTest("CameraInfoDatasetTests.testStorageInfo") { try CameraInfoDatasetTests().testStorageInfo() }
+await runTest("CameraInfoDatasetTests.testPlaceholderStorage") { try CameraInfoDatasetTests().testPlaceholderStorage() }
+await runTest("CameraInfoDatasetTests.testPhotosLeft") { try CameraInfoDatasetTests().testPhotosLeft() }
 await runTest("CameraInfoDatasetTests.testBatteryReading") { try CameraInfoDatasetTests().testBatteryReading() }
 await runTest("CameraClockTests.testFormatAndParse") { CameraClockTests().testFormatAndParse() }
 await runTest("CameraClockTests.testBadClockTextIsRejected") { CameraClockTests().testBadClockTextIsRejected() }
@@ -135,5 +137,5 @@ await runTest("LensTestReportTests.testDarkPaperIsCalledUnderexposed") { LensTes
 await runTest("LensTestReportTests.testShutterFollowsTheAperture") { LensTestReportTests().testShutterFollowsTheAperture() }
 
 let failures = TestLog.shared.failureCount
-print(failures == 0 ? "All 127 tests passed" : "\(failures) checks failed")
+print(failures == 0 ? "All 129 tests passed" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)
