@@ -120,7 +120,7 @@ From 0.9.6, Camera Health Log, Hot Pixel Check and Sensor Dust Check keep a hist
 
 ## AF Fine-Tune Helper
 
-![AF Fine-Tune Helper set up to try -8, -4, 0, +4 and +8 with three shots each](docs/screenshots/af-fine-tune-helper.png)
+![AF Fine-Tune Helper after a K-1 series of -8 to +8 with three shots each: sharpest at -4, with Refine Around -4 and the sharpness chart](docs/screenshots/af-fine-tune-helper.png)
 
 Finds the AF Fine Adjustment value that gives the sharpest focus with a lens. The camera doesn't let a computer change that value, so you set it on the camera and the tool does the rest.
 
@@ -165,7 +165,7 @@ The camera has no focus distance it reports, so the range is counted in its own 
 
 ## Lens Test
 
-![Lens Test with the chart button and the apertures chosen for a series](docs/screenshots/lens-test.png)
+![Lens Test on a K-1 with a 35mm f/2: a series from f/2 to f/22, with the results table and the sharpness chart for the centre, middle and corners](docs/screenshots/lens-test.png)
 
 Measures how sharp a lens is in the centre, halfway out and in the corners, at each aperture, and how much darker the middle and the corners are.
 
@@ -194,9 +194,9 @@ The frames are read with LibRaw. The order the sensor moved in is found from the
 
 ## Star Focus Meter
 
-![Star Focus Meter with the star size chart, test shots and Find Best Focus](docs/screenshots/star-focus-meter.png)
+![Star Focus Meter on a K-1 with test shots, the star size graphed against the focus position, and Find Best Focus](docs/screenshots/star-focus-meter.png)
 
-Helps you focus on stars at night. It shows one number, the half-flux radius of the stars in a box you draw: the radius in pixels that holds half of each star's light, as a median over the stars. It falls as the stars get sharper, so focus is best where it is smallest. A graph shows every reading, so the low point is easy to see while you turn the ring or step focus.
+Helps you focus on stars at night. It shows one number, the half-flux radius of the stars in a box you draw: the radius in pixels that holds half of each star's light, as a median over the stars. It falls as the stars get sharper, so focus is best where it is smallest. A graph shows every reading, in the order taken (**Reading**) or against the focus position (**Focus position**), so the low point is easy to see while you turn the ring or step focus.
 
 - **The box:** drag on the picture to draw it around a few stars, away from the edges and from anything bright on the ground. **Whole Frame** measures everything. Green circles mark the stars measured; orange ones are clipped and are left out when enough others are measured.
 - **Live view:** with the camera in Pentax control mode, **Start Live View** and the number updates a few times a second. Live view is 720 × 480, so only bright stars register; point at one and draw the box around it.
