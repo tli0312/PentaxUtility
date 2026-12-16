@@ -40,11 +40,13 @@ public struct LensTestReport: Equatable, Sendable {
     public var paper: Double?
     /// Why nothing could be measured, when that happened.
     public var failure: String?
+    /// The ISO the photo was taken at, when the file says.
+    public var iso: Int?
 
     public init(name: String, aperture: String?, seconds: Double, centre: Double? = nil, middle: Double? = nil,
                 corner: Double? = nil, found: Int = 0, total: Int = LensZone.allCases.count,
                 unreadable: [LensZone] = [], noEdge: [LensZone] = [], pixelShift: Bool = false, paper: Double? = nil,
-                failure: String? = nil) {
+                failure: String? = nil, iso: Int? = nil) {
         self.name = name
         self.aperture = aperture
         self.seconds = seconds
@@ -58,7 +60,14 @@ public struct LensTestReport: Equatable, Sendable {
         self.pixelShift = pixelShift
         self.paper = paper
         self.failure = failure
+        self.iso = iso
     }
+
+    /// Above this ISO the noise lowers the measured sharpness and can hide
+    /// edges, so a lens test is best at ISO 100 to 400 with a longer shutter.
+    public static let highISO = 400
+
+    public var isHighISO: Bool { (iso ?? 0) > Self.highISO }
 
     /// White paper darker than this, in linear brightness, means the shot is
     /// well underexposed: a normal exposure puts it at about half or more.
@@ -99,6 +108,7 @@ public struct LensTestReport: Equatable, Sendable {
         if !unreadable.isEmpty { parts.append("pixels unreadable at the \(Self.places(unreadable))") }
         if paper != nil { parts.append("white paper at \(paperPercent) brightness" + (isTooDark ? ", underexposed" : "")) }
         if pixelShift { parts.append("Pixel Shift file") }
+        if isHighISO, let iso { parts.append("ISO \(iso), high for a lens test") }
         return parts.joined(separator: "; ")
     }
 
@@ -107,6 +117,7 @@ public struct LensTestReport: Equatable, Sendable {
         if let failure { return pixelShift ? "Pixel Shift file. \(failure)" : failure }
         var parts: [String] = []
         if isTooDark { parts.append("underexposed: the white paper is at \(paperPercent) brightness") }
+        if isHighISO, let iso { parts.append("ISO \(iso): noise can hide edges, so use ISO 100 to 400 and a longer shutter") }
         if pixelShift { parts.append("Pixel Shift file") }
         if !unreadable.isEmpty {
             parts.append("couldn't read \(unreadable.count) of \(total) places")

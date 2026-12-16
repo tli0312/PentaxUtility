@@ -392,7 +392,7 @@ final class LensTestModel: ObservableObject {
 
         func failed(_ why: String) -> MeasureOutcome {
             let report = LensTestReport(name: name, aperture: label, seconds: Date().timeIntervalSince(started),
-                                        pixelShift: pixelShift, failure: why)
+                                        pixelShift: pixelShift, failure: why, iso: facts.iso)
             let result = LensShotResult(url: url, aperture: label, fNumber: facts.fNumber, lens: facts.lens,
                                         focalLength: facts.focalLength, model: facts.model, bodyID: facts.bodyID,
                                         pictureHeight: 0, zones: [], report: report)
@@ -443,7 +443,7 @@ final class LensTestModel: ObservableObject {
                                     corner: LensShotResult.sharpness(zones, .corner),
                                     found: found, total: LensZone.allCases.count,
                                     unreadable: unreadable, noEdge: noEdge, pixelShift: pixelShift,
-                                    paper: zones.first(where: { $0.zone == .centre })?.brightness)
+                                    paper: zones.first(where: { $0.zone == .centre })?.brightness, iso: facts.iso)
         let result = LensShotResult(url: url, aperture: label, fNumber: facts.fNumber, lens: facts.lens,
                                     focalLength: facts.focalLength, model: facts.model, bodyID: facts.bodyID,
                                     pictureHeight: height, zones: zones, report: report)

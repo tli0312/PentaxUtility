@@ -37,7 +37,7 @@ struct LensTestTool: View {
 
     private var intro: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Print the chart, mount it flat, and fill the frame with it, square to the camera on a tripod. For light falloff, light the chart evenly, or shoot an evenly lit white wall. The numbers compare your own lenses and apertures under the same setup; they aren't lab figures.")
+            Text("Print the chart, mount it flat, and fill the frame with it, square to the camera on a tripod, at ISO 100 to 400. For light falloff, light the chart evenly, or shoot an evenly lit white wall. The numbers compare your own lenses and apertures under the same setup; they aren't lab figures.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

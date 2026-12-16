@@ -39,11 +39,30 @@ public enum SlantedEdge {
         var rms: Double
         var contrast: Double
         var sign: Float
+        /// The rows that follow the edge; the rest are left out of the profile.
+        var rows: [Bool]
         var score: Double { contrast / (rms + 0.05) }
     }
 
+    /// The share of rows that may be left out of an edge, for a speck of
+    /// dust, a flaw in the print or a burst of noise.
+    static let looseRows = 8
+    /// Slopes smaller than this many noise spreads count as noise.
+    static let noiseSpreads: Float = 3
+    /// The most an edge may bend, in pixels between its middle and its ends,
+    /// and the most its rows may stray from the line on average.
+    static let maximumBend = 1.0
+    static let maximumStray = 1.5
+
     /// Finds one leaning, roughly up-and-down edge crossing a square window
     /// of `n` × `n` values. Returns nil when there isn't exactly one clean edge.
+    ///
+    /// Before 0.9.9 every row had to pass, with every rising slope in it
+    /// counted. Sharp shots of the chart in linear light showed the paper's
+    /// grain and the noise, which spoiled one row or another, so the sharpest
+    /// places were the ones left without an edge. Now slopes within the noise
+    /// are left out, a few stray rows are allowed, and straightness is judged
+    /// by how much the edge bends rather than by how ragged its rows are.
     static func fit(_ w: [Float], n: Int) -> Fit? {
         guard n >= 16, w.count >= n * n else { return nil }
         var deriv = [Float](repeating: 0, count: n * n)
@@ -57,61 +76,124 @@ public enum SlantedEdge {
             }
         }
         let sign: Float = total >= 0 ? 1 : -1
-        var centres = [Double](repeating: 0, count: n)
-        var light = 0.0, dark = 0.0
-        let side = max(2, n / 16)
+        // The noise in the slope: most of a window is plain paper or square,
+        // so the middle slope of a sample is noise.
+        var sample: [Float] = []
+        sample.reserveCapacity(n * n / 5 + n)
         for y in 0..<n {
             let row = y * n
-            var sum = 0.0, moment = 0.0
-            for x in 1..<(n - 1) {
-                let d = Double(max(0, deriv[row + x] * sign))
-                sum += d
-                moment += d * Double(x)
+            var x = 1 + y % 5
+            while x < n - 1 {
+                sample.append(abs(deriv[row + x]))
+                x += 5
             }
-            guard sum > 1e-6 else { return nil }
-            let c = moment / sum
-            // Nearly all the change in this row must sit close to the edge,
-            // or there is a second edge or texture in the window.
-            var near = 0.0
-            let reach = max(6, n / 8)
-            let lo = max(1, Int(c) - reach), hi = min(n - 2, Int(c) + reach)
-            if lo <= hi { for x in lo...hi { near += Double(max(0, deriv[row + x] * sign)) } }
-            guard near >= 0.8 * sum else { return nil }
-            centres[y] = c
+        }
+        sample.sort()
+        let cut = sample.isEmpty ? 0 : noiseSpreads * 1.4826 * sample[sample.count / 2]
+
+        var centres = [Double](repeating: 0, count: n)
+        var rows = [Bool](repeating: false, count: n)
+        let allowed = n / looseRows
+        var missing = 0
+        var light = 0.0, dark = 0.0
+        let side = max(2, n / 16)
+        let reach = max(6, n / 8)
+        for y in 0..<n {
+            let row = y * n
             for x in 0..<side {
                 dark += Double(w[row + x])
                 light += Double(w[row + n - 1 - x])
             }
+            var sum = 0.0, moment = 0.0
+            for x in 1..<(n - 1) {
+                let d = Double(max(0, deriv[row + x] * sign - cut))
+                sum += d
+                moment += d * Double(x)
+            }
+            var good = false
+            if sum > 1e-9 {
+                let c = moment / sum
+                // Nearly all the change in this row must sit close to the edge,
+                // or there is a second edge or texture in it.
+                var near = 0.0
+                let lo = max(1, Int(c) - reach), hi = min(n - 2, Int(c) + reach)
+                if lo <= hi { for x in lo...hi { near += Double(max(0, deriv[row + x] * sign - cut)) } }
+                if near >= 0.8 * sum {
+                    centres[y] = c
+                    rows[y] = true
+                    good = true
+                }
+            }
+            if !good {
+                missing += 1
+                if missing > allowed { return nil }
+            }
         }
-        // Least squares: centre = a + b·y.
-        let count = Double(n)
-        let meanY = (count - 1) / 2
-        let meanC = centres.reduce(0, +) / count
-        var sxy = 0.0, sxx = 0.0
-        for y in 0..<n {
-            let dy = Double(y) - meanY
-            sxy += dy * (centres[y] - meanC)
-            sxx += dy * dy
+        // Least squares: centre = a + b·y, then again without rows far off it.
+        guard let first = line(centres, rows) else { return nil }
+        var offsets: [Double] = []
+        for y in 0..<n where rows[y] { offsets.append(abs(centres[y] - (first.a + first.b * Double(y)))) }
+        offsets.sort()
+        let limit = max(1.5, 4 * 1.4826 * offsets[offsets.count / 2])
+        for y in 0..<n where rows[y] && abs(centres[y] - (first.a + first.b * Double(y))) > limit {
+            rows[y] = false
+            missing += 1
         }
-        let b = sxy / sxx
-        let a = meanC - b * meanY
+        guard missing <= allowed, let fitted = line(centres, rows) else { return nil }
+        let a = fitted.a, b = fitted.b
         guard abs(b) >= minimumLean, abs(b) <= maximumLean else { return nil }
         // The edge must stay well inside the window, away from its sides.
+        let count = Double(n)
         let top = a, bottom = a + b * (count - 1)
         guard min(top, bottom) >= 0.25 * count, max(top, bottom) <= 0.75 * count else { return nil }
-        var squares = 0.0
-        for y in 0..<n {
+        // How ragged the rows are, and how much the edge bends: a curve
+        // through what's left after the line, with y from -1 to 1.
+        var squares = 0.0, used = 0.0
+        var m = [Double](repeating: 0, count: 9), v = [Double](repeating: 0, count: 3)
+        let middle = (count - 1) / 2
+        for y in 0..<n where rows[y] {
             let r = centres[y] - (a + b * Double(y))
             squares += r * r
+            used += 1
+            let t = (Double(y) - middle) / middle
+            let f = [1, t, t * t]
+            for i in 0..<3 {
+                v[i] += f[i] * r
+                for j in 0..<3 { m[i * 3 + j] += f[i] * f[j] }
+            }
         }
-        let rms = (squares / count).squareRoot()
-        guard rms < 0.6 else { return nil }
+        let rms = (squares / max(used, 1)).squareRoot()
+        guard rms < maximumStray else { return nil }
+        if let k = DustFinder.solve(m, v, size: 3) {
+            guard abs(k[2]) < maximumBend else { return nil }
+        }
         let contrast = abs(light - dark) / (count * Double(side))
         let brighter = max(light, dark) / (count * Double(side))
         // Contrast is judged against the brighter side, so an underexposed
         // chart still counts while faint texture on bright paper doesn't.
         guard contrast >= minimumContrast, brighter > 0, contrast / brighter >= minimumRelativeContrast else { return nil }
-        return Fit(a: a, b: b, rms: rms, contrast: contrast, sign: sign)
+        return Fit(a: a, b: b, rms: rms, contrast: contrast, sign: sign, rows: rows)
+    }
+
+    /// The straight line through the rows in use: centre = a + b·y.
+    static func line(_ centres: [Double], _ rows: [Bool]) -> (a: Double, b: Double)? {
+        var count = 0.0, sumY = 0.0, sumC = 0.0
+        for y in 0..<centres.count where rows[y] {
+            count += 1
+            sumY += Double(y)
+            sumC += centres[y]
+        }
+        guard count >= 3 else { return nil }
+        let meanY = sumY / count, meanC = sumC / count
+        var sxy = 0.0, sxx = 0.0
+        for y in 0..<centres.count where rows[y] {
+            let dy = Double(y) - meanY
+            sxy += dy * (centres[y] - meanC)
+            sxx += dy * dy
+        }
+        guard sxx > 0 else { return nil }
+        let b = sxy / sxx
+        return (meanC - b * meanY, b)
     }
 
     /// Measures MTF50 for a window that `fit` accepted.
@@ -123,7 +205,7 @@ public enum SlantedEdge {
         let bins = n * q
         var sums = [Double](repeating: 0, count: bins)
         var counts = [Int](repeating: 0, count: bins)
-        for y in 0..<n {
+        for y in 0..<n where fit.rows[y] {
             let edge = fit.a + fit.b * Double(y)
             let row = y * n
             for x in 0..<n {

@@ -61,4 +61,16 @@ final class LensTestReportTests: XCTestCase {
         XCTAssertTrue((short?.offBy ?? 0) < -3)
         XCTAssertNil(ExposureMatch.shutter(start: 0, stops: 1, choices: choices))
     }
+
+    func testHighISOIsNoted() {
+        let high = LensTestReport(name: "IMGP0007.DNG", aperture: "f/8", seconds: 2, centre: 1400, found: 9, iso: 1600)
+        XCTAssertTrue(high.isHighISO)
+        XCTAssertEqual(high.note, "ISO 1600: noise can hide edges, so use ISO 100 to 400 and a longer shutter")
+        XCTAssertTrue(high.logLine.hasSuffix("; ISO 1600, high for a lens test"))
+        let low = LensTestReport(name: "IMGP0008.DNG", aperture: "f/8", seconds: 2, centre: 1400, found: 9, iso: 400)
+        XCTAssertFalse(low.isHighISO)
+        XCTAssertNil(low.note)
+        XCTAssertFalse(low.logLine.contains("ISO"))
+        XCTAssertFalse(LensTestReport(name: "IMGP0009.DNG", aperture: nil, seconds: 1).isHighISO)
+    }
 }

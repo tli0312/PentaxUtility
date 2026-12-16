@@ -1,13 +1,13 @@
-# Trying 0.9.8 with a camera
+# Trying 0.9.9 with a camera
 
 A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6, Sensor Dust Check in 0.8 and Camera Health Log in 0.9. The camera clock from 0.7 and Focus Stacking (0.8.4) were checked on a KP, and Lens Test (0.9.2), Sensor Dust Check and Camera Health Log on a K-1. Star Focus Meter is the one tool still to be tried with a camera, and version 1.0 waits on it. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
-Before you start: `swift run RunTests` should end with "All 145 tests passed".
+Before you start: `swift run RunTests` should end with "All 149 tests passed".
 
 ## Left before 1.0
 
 1. Sensor Dust Check: new grade limits set in 0.9.8 from a K-1 check (below).
-2. Lens Test: a re-run on the K-1 in linear light (0.9.5 section).
+2. Lens Test: measure the K-1 shots again with the 0.9.9 edge fit (below).
 3. Unplugging the camera (below).
 4. Pixel Shift memory on a K-1 file (below).
 5. Star Focus Meter: a daytime try with a pinhole light, then a clear night.
@@ -25,6 +25,15 @@ Before you start: `swift run RunTests` should end with "All 145 tests passed".
 1. Open Activity Monitor on the Memory tab and find PentaxUtility.
 2. Merge a K-1 Pixel Shift PEF or DNG, with motion correction on and then off.
 3. Note the highest Memory figure during each merge and once it's done. A few hundred MB to about 1.5 GB during the merge is expected for a 36 MP file. Note it if it goes much above 2 GB, stays high after the merge, or the Mac slows down or the memory pressure graph turns yellow or red.
+
+## Lens Test edges at the sharpest apertures (new in 0.9.9)
+
+The K-1 series in 0.9.8 found no clean edge in the centre at f/5.6 to f/11, the sharpest place at the sharpest apertures, and with auto ISO lost every edge from f/8 down. The edge fit asked every one of the 73 rows in a window to hold a single clean step. With no anti-aliasing filter and the lens at its best, the paper's grain, the print's ragged toner and the noise show on a few rows, so one row was enough to throw the edge out. Now the slope noise is measured and set aside, up to one row in eight may be passed over, and rows far off the line are left out before the line is fitted again; a bent edge, a bar or plain paper is still turned away.
+
+1. Drop the three earlier K-1 series on Lens Test again (the ISO 100 manual focus one first). Check the centre now has a value at f/5.6 to f/11, and note how many places still have no clean edge at each aperture.
+2. Check the centre value peaks somewhere in f/5.6 to f/8 and drops at f/16 and f/22, as diffraction should make it.
+3. Check the auto ISO series gets a note on each shot above ISO 400.
+4. If any place still has no clean edge at f/5.6 to f/11, send me that shot's DNG and say which place.
 
 ## Sensor Dust Check grade limits (new in 0.9.8)
 

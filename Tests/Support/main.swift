@@ -88,6 +88,9 @@ await runTest("SlantedEdgeTests.testEdgeRunningAcrossAndDarkToLight") { SlantedE
 await runTest("SlantedEdgeTests.testRejectsStraightTwoEdgedAndFlatWindows") { SlantedEdgeTests().testRejectsStraightTwoEdgedAndFlatWindows() }
 await runTest("SlantedEdgeTests.testFindsBothEdgesOfATurnedSquare") { SlantedEdgeTests().testFindsBothEdgesOfATurnedSquare() }
 await runTest("SlantedEdgeTests.testMeasuresAnUnderexposedEdge") { SlantedEdgeTests().testMeasuresAnUnderexposedEdge() }
+await runTest("SlantedEdgeTests.testMeasuresASharpEdgeThroughNoiseAndPaperTexture") { SlantedEdgeTests().testMeasuresASharpEdgeThroughNoiseAndPaperTexture() }
+await runTest("SlantedEdgeTests.testMeasuresAnAliasedSharpEdge") { SlantedEdgeTests().testMeasuresAnAliasedSharpEdge() }
+await runTest("SlantedEdgeTests.testMeasuresARaggedPrintedEdgeButNotABentOne") { SlantedEdgeTests().testMeasuresARaggedPrintedEdgeButNotABentOne() }
 await runTest("SlantedEdgeTests.testLinearLuma") { SlantedEdgeTests().testLinearLuma() }
 await runTest("SlantedEdgeTests.testZonesAndFalloff") { SlantedEdgeTests().testZonesAndFalloff() }
 await runTest("SlantedEdgeTests.testFocusStackPlan") { SlantedEdgeTests().testFocusStackPlan() }
@@ -146,6 +149,7 @@ await runTest("LensTestReportTests.testFailureAndPixelShiftAreSaid") { LensTestR
 await runTest("LensTestReportTests.testEveryZoneHasATitle") { LensTestReportTests().testEveryZoneHasATitle() }
 await runTest("LensTestReportTests.testDarkPaperIsCalledUnderexposed") { LensTestReportTests().testDarkPaperIsCalledUnderexposed() }
 await runTest("LensTestReportTests.testShutterFollowsTheAperture") { LensTestReportTests().testShutterFollowsTheAperture() }
+await runTest("LensTestReportTests.testHighISOIsNoted") { LensTestReportTests().testHighISOIsNoted() }
 await runTest("HotPixelCheckTests.testHistoryStoreSavesAndLoadsNewestFirst") { try HotPixelCheckTests().testHistoryStoreSavesAndLoadsNewestFirst() }
 await runTest("HotPixelCheckTests.testPreviousIsTheSameBodyAndSize") { HotPixelCheckTests().testPreviousIsTheSameBodyAndSize() }
 await runTest("TestRunTests.testEachTestsRunsAreSavedApartNewestFirst") { try TestRunTests().testEachTestsRunsAreSavedApartNewestFirst() }
@@ -153,5 +157,5 @@ await runTest("TestRunTests.testBestFromTheSavedNumbers") { TestRunTests().testB
 await runTest("TestRunTests.testSameLensNeedsTheSameNameAndFocalLength") { TestRunTests().testSameLensNeedsTheSameNameAndFocalLength() }
 
 let failures = TestLog.shared.failureCount
-print(failures == 0 ? "All 145 tests passed" : "\(failures) checks failed")
+print(failures == 0 ? "All 149 tests passed" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)

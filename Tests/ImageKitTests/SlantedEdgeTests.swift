@@ -38,6 +38,62 @@ private func square(width: Int, height: Int, side: Double, degrees: Double, sigm
     return out
 }
 
+/// A small repeatable random source, so the noisy tests give the same pixels every run.
+private struct Wobble {
+    var state: UInt32
+    mutating func uniform() -> Double {
+        state = state &* 1664525 &+ 1013904223
+        return Double(state >> 8) / 16777216
+    }
+    /// Roughly Gaussian, mean 0 and spread 1.
+    mutating func gaussian() -> Double {
+        (uniform() + uniform() + uniform() + uniform() - 2) * 3.0.squareRoot()
+    }
+}
+
+/// Adds paper texture (`grain`, a share of the brightness) and sensor noise
+/// (`spread` at full white, growing with the square root of brightness).
+private func noisy(_ picture: [Float], spread: Double, grain: Double, seed: UInt32, high: Double = 0.8) -> [Float] {
+    var wobble = Wobble(state: seed)
+    return picture.map { value in
+        var v = Double(value) * (1 + grain * wobble.gaussian())
+        v += spread * (max(v, 0) / high).squareRoot() * wobble.gaussian()
+        return Float(v)
+    }
+}
+
+/// Rebuilds every other pixel, chequerboard fashion, from its four neighbours,
+/// the way a raw converter fills in a Bayer sensor with no anti-aliasing filter.
+private func aliased(_ picture: [Float], size n: Int) -> [Float] {
+    var out = picture
+    for y in 0..<n {
+        for x in 0..<n where (x + y) % 2 == 1 {
+            var sum: Float = 0, count: Float = 0
+            for (yy, xx) in [(y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)] where yy >= 0 && yy < n && xx >= 0 && xx < n {
+                sum += picture[yy * n + xx]
+                count += 1
+            }
+            out[y * n + x] = sum / count
+        }
+    }
+    return out
+}
+
+/// A straight edge whose position along each row is moved by `offset(row)` pixels.
+private func shifted(size n: Int, degrees: Double, sigma: Double, offset: (Int) -> Double) -> [Float] {
+    let t = tan(degrees * Double.pi / 180), c = cos(degrees * Double.pi / 180)
+    var out = [Float](repeating: 0, count: n * n)
+    let mid = Double(n) / 2
+    for y in 0..<n {
+        let shift = offset(y)
+        for x in 0..<n {
+            let d = (Double(x) - (mid + t * (Double(y) - mid)) - shift) * c
+            out[y * n + x] = Float(0.05 + 0.75 * phi(d / sigma))
+        }
+    }
+    return out
+}
+
 /// MTF50 of a Gaussian blur of `sigma` pixels: √(ln 2 / 2π²) / sigma.
 private func expected(_ sigma: Double) -> Double { (log(2) / (2 * Double.pi * Double.pi)).squareRoot() / sigma }
 
@@ -172,5 +228,48 @@ final class SlantedEdgeTests: XCTestCase {
         let faint = edge(size: n, degrees: 5, sigma: 1, low: 0.7, high: 0.8)
         XCTAssertNil(SlantedEdge.measure(faint, width: n, height: n, x: 0, y: 0, size: n, vertical: true))
     }
-}
 
+    func testMeasuresASharpEdgeThroughNoiseAndPaperTexture() {
+        // A body with no anti-aliasing filter at its sharpest aperture: the
+        // edge is under a pixel wide, and noise and paper grain show on the
+        // white. Before 0.9.9 one noisy row out of 64 lost the whole edge.
+        let n = 64
+        for seed: UInt32 in 1...7 {
+            let picture = noisy(edge(size: n, degrees: 5, sigma: 0.5), spread: 0.02, grain: 0.03, seed: seed)
+            let result = SlantedEdge.measure(picture, width: n, height: n, x: 0, y: 0, size: n, vertical: true)
+            XCTAssertTrue(result != nil, "a sharp noisy edge, seed \(seed)")
+            if let result {
+                XCTAssertTrue(abs(result.mtf50 - expected(0.5)) < 0.06, "seed \(seed): \(result.mtf50) vs \(expected(0.5))")
+            }
+        }
+        // Noise on a blank window or on a two-edged bar still finds nothing.
+        let flat = noisy([Float](repeating: 0.5, count: n * n), spread: 0.02, grain: 0.03, seed: 9)
+        XCTAssertNil(SlantedEdge.measure(flat, width: n, height: n, x: 0, y: 0, size: n, vertical: true))
+        var bar = [Float](repeating: 0.8, count: n * n)
+        for y in 0..<n { for x in 0..<n where x > 24 + y / 12 && x < 40 + y / 12 { bar[y * n + x] = 0.05 } }
+        XCTAssertNil(SlantedEdge.measure(noisy(bar, spread: 0.02, grain: 0.03, seed: 4), width: n, height: n, x: 0, y: 0, size: n, vertical: true))
+    }
+
+    func testMeasuresAnAliasedSharpEdge() {
+        let n = 64
+        let clean = aliased(edge(size: n, degrees: 5, sigma: 0.4), size: n)
+        let result = SlantedEdge.measure(clean, width: n, height: n, x: 0, y: 0, size: n, vertical: true)
+        XCTAssertTrue((result?.mtf50 ?? 0) > 0.25, "aliased: \(result?.mtf50 ?? 0)")
+        let rough = noisy(aliased(edge(size: n, degrees: 5, sigma: 0.4), size: n), spread: 0.01, grain: 0.02, seed: 5)
+        let roughResult = SlantedEdge.measure(rough, width: n, height: n, x: 0, y: 0, size: n, vertical: true)
+        XCTAssertTrue((roughResult?.mtf50 ?? 0) > 0.24, "aliased and noisy: \(roughResult?.mtf50 ?? 0)")
+    }
+
+    func testMeasuresARaggedPrintedEdgeButNotABentOne() {
+        let n = 64
+        // Printer toner wanders up to about a pixel along the edge.
+        let ragged = shifted(size: n, degrees: 5, sigma: 0.5) { y in
+            0.5 * sin(Double(y) * 1.7) + 0.3 * sin(Double(y) * 0.53)
+        }
+        let result = SlantedEdge.measure(ragged, width: n, height: n, x: 0, y: 0, size: n, vertical: true)
+        XCTAssertTrue((result?.mtf50 ?? 0) > 0.2, "ragged: \(result?.mtf50 ?? 0)")
+        // An edge that curves by two pixels across the window isn't straight.
+        let bent = shifted(size: n, degrees: 5, sigma: 0.8) { y in 2 * pow((Double(y) - 31.5) / 31.5, 2) }
+        XCTAssertNil(SlantedEdge.measure(bent, width: n, height: n, x: 0, y: 0, size: n, vertical: true))
+    }
+}
