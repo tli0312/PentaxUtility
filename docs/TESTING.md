@@ -1,17 +1,16 @@
 # Trying 0.9.12 with a camera
 
-A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6, Sensor Dust Check in 0.8 and Camera Health Log in 0.9. The camera clock from 0.7 and Focus Stacking (0.8.4) were checked on a KP, and Lens Test (0.9.2), Sensor Dust Check and Camera Health Log on a K-1. Star Focus Meter is the one tool still to be tried with a camera, and version 1.0 waits on it. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
+A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6, Sensor Dust Check in 0.8 and Camera Health Log in 0.9. The camera clock from 0.7 and Focus Stacking (0.8.4) were checked on a KP, and Lens Test (0.9.2), Sensor Dust Check and Camera Health Log on a K-1. On 0.9.12, Star Focus Meter worked on a K-1 indoors and under the night sky, and Lens Test, Focus Stacking and AF Fine-Tune Helper worked on a K-1 in RAW+JPEG, so every tool has now been tried with a camera. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
 Before you start: `swift run RunTests` should end with "All 162 tests passed".
 
 ## Left before 1.0
 
 1. Sensor Dust Check: new grade limits set in 0.9.8 from a K-1 check (below).
-2. Lens Test: measure the K-1 shots again with the 0.9.9 edge fit (below).
-3. Unplugging the camera (below).
-4. Pixel Shift memory on a K-1 file (below).
-5. Star Focus Meter: the end of a sweep (0.9.12 section below), then a clear night. The indoor sweep from 0.9.10 now works on a K-1.
-6. Lens Test and Focus Stacking in RAW+JPEG (0.9.11 section below).
+2. Unplugging the camera (below).
+3. Pixel Shift memory on a K-1 file (below).
+
+Done on 0.9.12 with a K-1: Lens Test measured the centre at every aperture from f/2 to f/22 with the 0.9.9 edge fit; Star Focus Meter's sweep, its warning at an end of the sweep and a clear night; and Lens Test, Focus Stacking and AF Fine-Tune Helper in RAW+JPEG. Their sections below stay as a record.
 
 ## Unplugging the camera
 
