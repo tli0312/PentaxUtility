@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import ImageKit
 import PTPKit
+import ToolKit
 import UniformTypeIdentifiers
 
 /// Focus Stacking's series: shots with the focus moved a set number of steps
@@ -38,8 +39,13 @@ final class FocusStackModel: ObservableObject {
     @Published private(set) var stackApp: URL?
 
     weak var session: CameraSession?
-    private var shotFiles = 0
-    private var quiet: Task<Void, Never>?
+    /// The files of the shot on its way: with RAW+JPEG the shot counts as
+    /// done only once both are in, so focus doesn't move while the RAW is
+    /// still coming.
+    private var shotFiles = ShotFiles(expect: .unknown)
+    private var partnerWait: Task<Void, Never>?
+    private var retries = 0
+    private var shotHandled = false
     private var timeout: Task<Void, Never>?
     private var stopAfterShot = false
     /// Waits for the focus move and the settle time before the shot.
@@ -160,7 +166,6 @@ final class FocusStackModel: ObservableObject {
     private func take(_ index: Int) {
         guard let session else { return }
         phase = .shooting(shot: index + 1, of: shotCount)
-        shotFiles = 0
         let moves: [Int]
         if index > 0 {
             moves = FocusStackPlan.shotStep(stepSize, sign: direction.sign)
@@ -190,9 +195,16 @@ final class FocusStackModel: ObservableObject {
         }
     }
 
-    private func shoot(_ index: Int) {
+    private func shoot(_ index: Int, retry: Bool = false) {
         guard let session else { return }
-        if index > 0 { scoreAfterMove = liveScore() }
+        if !retry {
+            retries = 0
+            if index > 0 { scoreAfterMove = liveScore() }
+        }
+        partnerWait?.cancel()
+        partnerWait = nil
+        shotHandled = false
+        shotFiles = shotFiles.next(expect: ShotFiles.expect(writingFormat: session.conditions?.writingFormat))
         guard session.send([.sideShot(.focusStack, autofocus: false)], stopLiveView: false, startLiveView: true) else {
             phase = files.isEmpty ? .idle : .finished
             return
@@ -200,7 +212,7 @@ final class FocusStackModel: ObservableObject {
         timeout?.cancel()
         timeout = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 90_000_000_000)
-            guard let self, !Task.isCancelled, self.isShooting, self.shotFiles == 0 else { return }
+            guard let self, !Task.isCancelled, self.isShooting, self.shotFiles.files.isEmpty else { return }
             self.message = "No photo arrived for shot \(index + 1). Check the camera and the memory card. The shots so far are kept."
             self.phase = self.files.isEmpty ? .idle : .finished
         }
@@ -243,8 +255,9 @@ final class FocusStackModel: ObservableObject {
         return Sharpness.score(luma: pixels, width: width, height: height)
     }
 
-    /// A shot from the camera. With RAW+JPEG both files arrive; the next
-    /// shot waits until the files have stopped coming.
+    /// A shot from the camera. With RAW+JPEG the shot counts as done only
+    /// once both files are in (a K-1 DNG comes about 3.5 s after its JPEG),
+    /// so focus doesn't move for the next shot while the RAW is coming.
     func arrived(_ url: URL) {
         guard let folder else { return }
         guard let moved = SeriesFolder.move(url, into: folder) else {
@@ -252,26 +265,66 @@ final class FocusStackModel: ObservableObject {
             return
         }
         files.append(moved)
-        guard case .shooting(let shot, let total) = phase else { return }
-        shotFiles += 1
-        timeout?.cancel()
-        quiet?.cancel()
-        quiet = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
-            guard let self, !Task.isCancelled else { return }
-            self.checkGap(shot: shot)
-            if shot >= total || self.stopAfterShot {
-                self.finish(stoppedEarly: shot < total)
-            } else {
-                self.take(shot)
+        guard isShooting, !shotHandled else { return }
+        switch shotFiles.add(moved, cameraName: url) {
+        case .ignored:
+            session?.record("Focus stack: passed over \(url.lastPathComponent), which isn't from the shot on its way")
+        case .waiting:
+            timeout?.cancel()
+            guard partnerWait == nil else { return }
+            let seconds: UInt64 = shotFiles.expect == .pair ? 60 : 6
+            partnerWait = Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
+                guard let self, !Task.isCancelled else { return }
+                self.partnerWait = nil
+                if self.shotFiles.expect == .pair {
+                    self.session?.record("Focus stack: the other half of \(self.shotFiles.name ?? "the shot") didn't come; going on")
+                }
+                self.shotComplete()
             }
+        case .complete:
+            timeout?.cancel()
+            partnerWait?.cancel()
+            partnerWait = nil
+            shotComplete()
         }
+    }
+
+    private func shotComplete() {
+        guard case .shooting(let shot, let total) = phase, !shotHandled else { return }
+        shotHandled = true
+        checkGap(shot: shot)
+        if shot >= total || stopAfterShot {
+            finish(stoppedEarly: shot < total)
+        } else {
+            take(shot)
+        }
+    }
+
+    /// The camera took the shot command but no photo came. The shot is asked
+    /// for once more, without moving focus; a second miss stops the series,
+    /// so the stack has no gap in it that nobody knows about.
+    func shotMissed() {
+        guard case .shooting(let shot, _) = phase, !shotHandled, shotFiles.files.isEmpty else { return }
+        timeout?.cancel()
+        if retries < 1 {
+            retries += 1
+            session?.record("Focus stack: no photo came from shot \(shot); taking it again")
+            shoot(shot - 1, retry: true)
+            return
+        }
+        shotTimer?.cancel()
+        message = "Shot \(shot) didn't come from the camera, twice, so the series stopped there. Check the camera and the memory card. The shots so far are kept."
+        session?.record("Focus stack: no photo came twice at shot \(shot); stopped")
+        phase = files.isEmpty ? .idle : .finished
     }
 
     private func finish(stoppedEarly: Bool) {
         phase = .finished
         stopAfterShot = false
         shotTimer?.cancel()
+        partnerWait?.cancel()
+        partnerWait = nil
         var notes: [String] = []
         if stoppedEarly { notes.append("Stopped after \(shotsTaken) shots.") }
         let verdict = FocusGapCheck.verdict(gapChecks)

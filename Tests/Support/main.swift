@@ -37,9 +37,13 @@ await runTest("CameraToolsEngineTests.testStackAndLensShotsGoToTheirOwnFoldersAf
 await runTest("ShotSequenceTests.testRawPlusJpegShotArrivesAsAPair") { try await ShotSequenceTests().testRawPlusJpegShotArrivesAsAPair() }
 await runTest("ShotSequenceTests.testFocusAndNextShotWaitForTheShotOnItsWay") { try await ShotSequenceTests().testFocusAndNextShotWaitForTheShotOnItsWay() }
 await runTest("ShotSequenceTests.testAShotThatGivesNoPhotoIsReported") { try await ShotSequenceTests().testAShotThatGivesNoPhotoIsReported() }
+await runTest("ShotSequenceTests.testLensTestAndFocusStackShotsArriveAsPairs") { try await ShotSequenceTests().testLensTestAndFocusStackShotsArriveAsPairs() }
+await runTest("ShotSequenceTests.testAMissedShotIsReportedToItsOwnTool") { try await ShotSequenceTests().testAMissedShotIsReportedToItsOwnTool() }
 await runTest("ShotFilesTests.testRawPlusJpegWaitsForBothHalves") { ShotFilesTests().testRawPlusJpegWaitsForBothHalves() }
 await runTest("ShotFilesTests.testALateHalfOfTheLastShotIsPassedOver") { ShotFilesTests().testALateHalfOfTheLastShotIsPassedOver() }
 await runTest("ShotFilesTests.testOneFileFormats") { ShotFilesTests().testOneFileFormats() }
+await runTest("ShotFilesTests.testAFileRenamedInTheSeriesFolderStillCountsForItsShot") { ShotFilesTests().testAFileRenamedInTheSeriesFolderStillCountsForItsShot() }
+await runTest("ShotFilesTests.testLensTestMeasuresTheRawFile") { ShotFilesTests().testLensTestMeasuresTheRawFile() }
 await runTest("CameraToolsEngineTests.testCameraInfoReport") { try await CameraToolsEngineTests().testCameraInfoReport() }
 await runTest("MakerNoteTests.testJPEGWithAOCNote") { MakerNoteTests().testJPEGWithAOCNote() }
 await runTest("MakerNoteTests.testPEFLittleEndianNote") { MakerNoteTests().testPEFLittleEndianNote() }
@@ -164,5 +168,5 @@ await runTest("TestRunTests.testBestFromTheSavedNumbers") { TestRunTests().testB
 await runTest("TestRunTests.testSameLensNeedsTheSameNameAndFocalLength") { TestRunTests().testSameLensNeedsTheSameNameAndFocalLength() }
 
 let failures = TestLog.shared.failureCount
-print(failures == 0 ? "All 156 tests passed" : "\(failures) checks failed")
+print(failures == 0 ? "All 160 tests passed" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)

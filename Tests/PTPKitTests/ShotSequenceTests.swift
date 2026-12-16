@@ -107,4 +107,58 @@ final class ShotSequenceTests: XCTestCase {
         await engine.stop()
         await task.value
     }
+    func testLensTestAndFocusStackShotsArriveAsPairs() async throws {
+        // Lens Test and Focus Stacking had the same short wait as Star Focus
+        // Meter before 0.9.10, so with RAW+JPEG they could lose shots too.
+        for kind in [SideShot.lensTest, SideShot.focusStack] {
+            let cam = FakePentaxCamera(fileSize: 100_000)
+            cam.rawPlusJpeg = true
+            cam.busyWhileHolding = true
+            cam.exposure = 0.2
+            let events = EventBox()
+            let engine = makeEngine(cam, events: events)
+            let task = Task { await engine.run() }
+            await waitFor { events.connected != nil }
+
+            for i in 0..<3 {
+                if i > 0 {
+                    if kind == .focusStack {
+                        await engine.enqueue(.focus(steps: 2))
+                    } else {
+                        await engine.enqueue(.pause(seconds: 0.05))
+                    }
+                }
+                await engine.enqueue(.sideShot(kind, autofocus: false))
+            }
+            await waitFor(10) { events.sideShots(kind).count >= 6 }
+            XCTAssertEqual(cam.photosTaken, 3, "\(kind)")
+            XCTAssertEqual(cam.capturesIgnored, 0, "\(kind)")
+            let names = events.sideShots(kind).map { $0.url.lastPathComponent }
+            XCTAssertEqual(names, ["IMGP0001.JPG", "IMGP0001.DNG", "IMGP0002.JPG", "IMGP0002.DNG", "IMGP0003.JPG", "IMGP0003.DNG"], "\(kind)")
+            XCTAssertNil(events.photoSaved)
+
+            await engine.stop()
+            await task.value
+        }
+    }
+
+    func testAMissedShotIsReportedToItsOwnTool() async throws {
+        for kind in [SideShot.lensTest, SideShot.focusStack] {
+            let cam = FakePentaxCamera(fileSize: 100_000)
+            cam.skipCaptures = 1
+            let events = EventBox()
+            let engine = makeEngine(cam, events: events, grace: 0.3)
+            let task = Task { await engine.run() }
+            await waitFor { events.connected != nil }
+
+            await engine.enqueue(.sideShot(kind, autofocus: false))
+            await waitFor { !events.missed.isEmpty }
+            XCTAssertEqual(events.missed.count, 1, "\(kind)")
+            XCTAssertEqual(events.missed.first ?? nil, kind)
+            XCTAssertTrue(events.sideShots(kind).isEmpty)
+
+            await engine.stop()
+            await task.value
+        }
+    }
 }

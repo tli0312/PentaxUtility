@@ -106,8 +106,13 @@ final class LensTestModel: ObservableObject {
     private var index = 0
     private var restoreValue: Int64?
     private var restoreShutter: Int64?
-    private var pending: [URL] = []
-    private var quiet: Task<Void, Never>?
+    /// The files of the shot on its way: with RAW+JPEG the shot counts as
+    /// done only once both are in, so the aperture doesn't change while the
+    /// RAW is still coming.
+    private var shotFiles = ShotFiles(expect: .unknown)
+    private var partnerWait: Task<Void, Never>?
+    private var retries = 0
+    private var shotHandled = false
     private var timeout: Task<Void, Never>?
     private var stopAfterShot = false
     private var measureQueue: [(URL, String?)] = []
@@ -236,14 +241,18 @@ final class LensTestModel: ObservableObject {
         if isShooting { stopAfterShot = true }
     }
 
-    private func take() {
+    private func take(retry: Bool = false) {
         guard let session, let control = apertureControl, index < plan.count else {
             finish()
             return
         }
         let step = plan[index]
         phase = .shooting(shot: index + 1, of: plan.count, aperture: step.label)
-        pending = []
+        if !retry { retries = 0 }
+        partnerWait?.cancel()
+        partnerWait = nil
+        shotHandled = false
+        shotFiles = shotFiles.next(expect: ShotFiles.expect(writingFormat: session.conditions?.writingFormat))
         let autofocus = focus == .everyShot || (focus == .firstShot && index == 0)
         var commands: [TetherCommand] = [.setProperty(code: control.code, value: step.value)]
         if index < shutterPlan.count, let speed = shutterPlan[index], let shutter = shutterControl {
@@ -257,24 +266,66 @@ final class LensTestModel: ObservableObject {
         timeout?.cancel()
         timeout = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 90_000_000_000)
-            guard let self, !Task.isCancelled, self.isShooting, self.pending.isEmpty else { return }
+            guard let self, !Task.isCancelled, self.isShooting, self.shotFiles.files.isEmpty else { return }
             self.message = "No photo arrived at \(step.label). Check the camera can focus and the card has room. The shots so far are kept."
             self.finish()
         }
     }
 
+    /// A shot from the camera. With RAW+JPEG the shot counts as done only
+    /// once both files are in (a K-1 DNG comes about 3.5 s after its JPEG),
+    /// then the RAW file is measured.
     func arrived(_ url: URL) {
         guard let folder, let moved = SeriesFolder.move(url, into: folder) else { return }
-        guard isShooting else { return }
-        pending.append(moved)
+        guard isShooting, !shotHandled else { return }
+        switch shotFiles.add(moved, cameraName: url) {
+        case .ignored:
+            session?.record("Lens test: passed over \(url.lastPathComponent), which isn't from the shot on its way")
+        case .waiting:
+            timeout?.cancel()
+            guard partnerWait == nil else { return }
+            let seconds: UInt64 = shotFiles.expect == .pair ? 60 : 6
+            partnerWait = Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
+                guard let self, !Task.isCancelled else { return }
+                self.partnerWait = nil
+                if self.shotFiles.expect == .pair {
+                    self.session?.record("Lens test: the other half of \(self.shotFiles.name ?? "the shot") didn't come; measuring what came")
+                }
+                self.shotComplete()
+            }
+        case .complete:
+            timeout?.cancel()
+            partnerWait?.cancel()
+            partnerWait = nil
+            shotComplete()
+        }
+    }
+
+    /// The camera took the shot command but no photo came. The shot is asked
+    /// for once more; a second miss stops the series, so no aperture is
+    /// skipped without a word.
+    func shotMissed() {
+        guard isShooting, !shotHandled, shotFiles.files.isEmpty, index < plan.count else { return }
         timeout?.cancel()
-        quiet?.cancel()
-        quiet = Task { @MainActor [weak self] in
-            // With RAW+JPEG both files come; wait until they stop, then
-            // measure the RAW file.
-            try? await Task.sleep(nanoseconds: 2_500_000_000)
-            guard let self, !Task.isCancelled else { return }
-            let file = self.pending.first(where: { ImageFormats.isRaw($0) }) ?? self.pending.first
+        let label = plan[index].label
+        if retries < 1 {
+            retries += 1
+            session?.record("Lens test: no photo came from the shot at \(label); taking it again")
+            take(retry: true)
+            return
+        }
+        message = "The shot at \(label) didn't come from the camera, twice, so the series stopped there. Check the camera can focus and the card has room. The shots so far are kept."
+        session?.record("Lens test: no photo came twice at \(label); stopped")
+        finish()
+    }
+
+    private func shotComplete() {
+        guard isShooting, !shotHandled else { return }
+        shotHandled = true
+        let file = shotFiles.rawFirst
+        Task { @MainActor [weak self] in
+            guard let self else { return }
             if let file { self.enqueueMeasure(file, aperture: self.plan[self.index].label) }
             self.index += 1
             if let file, ImageFormats.isRaw(file) {
@@ -316,6 +367,8 @@ final class LensTestModel: ObservableObject {
 
     private func finish() {
         timeout?.cancel()
+        partnerWait?.cancel()
+        partnerWait = nil
         if isShooting { phase = .idle }
         var restore: [TetherCommand] = []
         if let restoreValue, let control = apertureControl {

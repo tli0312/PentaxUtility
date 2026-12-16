@@ -42,4 +42,23 @@ final class ShotFilesTests: XCTestCase {
         XCTAssertEqual(unknown.add(file("IMGP0002.DNG")), .waiting)
         XCTAssertEqual(unknown.add(file("IMGP0002.JPG")), .complete)
     }
+    func testAFileRenamedInTheSeriesFolderStillCountsForItsShot() {
+        // Lens Test and Focus Stacking move each file into the series folder,
+        // and a name already there gets a number (IMGP0001-2.JPG).
+        var shot = ShotFiles(expect: .pair)
+        let folder = URL(fileURLWithPath: "/tmp/Lens Tests/run", isDirectory: true)
+        XCTAssertEqual(shot.add(folder.appendingPathComponent("IMGP0001-2.JPG"), cameraName: file("IMGP0001.JPG")), .waiting)
+        XCTAssertEqual(shot.add(folder.appendingPathComponent("IMGP0001-2.DNG"), cameraName: file("IMGP0001.DNG")), .complete)
+        XCTAssertEqual(shot.name, "IMGP0001")
+        XCTAssertEqual(shot.files.map { $0.lastPathComponent }, ["IMGP0001-2.JPG", "IMGP0001-2.DNG"])
+    }
+
+    func testLensTestMeasuresTheRawFile() {
+        var shot = ShotFiles(expect: .pair)
+        _ = shot.add(file("IMGP0005.JPG"))
+        XCTAssertEqual(shot.rawFirst?.lastPathComponent, "IMGP0005.JPG", "only the JPEG so far")
+        _ = shot.add(file("IMGP0005.DNG"))
+        XCTAssertEqual(shot.rawFirst?.lastPathComponent, "IMGP0005.DNG")
+        XCTAssertEqual(shot.forMeasuring?.lastPathComponent, "IMGP0005.JPG")
+    }
 }

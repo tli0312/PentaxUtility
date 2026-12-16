@@ -49,8 +49,11 @@ public struct ShotFiles: Sendable {
         url.deletingPathExtension().lastPathComponent.uppercased()
     }
 
-    public mutating func add(_ url: URL) -> Outcome {
-        let base = Self.name(of: url)
+    /// Adds a file of the shot. `cameraName` is the name the camera gave
+    /// it, for a file that was renamed when it was moved into a series
+    /// folder (IMGP0001-2.JPG); by default, the file's own name.
+    public mutating func add(_ url: URL, cameraName: URL? = nil) -> Outcome {
+        let base = Self.name(of: cameraName ?? url)
         if earlier.contains(base) { return .ignored }
         if let name, name != base { return .ignored }
         name = base
@@ -73,6 +76,12 @@ public struct ShotFiles: Sendable {
     /// faster, or else the first file.
     public var forMeasuring: URL? {
         files.first { !ImageFormats.isRaw($0) } ?? files.first
+    }
+
+    /// The RAW file when there is one, for measuring detail the JPEG's
+    /// sharpening and compression would change, or else the first file.
+    public var rawFirst: URL? {
+        files.first { ImageFormats.isRaw($0) } ?? files.first
     }
 
     /// Starts the next shot, passing over any late file of this one.

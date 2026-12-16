@@ -367,6 +367,10 @@ final class CameraSession: ObservableObject {
             switch kind {
             case .starFocus?:
                 starFocus.shotMissed()
+            case .lensTest?:
+                lensTest.shotMissed()
+            case .focusStack?:
+                focusStack.shotMissed()
             case let other?:
                 showProblem("\(other.what) didn't come from the camera. Check the camera, its exposure and the memory card.")
             case nil:

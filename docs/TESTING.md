@@ -1,8 +1,8 @@
-# Trying 0.9.10 with a camera
+# Trying 0.9.11 with a camera
 
 A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6, Sensor Dust Check in 0.8 and Camera Health Log in 0.9. The camera clock from 0.7 and Focus Stacking (0.8.4) were checked on a KP, and Lens Test (0.9.2), Sensor Dust Check and Camera Health Log on a K-1. Star Focus Meter is the one tool still to be tried with a camera, and version 1.0 waits on it. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
-Before you start: `swift run RunTests` should end with "All 156 tests passed".
+Before you start: `swift run RunTests` should end with "All 160 tests passed".
 
 ## Left before 1.0
 
@@ -11,6 +11,7 @@ Before you start: `swift run RunTests` should end with "All 156 tests passed".
 3. Unplugging the camera (below).
 4. Pixel Shift memory on a K-1 file (below).
 5. Star Focus Meter: the indoor sweep again (0.9.10 section below), then a clear night.
+6. Lens Test and Focus Stacking in RAW+JPEG (0.9.11 section below).
 
 ## Unplugging the camera
 
@@ -25,6 +26,14 @@ Before you start: `swift run RunTests` should end with "All 156 tests passed".
 1. Open Activity Monitor on the Memory tab and find PentaxUtility.
 2. Merge a K-1 Pixel Shift PEF or DNG, with motion correction on and then off.
 3. Note the highest Memory figure during each merge and once it's done. A few hundred MB to about 1.5 GB during the merge is expected for a 36 MP file. Note it if it goes much above 2 GB, stays high after the merge, or the Mac slows down or the memory pressure graph turns yellow or red.
+
+## Lens Test and Focus Stacking with RAW+JPEG (new in 0.9.11)
+
+Lens Test waited 2.5 s and Focus Stacking 2 s after a file before taking a shot as done, the same short wait that lost Star Focus Meter's shots. The K-1 Lens Test runs so far were RAW only, so they weren't caught by it. Now both wait for each shot's own files, and a shot that brings no photo is taken once more, then the series stops and says so.
+
+1. Set the K-1 to RAW+JPEG. Run Lens Test over 4 or 5 apertures, and check each aperture has both files in the series folder, the results list every aperture, and the log has no "camera still busy" line.
+2. Run a Focus Stacking series of about 8 shots in RAW+JPEG. Check the folder has 8 pairs, and that each focus move in the log comes after the previous shot's DNG is saved.
+3. Set the camera back to RAW only and run a short Lens Test, to check nothing changed there.
 
 ## Star Focus Meter sweep with RAW+JPEG (new in 0.9.10)
 
