@@ -1,20 +1,22 @@
 # Trying 0.9.12 with a camera
 
-A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6, Sensor Dust Check in 0.8 and Camera Health Log in 0.9. The camera clock from 0.7 and Focus Stacking (0.8.4) were checked on a KP, and Lens Test (0.9.2), Sensor Dust Check and Camera Health Log on a K-1. On 0.9.12, Star Focus Meter worked on a K-1 indoors and under the night sky, and Lens Test, Focus Stacking and AF Fine-Tune Helper worked on a K-1 in RAW+JPEG, so every tool has now been tried with a camera. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
+A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6, Sensor Dust Check in 0.8 and Camera Health Log in 0.9. The camera clock from 0.7 and Focus Stacking (0.8.4) were checked on a KP, and Lens Test (0.9.2), Sensor Dust Check and Camera Health Log on a K-1. On 0.9.12, Star Focus Meter worked on a K-1 indoors and under the night sky, and Lens Test, Focus Stacking and AF Fine-Tune Helper worked on a K-1 in RAW+JPEG, so every tool has now been tried with a camera. The checks for unplugging, Sensor Dust Check's grade limits and Pixel Shift memory were done on a K-1 too. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
 Before you start: `swift run RunTests` should end with "All 162 tests passed".
 
-## Left before 1.0
+## Checks before 1.0: all done
 
-1. Sensor Dust Check: new grade limits set in 0.9.8 from a K-1 check (below).
-2. Unplugging the camera during Live View and during a download (steps 1 and 3 below).
-3. Pixel Shift memory on a K-1 file (below).
+All three checks left before 1.0 were done on a K-1:
+
+1. Unplugging the camera during Live View and during a download (below).
+2. Sensor Dust Check's grade limits from 0.9.8 (below).
+3. Pixel Shift memory with a K-1 file (below).
 
 Done on 0.9.12 with a K-1: Lens Test measured the centre at every aperture from f/2 to f/22 with the 0.9.9 edge fit; Star Focus Meter's sweep, its warning at an end of the sweep and a clear night; and Lens Test, Focus Stacking and AF Fine-Tune Helper in RAW+JPEG. Their sections below stay as a record.
 
 ## Unplugging the camera
 
-Done on a K-1: the cable was pulled twice with the camera connected but idle (no live view, no download). Each time the app said the camera was gone within a second, stayed usable, and picked the camera up again by itself when it was plugged back in. Pulling it during Live View and during a download is still to try.
+Done on a K-1. With the camera connected but idle, the cable was pulled twice: each time the app said the camera was gone within a second, stayed usable, and picked the camera up again by itself when it was plugged back in. During Live View, the app saw the camera go, connected again about 8 seconds after the cable went back in, and started Live View again by itself. During a tethered download, the download stopped when the cable came out, the app connected again about 5 seconds after it went back in, and the next shot downloaded as usual. The folder held no partial file of the interrupted photo, which was still on the memory card.
 
 1. Open Live View with the camera connected, then pull the USB cable while the picture is moving. Check the app says the camera is gone within a few seconds, doesn't freeze or quit, and that the window can still be used.
 2. Plug the camera back in. Check it connects again by itself, and that Live View can be started again.
@@ -23,6 +25,8 @@ Done on a K-1: the cable was pulled twice with the camera connected but idle (no
 5. Note anything odd in the log (Camera > Show Log Files), with the time.
 
 ## Pixel Shift memory on a K-1 file
+
+Done on a K-1: a Pixel Shift merge peaked at about 1.6 GB, under the 2 GB line, and memory fell to about 340 MB once Pixel Shift was closed, so the merged image is let go.
 
 1. Open Activity Monitor on the Memory tab and find PentaxUtility.
 2. Merge a K-1 Pixel Shift PEF or DNG, with motion correction on and then off.
@@ -64,6 +68,8 @@ The K-1 series in 0.9.8 found no clean edge in the centre at f/5.6 to f/11, the 
 4. If any place still has no clean edge at f/5.6 to f/11, send me that shot's DNG and say which place.
 
 ## Sensor Dust Check grade limits (new in 0.9.8)
+
+Done on a K-1: the grade limits below were set from this check, then tried and kept.
 
 A K-1 check at f/22 in 0.9.7 found 9 spots of 7.4 to 16.1 %. None showed at f/8 or in everyday photos, so the limits are now dark from 25 %, noticeable from 15 % and faint below that. That check now reads "A few spots", with 1 noticeable and 8 faint, where 0.9.7 said "Worth cleaning". Each sensitivity's least counted depth is doubled to 8, 5 and 3 % (Low, Medium, High), to count the same spots as before.
 
