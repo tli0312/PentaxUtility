@@ -86,7 +86,7 @@ The histogram comes from the live view frame, which the camera has already proce
 
 ### Film Scanning
 
-![Film Scanning set for colour negatives, with the film base, adjust and saving settings](docs/screenshots/film-scanning.png)
+![Film Scanning on a K-3 Mark III, showing a black and white negative as a positive in live view, with the film, film base, adjust and saving settings](docs/screenshots/film-scanning.png)
 
 Turns film negatives shot with the camera into positives. Put the negative on an even light (a light pad, or a phone or tablet at full white in a dark room) in a holder that keeps it flat, and use a macro lens.
 
