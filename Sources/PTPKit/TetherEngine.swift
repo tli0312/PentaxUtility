@@ -63,14 +63,19 @@ public struct EngineConfig: Sendable {
     /// Side shots go in a subfolder of this, one per kind. Kept apart from the
     /// save folder so the viewer and the photo list never see them.
     public var sideShotFolder: URL
+    /// Seconds to wait for a photo, on top of the shutter time, before the
+    /// shot counts as missed.
+    public var shotGrace: TimeInterval
 
     public init(folder: URL, blockSize: Int = 2 * 1024 * 1024, reverseFocus: Bool = false, pollInterval: TimeInterval = 0.15,
-                sideShotFolder: URL = FileManager.default.temporaryDirectory.appendingPathComponent("PentaxUtility", isDirectory: true)) {
+                sideShotFolder: URL = FileManager.default.temporaryDirectory.appendingPathComponent("PentaxUtility", isDirectory: true),
+                shotGrace: TimeInterval = 20) {
         self.folder = folder
         self.blockSize = blockSize
         self.reverseFocus = reverseFocus
         self.pollInterval = pollInterval
         self.sideShotFolder = sideShotFolder
+        self.shotGrace = shotGrace
     }
 
     public func folder(for kind: SideShot) -> URL {
@@ -173,6 +178,9 @@ public enum TetherEvent: Sendable {
     case photoSaved(SavedPhoto)
     /// A tool's own photo, saved in that tool's folder.
     case sideShotSaved(SideShot, SavedPhoto)
+    /// The camera took the shot command but no photo came, for a tool's
+    /// shot (with its kind) or an ordinary one (nil).
+    case shotMissed(SideShot?)
     case cameraInfo(CameraInfoReport)
     case clock(CameraClockReading)
     case liveViewFrame(Data)
@@ -379,11 +387,7 @@ public actor TetherEngine {
             await download(handle: c.candidateHandle)
             return
         }
-        if let deadline = pendingCaptureDeadline, Date() > deadline {
-            pendingCaptureDeadline = nil
-            emit(.capture(.idle))
-            emit(.problem("The camera didn't report a new photo. Check that a shot was taken (memory card, focus, flash ready)."))
-        }
+        checkMissedShot()
         // Re-read the setting lists when the camera's dials changed something,
         // at most every 3 s, and otherwise every 10 s (shutter speed isn't in the
         // status block, so a dial change there shows up within 10 s). 0.1.1 read them every
@@ -421,19 +425,66 @@ public actor TetherEngine {
 
     // MARK: Capture and download
 
+    /// When a shot is still on its way, waits for it and downloads every
+    /// photo the camera is holding, so focus never moves during an exposure
+    /// and a new shot is never asked for while the last one waits. A K-1
+    /// holding a photo reports itself busy and ignores a new shot command,
+    /// though it answers OK: in 0.9.9 every other Star Focus shot was lost so.
+    private func finishShotInFlight() async throws {
+        let started = Date()
+        while Date().timeIntervalSince(started) < 600 {
+            if stopping || Task.isCancelled { throw PTPError.cancelled }
+            let c = try await camera.conditions()
+            if c != lastConditions { emit(.conditions(c)) }
+            lastConditions = c
+            if c.hasCandidate && !ignoredHandles.contains(c.candidateHandle) {
+                await download(handle: c.candidateHandle)
+                continue
+            }
+            guard pendingCaptureDeadline != nil else { return }
+            if checkMissedShot() { return }
+            await sleep(0.1)
+        }
+    }
+
+    /// Reports a shot whose photo never came. Returns true when it did.
+    @discardableResult
+    private func checkMissedShot() -> Bool {
+        guard let deadline = pendingCaptureDeadline, Date() > deadline else { return false }
+        pendingCaptureDeadline = nil
+        let kind = sideShotBaseName == nil ? sideShot : nil
+        sideShot = nil
+        sideShotUntil = nil
+        sideShotBaseName = nil
+        log("No photo came from the last shot" + (kind.map { " (\($0.what.lowercased()))" } ?? ""))
+        emit(.capture(.idle))
+        emit(.shotMissed(kind))
+        if kind == nil {
+            emit(.problem("The camera didn't report a new photo. Check that a shot was taken (memory card, focus, flash ready)."))
+        }
+        return true
+    }
+
     private func capture(focusMode: UInt32, sideShot kind: SideShot? = nil) async {
         guard requireVendorMode(kind?.what ?? (focusMode == 1 ? "Autofocus" : "Taking a photo")) else { return }
-        if focusMode != 1 {
-            // A new shot ends any side shot that is still waiting.
-            sideShot = nil
-            sideShotUntil = nil
-            sideShotBaseName = nil
-        }
         do {
+            // The last shot's photos first, while they still count as its own.
+            try await finishShotInFlight()
+            if focusMode != 1 {
+                // A new shot ends any side shot that is still waiting.
+                sideShot = nil
+                sideShotUntil = nil
+                sideShotBaseName = nil
+            }
             var c = try await camera.conditions()
             var waited = 0.0
             while c.isBusy && waited < 5 {
-                await sleep(0.25); waited += 0.25
+                if c.hasCandidate && !ignoredHandles.contains(c.candidateHandle) {
+                    // The partner of a RAW+JPEG pair, or a photo taken on the camera.
+                    await download(handle: c.candidateHandle)
+                } else {
+                    await sleep(0.25); waited += 0.25
+                }
                 c = try await camera.conditions()
             }
             lastConditions = c
@@ -462,13 +513,19 @@ public actor TetherEngine {
                 return
             }
             guard focusMode != 1 else { return }
-            let shutter = controls.first { $0.kind == .shutter }.flatMap { PentaxFormat.shutterSeconds($0.current) } ?? 0
-            pendingCaptureDeadline = Date().addingTimeInterval(20 + max(0, shutter) * 1.5)
+            var shutter = controls.first { $0.kind == .shutter }.flatMap { PentaxFormat.shutterSeconds($0.current) } ?? 0
+            if c.changeable & PentaxConditions.bulbTimerOn != 0, c.bulbTimerDenominator > 0 {
+                shutter = max(shutter, Double(c.bulbTimerNumerator) / Double(c.bulbTimerDenominator))
+            }
+            // Long exposure noise reduction takes a dark frame as long again.
+            pendingCaptureDeadline = Date().addingTimeInterval(config.shotGrace + max(0, shutter) * 2.5)
             if let kind {
                 sideShot = kind
                 sideShotUntil = pendingCaptureDeadline
             }
             emit(.capture(.waitingForCamera))
+        } catch PTPError.cancelled {
+            return
         } catch {
             emit(.problem("Taking the photo failed: \(error)"))
         }
@@ -693,6 +750,8 @@ public actor TetherEngine {
     private func focus(steps: Int) async {
         guard requireVendorMode("Focus control"), let model, steps != 0 else { return }
         do {
+            // Never move the lens while a shot is still being taken.
+            try await finishShotInFlight()
             let c = try await camera.conditions()
             lastConditions = c
             if c.afMode == 0 {
@@ -731,6 +790,8 @@ public actor TetherEngine {
             if !result.isOK {
                 emit(.problem("The camera answered the focus step with \(PTPCode.responseName(result.code))."))
             }
+        } catch PTPError.cancelled {
+            return
         } catch {
             emit(.problem("Focus step failed: \(error)"))
         }
@@ -782,6 +843,8 @@ public actor TetherEngine {
             lastConditions = c
             if c.hasCandidate && !ignoredHandles.contains(c.candidateHandle) {
                 await download(handle: c.candidateHandle)
+            } else {
+                checkMissedShot()
             }
         }
         await sleep(0.06)

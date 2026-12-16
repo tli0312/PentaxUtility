@@ -34,6 +34,12 @@ await runTest("CameraClockTests.testCameraWithoutAClock") { try await CameraCloc
 await runTest("CameraToolsEngineTests.testFocusCheckShotStaysOutOfTheSaveFolder") { try await CameraToolsEngineTests().testFocusCheckShotStaysOutOfTheSaveFolder() }
 await runTest("CameraToolsEngineTests.testDarkFrameAndFineTuneShotsGoToTheirOwnFolders") { try await CameraToolsEngineTests().testDarkFrameAndFineTuneShotsGoToTheirOwnFolders() }
 await runTest("CameraToolsEngineTests.testStackAndLensShotsGoToTheirOwnFoldersAfterAPause") { try await CameraToolsEngineTests().testStackAndLensShotsGoToTheirOwnFoldersAfterAPause() }
+await runTest("ShotSequenceTests.testRawPlusJpegShotArrivesAsAPair") { try await ShotSequenceTests().testRawPlusJpegShotArrivesAsAPair() }
+await runTest("ShotSequenceTests.testFocusAndNextShotWaitForTheShotOnItsWay") { try await ShotSequenceTests().testFocusAndNextShotWaitForTheShotOnItsWay() }
+await runTest("ShotSequenceTests.testAShotThatGivesNoPhotoIsReported") { try await ShotSequenceTests().testAShotThatGivesNoPhotoIsReported() }
+await runTest("ShotFilesTests.testRawPlusJpegWaitsForBothHalves") { ShotFilesTests().testRawPlusJpegWaitsForBothHalves() }
+await runTest("ShotFilesTests.testALateHalfOfTheLastShotIsPassedOver") { ShotFilesTests().testALateHalfOfTheLastShotIsPassedOver() }
+await runTest("ShotFilesTests.testOneFileFormats") { ShotFilesTests().testOneFileFormats() }
 await runTest("CameraToolsEngineTests.testCameraInfoReport") { try await CameraToolsEngineTests().testCameraInfoReport() }
 await runTest("MakerNoteTests.testJPEGWithAOCNote") { MakerNoteTests().testJPEGWithAOCNote() }
 await runTest("MakerNoteTests.testPEFLittleEndianNote") { MakerNoteTests().testPEFLittleEndianNote() }
@@ -131,6 +137,7 @@ await runTest("StarMeasureTests.testSweepIsCentredOnFocus") { StarMeasureTests()
 await runTest("StarMeasureTests.testBestFocusIsTheBottomOfTheCurve") { StarMeasureTests().testBestFocusIsTheBottomOfTheCurve() }
 await runTest("StarMeasureTests.testBestAtTheEndOfTheRangeIsFlagged") { StarMeasureTests().testBestAtTheEndOfTheRangeIsFlagged() }
 await runTest("StarMeasureTests.testLinearLuma") { StarMeasureTests().testLinearLuma() }
+await runTest("StarMeasureTests.testReturnToBestFocusArrivesTheWayTheSweepRan") { StarMeasureTests().testReturnToBestFocusArrivesTheWayTheSweepRan() }
 await runTest("HealthLogTests.testBodyKeyMatchesTheCameraAndPhotoNames") { HealthLogTests().testBodyKeyMatchesTheCameraAndPhotoNames() }
 await runTest("HealthLogTests.testBatteryPercentUsesTheStatedRange") { HealthLogTests().testBatteryPercentUsesTheStatedRange() }
 await runTest("HealthLogTests.testOnlyChangesOrOldEntriesAreAdded") { HealthLogTests().testOnlyChangesOrOldEntriesAreAdded() }
@@ -157,5 +164,5 @@ await runTest("TestRunTests.testBestFromTheSavedNumbers") { TestRunTests().testB
 await runTest("TestRunTests.testSameLensNeedsTheSameNameAndFocalLength") { TestRunTests().testSameLensNeedsTheSameNameAndFocalLength() }
 
 let failures = TestLog.shared.failureCount
-print(failures == 0 ? "All 149 tests passed" : "\(failures) checks failed")
+print(failures == 0 ? "All 156 tests passed" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)

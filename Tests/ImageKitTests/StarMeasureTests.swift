@@ -131,4 +131,19 @@ final class StarMeasureTests {
         XCTAssertTrue(abs(luma[0] - 1) < 1e-4)
         XCTAssertEqual(luma[1], 0)
     }
+
+    func testReturnToBestFocusArrivesTheWayTheSweepRan() {
+        // The 15 December K-1 sweep: 9 shots 2 steps apart from -8 to +8,
+        // best at +4. Back 8 against the sweep, then 4 with it, ending at +4.
+        let sweep = FocusCurve.sweep(shots: 9, step: 2)
+        XCTAssertEqual(sweep.first, -8)
+        XCTAssertEqual(sweep.last, 8)
+        let moves = FocusCurve.returnMoves(from: 8, to: 4, backlash: 4)
+        XCTAssertEqual(moves, [-8, 4])
+        XCTAssertEqual(8 + moves.reduce(0, +), 4)
+        XCTAssertEqual(FocusCurve.returnMoves(from: 8, to: 8, backlash: 4), [-4, 4])
+        XCTAssertEqual(FocusCurve.returnMoves(from: 8, to: -10, backlash: 4), [-22, 4])
+        XCTAssertEqual(FocusCurve.returnMoves(from: 8, to: 12, backlash: 4), [4])
+        XCTAssertEqual(FocusCurve.returnMoves(from: 0, to: 4, backlash: 0), [4])
+    }
 }

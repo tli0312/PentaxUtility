@@ -217,6 +217,15 @@ public enum FocusCurve {
         return (0..<shots).map { first + $0 * step }
     }
 
+    /// The focus moves from the end of a sweep to `target`, arriving the way
+    /// the sweep ran (toward higher positions), so play in the focus drive
+    /// leaves the lens where the readings were taken: past the target by
+    /// `backlash` steps against the sweep, then `backlash` steps back.
+    public static func returnMoves(from position: Int, to target: Int, backlash: Int) -> [Int] {
+        let slack = max(0, backlash)
+        return [target - slack - position, slack].filter { $0 != 0 }
+    }
+
     /// The best position from (position, star size) points: the bottom of a
     /// curve through the smallest reading and its neighbours.
     public static func best(_ points: [(position: Int, hfr: Double)]) -> Best? {

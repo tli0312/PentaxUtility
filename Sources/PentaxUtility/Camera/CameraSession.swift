@@ -363,6 +363,15 @@ final class CameraSession: ObservableObject {
                 record("Dust check shot ready: \(photo.url.lastPathComponent)")
                 dustCheck.arrived(photo.url)
             }
+        case .shotMissed(let kind):
+            switch kind {
+            case .starFocus?:
+                starFocus.shotMissed()
+            case let other?:
+                showProblem("\(other.what) didn't come from the camera. Check the camera, its exposure and the memory card.")
+            case nil:
+                break
+            }
         case .cameraInfo(let report):
             cameraInfo = report
             readingCameraInfo = false

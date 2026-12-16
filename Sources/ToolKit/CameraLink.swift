@@ -184,6 +184,8 @@ public final class CameraLink: ObservableObject {
             mode = .stopped
             statusText = "Not connected"
             engine = nil
+        case .shotMissed(let kind):
+            if let kind { showProblem("\(kind.what) didn't come from the camera. Check the camera, its exposure and the memory card.") }
         case .conditions, .photoSaved, .cameraInfo, .clock, .liveViewFrame, .stuckPhoto, .diagnosticsReport:
             break
         }

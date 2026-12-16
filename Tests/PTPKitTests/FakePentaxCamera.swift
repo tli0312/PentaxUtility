@@ -25,6 +25,21 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
     var changeable: UInt32 = 0x0F
     /// The camera's clock text; nil for a body without DateTime over USB.
     var clockText: String? = "20240101T120000"
+    /// RAW+JPEG: each shot gives IMGPnnnn.JPG and then IMGPnnnn.DNG, numbered from 1.
+    var rawPlusJpeg = false
+    /// Like a K-1: while it holds a photo it reports itself busy, and a shot
+    /// command is answered OK but takes no photo.
+    var busyWhileHolding = false
+    /// Shot commands to answer OK without taking a photo.
+    var skipCaptures = 0
+    /// Seconds from the shot command until its photo is ready.
+    var exposure: TimeInterval = 0
+    private var readyAt = Date.distantPast
+    private var queuedFiles: [(name: String, bytes: [UInt8])] = []
+    private var shotNumber = 0
+    /// Shot commands that took a photo, and those that didn't.
+    var photosTaken = 0
+    var capturesIgnored = 0
 
     init(fileSize: Int = 1_000_000) {
         var bytes = [UInt8](repeating: 0, count: fileSize)
@@ -60,23 +75,26 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
             return ok(params: [0, 0x1234])
         case PentaxOp.getAllConditions:
             guard vendorMode else { return PTPResult(code: PTPCode.generalError) }
+            if !hasCandidate && !queuedFiles.isEmpty && Date() >= readyAt { nextFile() }
             return ok(conditionsBlock())
         case PentaxOp.initiateCapture:
-            hasCandidate = true
-            fileCommands = []
-            for start in 0..<falseStarts {
-                fileCommands.append(PentaxFileOperation(.begin))
-                if start % 2 == 1 { fileCommands.append(PentaxFileOperation(.read, Int32(min(1000, file.count)))) }
+            if skipCaptures > 0 || (busyWhileHolding && (hasCandidate || !queuedFiles.isEmpty)) {
+                skipCaptures = max(0, skipCaptures - 1)
+                capturesIgnored += 1
+                return ok()
             }
-            fileCommands.append(PentaxFileOperation(.begin))
-            var left = file.count
-            while left > 0 {
-                let n = min(readChunk, left)
-                fileCommands.append(PentaxFileOperation(.read, Int32(n)))
-                left -= n
+            photosTaken += 1
+            if rawPlusJpeg {
+                shotNumber += 1
+                let stem = String(format: "IMGP%04d", shotNumber)
+                queuedFiles = [(stem + ".JPG", file), (stem + ".DNG", file)]
+            } else {
+                queuedFiles = [(fileName, file)]
             }
-            fileCommands.append(PentaxFileOperation(.end))
-            offset = 0
+            readyAt = Date().addingTimeInterval(exposure)
+            if exposure <= 0 { nextFile() }
+            return ok()
+        case PentaxOp.focusControl, PentaxOp.focusControlNew:
             return ok()
         case PentaxOp.getTransferCandidateFileInfo:
             var w = ByteWriter()
@@ -98,6 +116,7 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
             return ok(block + [0xEE, 0xEE], params: [UInt32(n)])
         case PentaxOp.deleteTransferCandidate:
             hasCandidate = false
+            nextFile()
             return ok([0, 0, 0, 0])
         case PTPCode.getDevicePropDesc:
             return propDesc(UInt16(op.params[0]))
@@ -132,11 +151,41 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
         }
     }
 
+    /// Makes the next waiting file the candidate.
+    private func nextFile() {
+        guard !hasCandidate, !queuedFiles.isEmpty else { return }
+        let next = queuedFiles.removeFirst()
+        fileName = next.name
+        hasCandidate = true
+        fileCommands = []
+        for start in 0..<falseStarts {
+            fileCommands.append(PentaxFileOperation(.begin))
+            if start % 2 == 1 { fileCommands.append(PentaxFileOperation(.read, Int32(min(1000, next.bytes.count)))) }
+        }
+        fileCommands.append(PentaxFileOperation(.begin))
+        var left = next.bytes.count
+        while left > 0 {
+            let n = min(readChunk, left)
+            fileCommands.append(PentaxFileOperation(.read, Int32(n)))
+            left -= n
+        }
+        fileCommands.append(PentaxFileOperation(.end))
+        offset = 0
+    }
+
+    /// Shooting while the exposure runs; processing while a photo waits.
+    private var activity: UInt32 {
+        if !queuedFiles.isEmpty && Date() < readyAt { return 0x0D }
+        if busyWhileHolding && (hasCandidate || !queuedFiles.isEmpty) { return 0x0E }
+        return 0x0C
+    }
+
     func conditionsBlock() -> [UInt8] {
         var b = [UInt8](repeating: 0, count: 528)
         func put(_ v: UInt32, _ o: Int) { for i in 0..<4 { b[o + i] = UInt8((v >> (8 * UInt32(i))) & 0xff) } }
         put(hasCandidate ? 1 : 0, 32)
         put(hasCandidate ? handle : 0, 36)
+        put(activity, 104)
         put(8, 184)          // M
         put(1, 196)          // AF
         put(UInt32(aperture), 280); put(100, 284)
@@ -144,7 +193,7 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
         put(200, 312)
         put(140, 328)
         put(changeable, 504)
-        put(1, 524)          // RAW
+        put(rawPlusJpeg ? 2 : 1, 524)  // RAW, or RAW+JPEG
         return b
     }
 
@@ -250,6 +299,22 @@ final class EventBox: @unchecked Sendable {
         first { (e: TetherEvent) -> SavedPhoto? in
             if case .sideShotSaved(let k, let p) = e, k == kind { return p }
             return nil
+        }
+    }
+    func sideShots(_ kind: SideShot) -> [SavedPhoto] {
+        lock.sync {
+            events.compactMap { (e: TetherEvent) -> SavedPhoto? in
+                if case .sideShotSaved(let k, let p) = e, k == kind { return p }
+                return nil
+            }
+        }
+    }
+    var missed: [SideShot?] {
+        lock.sync {
+            events.compactMap { (e: TetherEvent) -> SideShot?? in
+                if case .shotMissed(let k) = e { return .some(k) }
+                return nil
+            }
         }
     }
     var clockReadings: [CameraClockReading] {

@@ -1,8 +1,8 @@
-# Trying 0.9.9 with a camera
+# Trying 0.9.10 with a camera
 
 A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6, Sensor Dust Check in 0.8 and Camera Health Log in 0.9. The camera clock from 0.7 and Focus Stacking (0.8.4) were checked on a KP, and Lens Test (0.9.2), Sensor Dust Check and Camera Health Log on a K-1. Star Focus Meter is the one tool still to be tried with a camera, and version 1.0 waits on it. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
-Before you start: `swift run RunTests` should end with "All 149 tests passed".
+Before you start: `swift run RunTests` should end with "All 156 tests passed".
 
 ## Left before 1.0
 
@@ -10,7 +10,7 @@ Before you start: `swift run RunTests` should end with "All 149 tests passed".
 2. Lens Test: measure the K-1 shots again with the 0.9.9 edge fit (below).
 3. Unplugging the camera (below).
 4. Pixel Shift memory on a K-1 file (below).
-5. Star Focus Meter: a daytime try with a pinhole light, then a clear night.
+5. Star Focus Meter: the indoor sweep again (0.9.10 section below), then a clear night.
 
 ## Unplugging the camera
 
@@ -25,6 +25,16 @@ Before you start: `swift run RunTests` should end with "All 149 tests passed".
 1. Open Activity Monitor on the Memory tab and find PentaxUtility.
 2. Merge a K-1 Pixel Shift PEF or DNG, with motion correction on and then off.
 3. Note the highest Memory figure during each merge and once it's done. A few hundred MB to about 1.5 GB during the merge is expected for a 36 MP file. Note it if it goes much above 2 GB, stays high after the merge, or the Mac slows down or the memory pressure graph turns yellow or red.
+
+## Star Focus Meter sweep with RAW+JPEG (new in 0.9.10)
+
+The first indoor try on 0.9.9 (K-1, RAW+JPEG) sent 9 shots and got 5 photos. The sweep took a shot as done 1.5 s after its first file, but a K-1 DNG comes about 3.5 s after its JPEG. So the sweep moved on with the RAW still coming, took that late RAW as the next shot, and moved focus while the next exposure was running. A K-1 holding a photo then ignores a new shot command, though it answers OK, so every other shot was lost and the readings landed on the wrong positions. Now each shot waits for both of its files, the camera finishes and hands over a photo before focus moves or the next shot is asked for, a shot with no photo is taken once more and then reported, and late files of an earlier shot are passed over. The move back to best focus was right: back past the best spot, then forward onto it.
+
+1. Same setup as before: K-1, AF lens, RAW+JPEG, M, the pinhole or point light indoors. Press Find Best Focus with 9 shots, 2 steps apart.
+2. Check 9 photos come back (18 files), with no "camera still busy" in the log, and that each FocusControl comes after the previous shot's DNG is saved.
+3. Check the star size graph makes a clean U, and the best position isn't at an end.
+4. Take a test shot after the sweep and check the star size is about the best one from the sweep.
+5. Try once with JPEG only, and note whether it behaves the same.
 
 ## Lens Test edges at the sharpest apertures (new in 0.9.9)
 

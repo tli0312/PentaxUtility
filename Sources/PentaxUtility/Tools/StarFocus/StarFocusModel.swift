@@ -73,8 +73,14 @@ final class StarFocusModel: ObservableObject {
     private var nextID = 0
     private var liveBusy = false
     private var lastLive = Date.distantPast
-    private var shotFiles: [URL] = []
-    private var quiet: Task<Void, Never>?
+    /// The files of the shot on its way; late files of earlier shots are passed over.
+    private var shotFiles = ShotFiles(expect: .unknown)
+    /// Waits for the RAW half of a RAW+JPEG pair, in case it never comes.
+    private var partnerWait: Task<Void, Never>?
+    /// Shots asked for again after the camera took no photo, this shot.
+    private var retries = 0
+    /// This shot has been measured, so a late file of it changes nothing.
+    private var shotMeasured = false
     private var timeout: Task<Void, Never>?
     private var sweepPlan: [Int] = []
     private var sweepIndex = 0
@@ -203,9 +209,13 @@ final class StarFocusModel: ObservableObject {
     }
 
     @discardableResult
-    private func takeShot(moveFirst steps: Int) -> Bool {
+    private func takeShot(moveFirst steps: Int, retry: Bool = false) -> Bool {
         guard let session else { return false }
-        shotFiles = []
+        if !retry { retries = 0 }
+        partnerWait?.cancel()
+        partnerWait = nil
+        shotMeasured = false
+        shotFiles = shotFiles.next(expect: ShotFiles.expect(writingFormat: session.conditions?.writingFormat))
         var commands = FocusStackPlan.moves(steps).map { TetherCommand.focus(steps: $0) }
         if steps != 0 && settle > 0 { commands.append(.pause(seconds: settle)) }
         commands.append(.sideShot(.starFocus, autofocus: false))
@@ -220,29 +230,66 @@ final class StarFocusModel: ObservableObject {
         timeout = Task { @MainActor [weak self] in
             // Long enough for a long exposure and its download.
             try? await Task.sleep(nanoseconds: 150_000_000_000)
-            guard let self, !Task.isCancelled, self.phase != .idle, self.shotFiles.isEmpty else { return }
+            guard let self, !Task.isCancelled, self.phase != .idle, self.shotFiles.files.isEmpty else { return }
             self.message = "No test shot arrived. Check the camera, its exposure and the memory card."
             self.phase = .idle
         }
         return true
     }
 
-    /// A test shot from the camera. With RAW+JPEG both files arrive; the
-    /// JPEG is measured, because it opens much faster.
+    /// A test shot from the camera. With RAW+JPEG the shot counts as done
+    /// only once both files are in, so focus doesn't move on while the RAW
+    /// is still coming; then the JPEG is measured, because it opens faster.
     func arrived(_ url: URL) {
-        guard phase != .idle else { return }
-        shotFiles.append(url)
-        timeout?.cancel()
-        quiet?.cancel()
-        quiet = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 1_500_000_000)
-            guard let self, !Task.isCancelled else { return }
-            self.measureShot()
+        guard phase != .idle, !shotMeasured else { return }
+        switch shotFiles.add(url) {
+        case .ignored:
+            session?.record("Star focus: passed over \(url.lastPathComponent), which isn't from the shot on its way")
+        case .waiting:
+            timeout?.cancel()
+            guard partnerWait == nil else { return }
+            // A K-1 DNG comes about 3.5 s after its JPEG; a Pixel Shift RAW
+            // or a slow card takes longer. Without a known format, wait a little.
+            let seconds: UInt64 = shotFiles.expect == .pair ? 60 : 6
+            partnerWait = Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
+                guard let self, !Task.isCancelled else { return }
+                self.partnerWait = nil
+                if self.shotFiles.expect == .pair {
+                    self.session?.record("Star focus: the other half of \(self.shotFiles.name ?? "the shot") didn't come; measuring what came")
+                }
+                self.measureShot()
+            }
+        case .complete:
+            timeout?.cancel()
+            partnerWait?.cancel()
+            partnerWait = nil
+            measureShot()
         }
     }
 
+    /// The camera took the shot command but no photo came. The shot is asked
+    /// for once more; a second miss stops, so no reading lands on the wrong
+    /// focus position.
+    func shotMissed() {
+        guard phase != .idle, shotFiles.files.isEmpty else { return }
+        timeout?.cancel()
+        if retries < 1 {
+            retries += 1
+            session?.record("Star focus: no photo came from the shot at position \(position); taking it again")
+            if !takeShot(moveFirst: 0, retry: true) { phase = .idle }
+            return
+        }
+        var which = "The test shot"
+        if case .sweeping(let shot, let total) = phase { which = "Shot \(shot) of \(total)" }
+        message = "\(which) didn't come from the camera, twice, so it stopped there. Check the camera, its exposure and the memory card."
+        session?.record("Star focus: no photo came twice at position \(position); stopped")
+        phase = .idle
+    }
+
     private func measureShot() {
-        guard let chosen = shotFiles.first(where: { !ImageFormats.isRaw($0) }) ?? shotFiles.first else { return }
+        guard !shotMeasured, let chosen = shotFiles.forMeasuring else { return }
+        shotMeasured = true
         let box = self.box
         measuring = true
         Task { @MainActor [weak self] in
@@ -317,8 +364,7 @@ final class StarFocusModel: ObservableObject {
         let target = Int(found.position.rounded())
         // Come back to the best place from the same side the sweep moved, so
         // play in the focus drive doesn't shift it.
-        let backlash = 2 * stepSize
-        let moves = [target - backlash - position, backlash]
+        let moves = FocusCurve.returnMoves(from: position, to: target, backlash: 2 * stepSize)
         session?.send(moves.flatMap { FocusStackPlan.moves($0) }.map { TetherCommand.focus(steps: $0) }, stopLiveView: false)
         position = target
         message = found.atEdge
