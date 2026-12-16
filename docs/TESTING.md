@@ -1,4 +1,4 @@
-# Trying 0.9.12 with a camera
+# Trying 1.0 with a camera
 
 A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6, Sensor Dust Check in 0.8 and Camera Health Log in 0.9. The camera clock from 0.7 and Focus Stacking (0.8.4) were checked on a KP, and Lens Test (0.9.2), Sensor Dust Check and Camera Health Log on a K-1. On 0.9.12, Star Focus Meter worked on a K-1 indoors and under the night sky, and Lens Test, Focus Stacking and AF Fine-Tune Helper worked on a K-1 in RAW+JPEG, so every tool has now been tried with a camera. The checks for unplugging, Sensor Dust Check's grade limits and Pixel Shift memory were done on a K-1 too, and the full Film Scanning test on a K-3 Mark III. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
@@ -14,9 +14,9 @@ All three checks left before 1.0 were done on a K-1:
 
 Done on 0.9.12 with a K-1: Lens Test measured the centre at every aperture from f/2 to f/22 with the 0.9.9 edge fit; Star Focus Meter's sweep, its warning at an end of the sweep and a clear night; and Lens Test, Focus Stacking and AF Fine-Tune Helper in RAW+JPEG. Their sections below stay as a record.
 
-## Pixel Shift over USB on a K-3 Mark III (fixed in 0.9.12)
+## Pixel Shift over USB on a K-3 Mark III (fixed in 1.0)
 
-Before the fix, a Pixel Shift DNG shot with Shoot read as three frames and wasn't merged, while the same file from the card worked.
+Found on 0.9.12: a Pixel Shift DNG shot with Shoot read as three frames and wasn't merged, while the same file from the card worked.
 
 1. With RAW (DNG) and Pixel Shift Resolution on, open Pixel Shift and shoot with Shoot. The merged picture should appear, and the log should have a line with "mended the link after the image directory".
 2. Copy the same file from the card and drop it on Pixel Shift. Both merges should look the same.

@@ -8,22 +8,27 @@ What changed in each version of PentaxUtility. The [README](README.md) describes
 | --- | --- |
 | Tether and the viewer | Carried over from PentaxTether 0.1.2 and Tether Viewer; a K-3 Mark III in JPEG, RAW and RAW+JPEG (0.9.12) |
 | Live View | A camera (0.1); a K-3 Mark III at about 12 frames a second (0.9.12) |
-| Camera Info | A camera (0.1); the clock on a KP (0.7) |
-| Hot Pixel Check | A camera (0.2) |
+| Camera Info | A camera (0.1); the clock on a KP (0.7); the clock on a K-3 Mark III (0.9.12) |
+| Hot Pixel Check | A camera (0.2); a K-3 Mark III (0.9.12) |
 | Sensor Dust Check | A K-1 (0.8); grade limits from a K-1 check (0.9.8) |
 | Camera Health Log | A K-1 (0.9) |
-| AF Fine-Tune Helper | A camera (0.2); a K-1 in RAW+JPEG (0.9.12) |
+| AF Fine-Tune Helper | A camera (0.2); a K-1 in RAW+JPEG (0.9.12); a K-3 Mark III (0.9.12) |
 | Film Scanning | Film (0.3); a full test on a K-3 Mark III (0.9.12) |
-| Focus Stacking | A KP (0.8.4); a K-1 in RAW+JPEG (0.9.12) |
+| Focus Stacking | A KP (0.8.4); a K-1 in RAW+JPEG (0.9.12); a K-3 Mark III (0.9.12) |
 | Lens Test | A K-1 (0.9.2); a K-1 in RAW+JPEG (0.9.12) |
 | Pixel Shift | A KP file (0.9.1); memory use with a K-1 file |
 | Star Focus Meter | A K-1 indoors and under the night sky (0.9.12) |
 
 Before 1.0 three more checks were done on a K-1. Unplugging the camera while idle, during Live View and during a download: the app connected again by itself each time and left no partial file. Sensor Dust Check's grade limits from 0.9.8 were tried and kept. A Pixel Shift merge peaked at about 1.6 GB of memory and fell to about 340 MB after leaving Pixel Shift.
 
+## 1.0 beta
+
+- First release for everyone, as a beta. Every tool has been tried with a K-1 or a KP, and the checks before 1.0 (unplugging the camera, Sensor Dust Check's grade limits and Pixel Shift memory) are done.
+- Pixel Shift over USB on a K-3 Mark III: a DNG shot with Shoot read as three frames instead of four, so it wasn't merged, while the same file copied from the card worked. The camera sends the last link between frames with a value past the end of the file. The app now points that link at the fourth frame the camera sent, says so in the log, and leaves every other file as it came.
+- A second round on a K-3 Mark III with 0.9.12: Live View, tethered shooting, a 4-shot focus stack, Camera Info with the clock set to the Mac's time, Hot Pixel Check and two AF Fine-Tune Helper series from −8 to +8 all worked, with no lost shots.
+
 ## 0.9.12
 
-- Pixel Shift over USB on a K-3 Mark III: a DNG shot with Shoot read as three frames instead of four, so it wasn't merged, while the same file copied from the card worked. The camera sends the last link between frames with a value past the end of the file. The app now points that link at the fourth frame the camera sent, says so in the log, and leaves every other file as it came.
 - Star Focus Meter says plainly when the smallest stars were at an end of the sweep, or next to one, and offers **Sweep Again Here** to centre a new range on that spot. Focus no longer goes back and forth when the best is where the sweep ended. The log gives each sweep's positions.
 - First full run on a K-3 Mark III (firmware 2.13): it connected, ran live view at about 12 frames a second, and shot and downloaded JPEG, RAW and RAW+JPEG, with a 30 MB DNG in about 1.3 seconds. The full Film Scanning test passed on it.
 - Tried on a K-1 with a 35mm f/2 in RAW+JPEG: Star Focus Meter worked indoors on a pinhole light and outdoors on real stars, including Find Best Focus and the warning at an end of the sweep. Lens Test measured 8 apertures from f/2 to f/22 with a value in the centre at every one. Focus Stacking shot a 6-shot stack moving farther and an 11-shot stack moving nearer. AF Fine-Tune Helper ran −8 to +8 with three shots each and found the sharpest at −4. Every shot came back with both files.
