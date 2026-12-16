@@ -172,5 +172,5 @@ await runTest("TestRunTests.testBestFromTheSavedNumbers") { TestRunTests().testB
 await runTest("TestRunTests.testSameLensNeedsTheSameNameAndFocalLength") { TestRunTests().testSameLensNeedsTheSameNameAndFocalLength() }
 
 let failures = TestLog.shared.failureCount
-print(failures == 0 ? "All 162 tests passed" : "\(failures) checks failed")
+print(failures == 0 ? "All \(TestLog.shared.testCount) tests passed" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)

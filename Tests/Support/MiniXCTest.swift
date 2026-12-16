@@ -15,9 +15,16 @@ final class TestLog: @unchecked Sendable {
     private let lock = NSLock()
     private var failures: [String] = []
     private var current = ""
+    private var started = 0
 
     func begin(_ name: String) {
-        lock.lock(); current = name; lock.unlock()
+        lock.lock(); current = name; started += 1; lock.unlock()
+    }
+
+    /// How many tests have been run.
+    var testCount: Int {
+        lock.lock(); defer { lock.unlock() }
+        return started
     }
 
     func fail(_ text: String, file: StaticString, line: UInt) {
