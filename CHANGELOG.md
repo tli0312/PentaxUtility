@@ -23,6 +23,7 @@ Before 1.0 three more checks were done on a K-1. Unplugging the camera while idl
 
 ## 0.9.12
 
+- Pixel Shift over USB on a K-3 Mark III: a DNG shot with Shoot read as three frames instead of four, so it wasn't merged, while the same file copied from the card worked. The camera sends the last link between frames with a value past the end of the file. The app now points that link at the fourth frame the camera sent, says so in the log, and leaves every other file as it came.
 - Star Focus Meter says plainly when the smallest stars were at an end of the sweep, or next to one, and offers **Sweep Again Here** to centre a new range on that spot. Focus no longer goes back and forth when the best is where the sweep ended. The log gives each sweep's positions.
 - First full run on a K-3 Mark III (firmware 2.13): it connected, ran live view at about 12 frames a second, and shot and downloaded JPEG, RAW and RAW+JPEG, with a 30 MB DNG in about 1.3 seconds. The full Film Scanning test passed on it.
 - Tried on a K-1 with a 35mm f/2 in RAW+JPEG: Star Focus Meter worked indoors on a pinhole light and outdoors on real stars, including Find Best Focus and the warning at an end of the sweep. Lens Test measured 8 apertures from f/2 to f/22 with a value in the centre at every one. Focus Stacking shot a 6-shot stack moving farther and an 11-shot stack moving nearer. AF Fine-Tune Helper ran −8 to +8 with three shots each and found the sharpest at −4. Every shot came back with both files.

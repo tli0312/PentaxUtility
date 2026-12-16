@@ -147,6 +147,79 @@ final class TransferTests: XCTestCase {
         try a.apply(PentaxFileOperation(.end))
         XCTAssertEqual(a.data, [1, 2])
     }
+
+    /// One little-endian image directory: LONG entries with rising tags, then
+    /// the next-directory link.
+    private func directory(_ tags: [UInt16], next: UInt32 = 0) -> ArraySlice<UInt8> {
+        var w = ByteWriter()
+        w.u16(UInt16(tags.count))
+        for tag in tags {
+            w.u16(tag); w.u16(4); w.u32(1); w.u32(0)
+        }
+        w.u32(next)
+        return w.bytes[...]
+    }
+
+    private func le32(_ v: UInt32) -> ArraySlice<UInt8> {
+        var w = ByteWriter()
+        w.u32(v)
+        return w.bytes[...]
+    }
+
+    /// Sends a Pixel Shift DNG the way a K-3 Mark III does: the first
+    /// directory, then three more frames each after a seek, then the three
+    /// links filled in at the end. `lastLink` is the value sent for the third.
+    private func pixelShiftTransfer(lastLink: UInt32) throws -> TransferAssembler {
+        var a = TransferAssembler()
+        try a.apply(PentaxFileOperation(.begin))
+        try a.apply(PentaxFileOperation(.seekFromStart, 0))
+        try a.write([0x49, 0x49, 0x2A, 0, 8, 0, 0, 0][...])
+        try a.write(directory([0x00FE, 0x0100]))            // at 8, link at 34
+        try a.write(ArraySlice(repeating: 0xAB, count: 62))  // frame data to 100
+        try a.apply(PentaxFileOperation(.seekFromStart, 101))
+        try a.write(directory([0x00FE, 0x0100, 0x0101]))    // at 101, link at 139
+        try a.apply(PentaxFileOperation(.seekFromStart, 160))
+        try a.write(directory([0x00FE, 0x0100, 0x0101]))    // at 160, link at 198
+        try a.apply(PentaxFileOperation(.seekFromStart, 220))
+        try a.write(directory([0x00FE, 0x0100, 0x0101]))    // at 220, link 0
+        try a.write(ArraySlice(repeating: 0xCD, count: 40))
+        try a.apply(PentaxFileOperation(.seekFromStart, 34))
+        try a.write(le32(101))
+        try a.apply(PentaxFileOperation(.seekFromStart, 139))
+        try a.write(le32(160))
+        try a.apply(PentaxFileOperation(.seekFromStart, 198))
+        try a.write(le32(lastLink))
+        try a.apply(PentaxFileOperation(.end))
+        return a
+    }
+
+    func testBrokenPixelShiftLinkIsMended() throws {
+        // The value a K-3 Mark III sent for the last link of K3MG1006.DNG.
+        var a = try pixelShiftTransfer(lastLink: 0x5650F3DC)
+        XCTAssertEqual(TIFFChain.directoryOffsets(a.data), [8, 101, 160])
+        let size = a.data.count
+        let notes = a.mendDirectoryLinks()
+        XCTAssertEqual(notes.count, 1)
+        XCTAssertEqual(TIFFChain.directoryOffsets(a.data), [8, 101, 160, 220])
+        XCTAssertEqual(Array(a.data[198..<202]), [220, 0, 0, 0])
+        XCTAssertEqual(a.data.count, size)
+    }
+
+    func testGoodDirectoryChainIsLeftAlone() throws {
+        var a = try pixelShiftTransfer(lastLink: 220)
+        let before = a.data
+        XCTAssertEqual(a.mendDirectoryLinks(), [])
+        XCTAssertEqual(a.data, before)
+        XCTAssertEqual(TIFFChain.directoryOffsets(a.data), [8, 101, 160, 220])
+
+        // A JPEG is never touched.
+        var j = TransferAssembler()
+        try j.apply(PentaxFileOperation(.begin))
+        try j.write([0xFF, 0xD8, 0xFF, 0xE1, 1, 2, 3, 4, 0xFF, 0xD9][...])
+        try j.apply(PentaxFileOperation(.end))
+        XCTAssertEqual(j.mendDirectoryLinks(), [])
+        XCTAssertEqual(j.data, [0xFF, 0xD8, 0xFF, 0xE1, 1, 2, 3, 4, 0xFF, 0xD9])
+    }
 }
 
 final class EngineTests: XCTestCase {

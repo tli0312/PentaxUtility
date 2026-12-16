@@ -18,6 +18,8 @@ await runTest("TransferTests.testUnsafeNamesAreRejected") { TransferTests().test
 await runTest("TransferTests.testUniqueURL") { TransferTests().testUniqueURL() }
 await runTest("TransferTests.testAssemblerWithSeek") { try TransferTests().testAssemblerWithSeek() }
 await runTest("TransferTests.testSecondBeginStartsTheFileOver") { try TransferTests().testSecondBeginStartsTheFileOver() }
+await runTest("TransferTests.testBrokenPixelShiftLinkIsMended") { try TransferTests().testBrokenPixelShiftLinkIsMended() }
+await runTest("TransferTests.testGoodDirectoryChainIsLeftAlone") { try TransferTests().testGoodDirectoryChainIsLeftAlone() }
 await runTest("EngineTests.testConnectCaptureDownloadAndQuit") { try await EngineTests().testConnectCaptureDownloadAndQuit() }
 await runTest("EngineTests.testDownloadFollowsTheCameraStartingTheFileOver") { try await EngineTests().testDownloadFollowsTheCameraStartingTheFileOver() }
 await runTest("EngineTests.testControlsAndSetting") { try await EngineTests().testControlsAndSetting() }

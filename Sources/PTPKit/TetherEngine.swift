@@ -598,6 +598,7 @@ public actor TetherEngine {
                 }
             }
             guard !assembler.data.isEmpty else { throw PTPError.malformed("the camera sent an empty file") }
+            for note in assembler.mendDirectoryLinks() { log("\(name): \(note)") }
             let check = FileCheck.describe(assembler.data)
             let url = try writer.write(assembler.data, folder: side.map { config.folder(for: $0) } ?? config.folder, preferredName: name)
             let seconds = Date().timeIntervalSince(started)
