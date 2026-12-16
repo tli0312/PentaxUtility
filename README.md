@@ -128,7 +128,7 @@ Merges a Pentax Pixel Shift photo into one full-colour picture. With Pixel Shift
 - **Motion correction:** where something moved between the frames, the two green samples of a pixel disagree by more than the noise. Those places are filled from the first frame alone, so they show no colour fringes, at single-shot detail. **Low**, **Normal** and **High** set how small a movement counts; **Off** merges everything, for a still subject. **Show movement** tints those places red.
 - **Exposure** brightens or darkens the TIFF. The preview follows the slider; **Merge Again** saves with it.
 
-Merged pictures are saved as 16-bit TIFF files (LZW, sRGB) in a **Pixel Shift** folder beside each RAW file, named like `IMGP1234-pixelshift.tif`. A K-1 picture is about 200 MB, and merging one uses about 1.6 GB of memory at its peak. Merging a file again replaces its TIFF. The TIFF uses the camera's white balance and LibRaw's colour matrix for the camera, with no tone curve or sharpening, so it is a flat starting point for editing and can look darker than the camera's JPEG.
+Merged pictures are saved as 16-bit TIFF files (LZW, sRGB) in a **Pixel Shift** folder beside each RAW file, named like `IMGP1234-pixelshift.tif`. A K-1 picture is about 200 MB, and merging one uses about 1.6 GB of memory at its peak. Merging a file again replaces its TIFF. Shots taken with **Shoot** on a K-3 Mark III merge as they arrive; that camera sends one link in the file wrong over USB, and the app mends it and notes it in the log. The TIFF uses the camera's white balance and LibRaw's colour matrix for the camera, with no tone curve or sharpening, so it is a flat starting point for editing and can look darker than the camera's JPEG.
 
 ## Camera
 
