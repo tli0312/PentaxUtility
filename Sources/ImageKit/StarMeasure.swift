@@ -207,6 +207,9 @@ public enum FocusCurve {
         /// True when the smallest stars were at one end of the range, so the
         /// best focus may lie beyond it.
         public var atEdge: Bool
+        /// True when the smallest stars were at the shot next to an end, so
+        /// only one shot shows them growing again on that side.
+        public var nearEdge: Bool = false
     }
 
     /// Positions for a sweep of `shots` shots `step` focus steps apart,
@@ -221,7 +224,10 @@ public enum FocusCurve {
     /// the sweep ran (toward higher positions), so play in the focus drive
     /// leaves the lens where the readings were taken: past the target by
     /// `backlash` steps against the sweep, then `backlash` steps back.
+    /// When the target is where the sweep ended, focus is already there and
+    /// was reached the same way, so nothing moves.
     public static func returnMoves(from position: Int, to target: Int, backlash: Int) -> [Int] {
+        guard target != position else { return [] }
         let slack = max(0, backlash)
         return [target - slack - position, slack].filter { $0 != 0 }
     }
@@ -241,6 +247,7 @@ public enum FocusCurve {
         guard sorted.count >= 3, !atEdge else {
             return Best(position: Double(lowest.position), hfr: lowest.hfr, atEdge: atEdge)
         }
+        let nearEdge = sorted.count >= 5 && (low == 1 || low == sorted.count - 2)
         // A parabola through up to two points either side.
         let window = sorted[max(0, low - 2)...min(sorted.count - 1, low + 2)]
         let x0 = Double(lowest.position)
@@ -252,12 +259,12 @@ public enum FocusCurve {
         }
         // Solve [s4 s3 s2; s3 s2 s1; s2 s1 s0] [a b c] = [t2 t1 t0].
         let det = s4 * (s2 * s0 - s1 * s1) - s3 * (s3 * s0 - s1 * s2) + s2 * (s3 * s1 - s2 * s2)
-        guard abs(det) > 1e-12 else { return Best(position: x0, hfr: lowest.hfr, atEdge: false) }
+        guard abs(det) > 1e-12 else { return Best(position: x0, hfr: lowest.hfr, atEdge: false, nearEdge: nearEdge) }
         let a = (t2 * (s2 * s0 - s1 * s1) - s3 * (t1 * s0 - s1 * t0) + s2 * (t1 * s1 - s2 * t0)) / det
         let b = (s4 * (t1 * s0 - s1 * t0) - t2 * (s3 * s0 - s1 * s2) + s2 * (s3 * t0 - t1 * s2)) / det
-        guard a > 0 else { return Best(position: x0, hfr: lowest.hfr, atEdge: false) }
+        guard a > 0 else { return Best(position: x0, hfr: lowest.hfr, atEdge: false, nearEdge: nearEdge) }
         let lo = Double(sorted[low - 1].position) - x0, hi = Double(sorted[low + 1].position) - x0
         let vertex = min(hi, max(lo, -b / (2 * a)))
-        return Best(position: x0 + vertex, hfr: lowest.hfr, atEdge: false)
+        return Best(position: x0 + vertex, hfr: lowest.hfr, atEdge: false, nearEdge: nearEdge)
     }
 }

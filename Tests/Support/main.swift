@@ -140,6 +140,8 @@ await runTest("StarMeasureTests.testClippedStarIsLeftOutWhenOthersAreMeasured") 
 await runTest("StarMeasureTests.testSweepIsCentredOnFocus") { StarMeasureTests().testSweepIsCentredOnFocus() }
 await runTest("StarMeasureTests.testBestFocusIsTheBottomOfTheCurve") { StarMeasureTests().testBestFocusIsTheBottomOfTheCurve() }
 await runTest("StarMeasureTests.testBestAtTheEndOfTheRangeIsFlagged") { StarMeasureTests().testBestAtTheEndOfTheRangeIsFlagged() }
+await runTest("StarMeasureTests.testBestNextToTheEndIsFlagged") { StarMeasureTests().testBestNextToTheEndIsFlagged() }
+await runTest("StarMeasureTests.testTheMoveToBestFocusLandsOnIt") { StarMeasureTests().testTheMoveToBestFocusLandsOnIt() }
 await runTest("StarMeasureTests.testLinearLuma") { StarMeasureTests().testLinearLuma() }
 await runTest("StarMeasureTests.testReturnToBestFocusArrivesTheWayTheSweepRan") { StarMeasureTests().testReturnToBestFocusArrivesTheWayTheSweepRan() }
 await runTest("HealthLogTests.testBodyKeyMatchesTheCameraAndPhotoNames") { HealthLogTests().testBodyKeyMatchesTheCameraAndPhotoNames() }
@@ -168,5 +170,5 @@ await runTest("TestRunTests.testBestFromTheSavedNumbers") { TestRunTests().testB
 await runTest("TestRunTests.testSameLensNeedsTheSameNameAndFocalLength") { TestRunTests().testSameLensNeedsTheSameNameAndFocalLength() }
 
 let failures = TestLog.shared.failureCount
-print(failures == 0 ? "All 160 tests passed" : "\(failures) checks failed")
+print(failures == 0 ? "All 162 tests passed" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)

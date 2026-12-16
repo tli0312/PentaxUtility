@@ -1,8 +1,8 @@
-# Trying 0.9.11 with a camera
+# Trying 0.9.12 with a camera
 
 A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6, Sensor Dust Check in 0.8 and Camera Health Log in 0.9. The camera clock from 0.7 and Focus Stacking (0.8.4) were checked on a KP, and Lens Test (0.9.2), Sensor Dust Check and Camera Health Log on a K-1. Star Focus Meter is the one tool still to be tried with a camera, and version 1.0 waits on it. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
-Before you start: `swift run RunTests` should end with "All 160 tests passed".
+Before you start: `swift run RunTests` should end with "All 162 tests passed".
 
 ## Left before 1.0
 
@@ -10,7 +10,7 @@ Before you start: `swift run RunTests` should end with "All 160 tests passed".
 2. Lens Test: measure the K-1 shots again with the 0.9.9 edge fit (below).
 3. Unplugging the camera (below).
 4. Pixel Shift memory on a K-1 file (below).
-5. Star Focus Meter: the indoor sweep again (0.9.10 section below), then a clear night.
+5. Star Focus Meter: the end of a sweep (0.9.12 section below), then a clear night. The indoor sweep from 0.9.10 now works on a K-1.
 6. Lens Test and Focus Stacking in RAW+JPEG (0.9.11 section below).
 
 ## Unplugging the camera
@@ -34,6 +34,14 @@ Lens Test waited 2.5 s and Focus Stacking 2 s after a file before taking a shot 
 1. Set the K-1 to RAW+JPEG. Run Lens Test over 4 or 5 apertures, and check each aperture has both files in the series folder, the results list every aperture, and the log has no "camera still busy" line.
 2. Run a Focus Stacking series of about 8 shots in RAW+JPEG. Check the folder has 8 pairs, and that each focus move in the log comes after the previous shot's DNG is saved.
 3. Set the camera back to RAW only and run a short Lens Test, to check nothing changed there.
+
+## Star Focus Meter at the end of a sweep (new in 0.9.12)
+
+The second indoor K-1 round on 0.9.11 got all 9 RAW+JPEG pairs. One sweep of 9 shots 4 steps apart ran from position -17 to 15, because positions carry on from the sweep before, which ended at -1. The smallest stars were at 15, the last shot, so best focus may have been beyond the range, but that was easy to miss. Focus did end up at 15: it went 8 steps back and 8 forward. Now the message says best focus wasn't found at an end, or that it was found next to an end with only one shot on that side, and Sweep Again Here centres a new sweep there. When the best is where the sweep ended, focus stays put.
+
+1. Start a sweep with focus well off to one side of sharp, so the smallest stars come at an end. Check the message says best focus wasn't found, focus is at that end, and Sweep Again Here shows.
+2. Press Sweep Again Here. Check the log line gives the new positions centred on that end, and the new sweep finds best focus inside its range.
+3. Check the log has no focus moves after "sweep finished" when the best is the last shot.
 
 ## Star Focus Meter sweep with RAW+JPEG (new in 0.9.10)
 

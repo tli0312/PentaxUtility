@@ -122,6 +122,48 @@ final class StarMeasureTests {
         XCTAssertEqual(best?.position, 6)
     }
 
+    func testBestNextToTheEndIsFlagged() {
+        // Smallest at the second to last shot: found, but only one shot
+        // shows the stars growing on that side.
+        let positions = FocusCurve.sweep(shots: 9, step: 2)
+        let near: [(position: Int, hfr: Double)] = positions.map { (p: Int) -> (position: Int, hfr: Double) in
+            let d = Double(p - 6)
+            return (position: p, hfr: 1.5 + 0.05 * d * d)
+        }
+        let best = FocusCurve.best(near)
+        XCTAssertEqual(best?.atEdge, false)
+        XCTAssertEqual(best?.nearEdge, true)
+        XCTAssertTrue(abs((best?.position ?? 99) - 6) < 0.05)
+        let low: [(position: Int, hfr: Double)] = positions.map { (p: Int) -> (position: Int, hfr: Double) in
+            let d = Double(p + 6)
+            return (position: p, hfr: 1.5 + 0.05 * d * d)
+        }
+        XCTAssertEqual(FocusCurve.best(low)?.nearEdge, true)
+        let middle: [(position: Int, hfr: Double)] = positions.map { (p: Int) -> (position: Int, hfr: Double) in
+            (position: p, hfr: 1.5 + 0.05 * Double(p * p))
+        }
+        XCTAssertEqual(FocusCurve.best(middle)?.nearEdge, false)
+        XCTAssertEqual(FocusCurve.best(middle)?.atEdge, false)
+    }
+
+    func testTheMoveToBestFocusLandsOnIt() {
+        // The second indoor K-1 sweep: centred on -1 after the first sweep,
+        // 9 shots 4 steps apart, so it ran -17 to 15 and the smallest stars
+        // were at 15, the last shot. Focus was already there.
+        let plan = FocusCurve.sweep(shots: 9, step: 4).map { -1 + $0 }
+        XCTAssertEqual(plan.first, -17)
+        XCTAssertEqual(plan.last, 15)
+        XCTAssertEqual(FocusCurve.returnMoves(from: 15, to: 15, backlash: 8), [])
+        // Any target in the range: the commands sent add up to the move.
+        for target in plan.first!...plan.last! {
+            let moves = FocusCurve.returnMoves(from: 15, to: target, backlash: 8)
+            let sent = moves.flatMap { FocusStackPlan.moves($0) }
+            XCTAssertEqual(sent.reduce(0, +), target - 15, "to \(target)")
+            XCTAssertTrue(sent.allSatisfy { $0 != 0 && abs($0) <= FocusStackPlan.maximumPerCommand })
+            if target != 15 { XCTAssertTrue((sent.last ?? 0) > 0, "arrives the way the sweep ran") }
+        }
+    }
+
     func testLinearLuma() {
         XCTAssertEqual(StarMeasure.linearTable[0], 0)
         XCTAssertTrue(abs(StarMeasure.linearTable[255] - 1) < 1e-6)

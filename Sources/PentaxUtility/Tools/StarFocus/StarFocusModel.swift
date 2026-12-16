@@ -65,6 +65,9 @@ final class StarFocusModel: ObservableObject {
     @Published private(set) var position = 0
     @Published private(set) var best: FocusCurve.Best?
     @Published private(set) var message: String?
+    /// After a sweep whose smallest stars were at or next to an end of its
+    /// range: offer a sweep centred on that spot.
+    @Published private(set) var offerResweep = false
     @Published private(set) var measuring = false
 
     weak var session: CameraSession?
@@ -134,6 +137,7 @@ final class StarFocusModel: ObservableObject {
         readings.removeAll()
         best = nil
         message = nil
+        offerResweep = false
     }
 
     /// Calls where focus is now position 0.
@@ -179,6 +183,7 @@ final class StarFocusModel: ObservableObject {
     func shoot() {
         guard let session, phase == .idle else { return }
         message = nil
+        offerResweep = false
         stopAfterShot = false
         phase = .shooting
         if !takeShot(moveFirst: 0) { phase = .idle }
@@ -196,6 +201,7 @@ final class StarFocusModel: ObservableObject {
         guard let session, phase == .idle else { return }
         message = nil
         best = nil
+        offerResweep = false
         stopAfterShot = false
         sweepCentre = position
         sweepPlan = FocusCurve.sweep(shots: sweepShots, step: stepSize).map { position + $0 }
@@ -204,7 +210,7 @@ final class StarFocusModel: ObservableObject {
         sweepLog = []
         sweepFacts = nil
         phase = .sweeping(shot: 1, of: sweepPlan.count)
-        session.record("Star focus: sweep of \(sweepPlan.count) shots, \(stepSize) steps apart")
+        session.record("Star focus: sweep of \(sweepPlan.count) shots, \(stepSize) steps apart, positions \(sweepPlan.first ?? 0) to \(sweepPlan.last ?? 0), centred on \(sweepCentre)")
         if !takeShot(moveFirst: sweepPlan[0] - position) { phase = .idle }
     }
 
@@ -367,10 +373,22 @@ final class StarFocusModel: ObservableObject {
         let moves = FocusCurve.returnMoves(from: position, to: target, backlash: 2 * stepSize)
         session?.send(moves.flatMap { FocusStackPlan.moves($0) }.map { TetherCommand.focus(steps: $0) }, stopLiveView: false)
         position = target
-        message = found.atEdge
-            ? "The smallest stars were at the \(target < sweepCentre ? "near" : "far") end of the range. Focus is there now; sweep again to look further."
-            : "Best focus is at position \(target) (star size " + String(format: "%.2f", found.hfr) + " px). Focus has moved there; take a test shot to check."
-        session?.record("Star focus: sweep finished, best at \(target)")
+        let end = target < sweepCentre ? "near" : "far"
+        let range = "\(sweepPlan.first ?? target) to \(sweepPlan.last ?? target)"
+        offerResweep = found.atEdge || found.nearEdge
+        if found.atEdge {
+            message = "Best focus wasn't found: the smallest stars were at the \(end) end of the range (position \(target)), so it may lie beyond it. Focus is at that end now. Sweep Again Here centres a new range on it."
+            session?.record("Star focus: sweep finished with the smallest stars at the \(end) end of the range (\(range)), position \(target); best focus may lie beyond it")
+        } else if found.nearEdge {
+            message = "Best focus is at position \(target) (star size " + String(format: "%.2f", found.hfr) + " px), next to the \(end) end of the range, so only one shot shows the stars growing on that side. Focus has moved there. Sweep Again Here checks it with shots on both sides."
+            session?.record("Star focus: sweep finished, best at \(target), next to the \(end) end of the range (\(range))")
+        } else {
+            message = "Best focus is at position \(target) (star size " + String(format: "%.2f", found.hfr) + " px). Focus has moved there; take a test shot to check."
+            session?.record("Star focus: sweep finished, best at \(target)")
+        }
+        if moves.isEmpty {
+            session?.record("Star focus: focus is already at \(target), where the sweep ended")
+        }
     }
 
     /// Saves the sweep, so other apps on the engine (such as PentaxAI) can

@@ -259,6 +259,13 @@ struct StarFocusTool: View {
                     .foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if model.offerResweep && model.phase == .idle {
+                Button("Sweep Again Here") {
+                    model.source = .testShots
+                    model.findBestFocus()
+                }
+                .disabled(!session.isTethered || model.isBusy)
+            }
         }
     }
 
