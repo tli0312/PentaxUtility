@@ -183,7 +183,7 @@ final class StarMeasureTests {
         let moves = FocusCurve.returnMoves(from: 8, to: 4, backlash: 4)
         XCTAssertEqual(moves, [-8, 4])
         XCTAssertEqual(8 + moves.reduce(0, +), 4)
-        XCTAssertEqual(FocusCurve.returnMoves(from: 8, to: 8, backlash: 4), [-4, 4])
+        XCTAssertEqual(FocusCurve.returnMoves(from: 8, to: 8, backlash: 4), [])  // already there: no move (0.9.12)
         XCTAssertEqual(FocusCurve.returnMoves(from: 8, to: -10, backlash: 4), [-22, 4])
         XCTAssertEqual(FocusCurve.returnMoves(from: 8, to: 12, backlash: 4), [4])
         XCTAssertEqual(FocusCurve.returnMoves(from: 0, to: 4, backlash: 0), [4])
