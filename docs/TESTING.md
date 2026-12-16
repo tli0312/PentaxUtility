@@ -207,19 +207,68 @@ RAW files are now measured with Apple's tone curve, local tone mapping and lens 
 7. Compare the result with what you know of the lens, or with a live view check at 100%.
 8. 0.9.1: shoot RAW (DNG) for one series, since that is where the first shot got stuck in 0.9.0. Every shot should arrive. If the log shows "The camera started … over", note how many restarts. If a shot still gets stuck, the tool should say so at once and show Discard Stuck Photo; press it, then Shoot, and check the series carries on.
 
-## Film Scanning
+## Film Scanning, full test before 1.0
 
-1. Set up a negative on a light, in a holder, with the camera on a copy stand or tripod. Set the camera to RAW+JPEG, base ISO, f/5.6 to f/8.
-2. Open Film Scanning, press Start Live View, and check that the negative shows as a positive. Rotate and flip it if needed. Note the frame rate.
-3. Expose so the clear film edge is bright but not clipped (the histogram in Live View helps), then press Shoot.
-4. Check that the RAW and JPEG go to the save folder as usual, the tool waits for the RAW file, and a positive appears. Check `Positives/<name>-positive.tif` beside the scan opens in Preview and is 16-bit.
-5. If the colours look off, press Pick Base… and click the clear film edge. Note whether it helped.
-6. Move the sliders and check the preview follows. Press Convert Again and check the TIFF changes.
-7. With a well balanced frame showing, turn on "Same colour for the whole roll" and shoot the next frames. Note whether the colour stays steady.
-8. Try a black and white negative with the film set to Black and white.
-9. Turn off "Convert each new shot", shoot, and check nothing is converted. Then use Convert Folder… on the roll's folder and try Stop partway.
-10. Leave the tool and check that live view stops.
-11. Compare one frame with another converter you use, and note what differs.
+Only a basic capture was tried in 0.3, so this goes through every part of the tool. The tool handles colour negatives and black and white negatives; there is no setting for slides. Each step says what a pass looks like. Note anything else, with the time, and keep the log (Camera > Show Log Files): a converted frame writes "Positive saved: <name>-positive.tif" and a failure writes "Film scan: <what went wrong>".
+
+You need a strip of colour negatives (ideally one with a well exposed frame, one thin or dark frame and one dense frame), a strip of black and white negatives if you have one, an even light (a light pad, or a phone or tablet at full white in a dark room), a holder that keeps the film flat, and a macro lens. A K-1 frame's TIFF is about 200 MB, so leave a few GB free.
+
+### Setup
+
+1. Camera on a copy stand or tripod, square to the film, macro lens, manual focus. Base ISO, f/5.6 to f/8, in M or Av. USB in PTP mode, Pentax control mode on.
+2. Start with RAW+JPEG. Open Film Scanning, set Film to Colour negative, and press New Roll. Pass: the message says the base and colour will be found in each frame.
+
+### Live view
+
+3. Press Start Live View. Pass: the negative shows as a positive with roughly right colours, and it doesn't flicker much from frame to frame. Note the frame rate.
+4. Press rotate four times and flip twice. Pass: the live picture turns a quarter turn each press and ends where it started.
+5. Focus on the grain with the focus buttons or the lens, and expose so the clear film edge is bright but not clipped (Live View's histogram helps).
+
+### Shooting and converting
+
+6. Frame one negative with some clear film edge showing and no bare light, and press Shoot. Pass: live view stops, the RAW and JPEG land in the save folder, "Waiting for the RAW file…" shows, then "Converting <name>.DNG…" (or .PEF), and the positive appears under Last shot. The name in that line must be the RAW file, not the JPEG.
+7. Press Show in Finder. Pass: `Positives/<name>-positive.tif` sits in a Positives folder beside the scan. Open it in Preview and check Tools > Show Inspector: 16 bits per sample, sRGB, the full size of the frame. The log has a "Positive saved" line for it.
+8. Shoot two more frames. Pass: each converts once; there is one TIFF per frame, not one for the RAW and one for the JPEG.
+9. Switch the camera to RAW only and shoot. Pass: it converts at once, with no wait for a RAW file.
+10. Switch to JPEG only and shoot. Pass: it waits about 6 seconds for a RAW file, then converts the JPEG.
+11. Turn off Convert each new shot and shoot. Pass: the photo is saved but nothing is converted. Turn it back on.
+12. Go to the Tether tool, take a photo there, and come back. Pass: that photo isn't converted, because Film Scanning only converts while it is showing.
+
+### Film base and colour
+
+13. Frame a negative so the sprocket holes or bare light show, and shoot. Note whether the colours go wrong; this is the case Pick Base is for.
+14. Press Pick Base… and click the clear orange film edge. Pass: the swatch beside Film base changes to the orange of the film, and the preview redraws with better colour.
+15. Press Pick Base… again and click a dark part of the picture. Pass: an orange message says that spot is much darker than the clearest part of the frame. Then pick the film edge again.
+16. Press Find Automatically. Pass: the picked base is dropped and the preview goes back to the base found in the frame.
+17. With a well balanced frame showing, turn on Same colour for the whole roll, then shoot two frames of different scenes. Pass: their colour stays the same as the locked frame rather than being balanced on its own. Turn it off and shoot again: that frame is balanced on its own.
+18. Quit the app and open it again. Pass: Film Scanning keeps the film type, picked base, locked colour, sliders, rotation and flip. Press New Roll. Pass: the base and locked colour are cleared and the sliders go back to zero.
+
+### Adjusting and saving again
+
+19. Move Brightness, Contrast, Warmth and Tint. Pass: the preview follows each slider within a moment, and the TIFF on disk doesn't change yet (its modified time stays the same).
+20. Press Convert Again. Pass: the TIFF is replaced, with the new look, and a new "Positive saved" line is logged. Press Reset under Adjust and check the sliders go back to zero.
+21. Press rotate once. Pass: the last shot is converted again, turned, and its TIFF is replaced with the turned picture.
+
+### Black and white
+
+22. Set Film to Black and white negative. Pass: Warmth and Tint disappear. Shoot or drop a black and white negative. Pass: a neutral grey positive with no colour cast.
+23. Convert a colour negative as Black and white, and a black and white negative as Colour negative. Note what each looks like; neither should fail or hang.
+
+### Files without the camera
+
+24. Drop a RAW scan, then a JPEG scan, on the picture with the camera unplugged. Pass: each converts and gets its TIFF.
+25. Drop a text file. Pass: the drop is refused and nothing happens. Then make a copy of a text file, rename it broken.jpg and drop that. Pass: an orange message says it couldn't be opened as a photo, the log has a "Film scan:" line, and the app carries on.
+26. Press Convert Folder… and choose the roll's folder (it holds RAW and JPEG pairs). Pass: the count is one per frame, the RAW of each pair is used, the TIFFs in Positives aren't converted again, and the progress reads "Converting 2 of N". At the end the message says how many were converted.
+27. Run Convert Folder… again and press Stop partway. Pass: it stops after the frame in progress, says positives already saved are kept, and no half-written TIFF is left.
+
+### Exposure and problems
+
+28. Shoot one frame about 2 stops over (the film edge clips) and one about 2 stops under. Note how each positive looks; a clipped film edge is expected to give wrong colour.
+29. While a frame is converting, pull the USB cable. Pass: the conversion finishes (the file is already on the Mac), the app says the camera is gone, and it picks the camera up again when plugged back in. Shoot once more and check it converts.
+30. Leave Film Scanning while live view is on. Pass: live view stops.
+31. Compare one frame with another converter you use, such as Negative Lab Pro. Note what differs: colour, contrast, shadows, highlights.
+
+What to send back: the step numbers that didn't pass with what you saw, the log lines around them, and a screenshot of any positive that looks wrong next to the negative. Photos stay on your Mac; they aren't added to the repository.
 
 ## Focus Stacking
 
