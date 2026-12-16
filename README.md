@@ -25,7 +25,7 @@ No Java, no Rosetta and no driver to install: it talks to the camera through mac
 | | [AF Fine-Tune Helper](#af-fine-tune-helper) | Finds the AF Fine Adjustment value that gives the sharpest focus with a lens. |
 | | [Lens Test](#lens-test) | Measures sharpness from centre to corners at every aperture, and how much the corners darken, from a chart you print. |
 
-Every tool has been tried with a K-1 or a KP, and the K-3 Mark III has run Live View, tethered shooting, Focus Stacking, Camera Info, Hot Pixel Check, AF Fine-Tune Helper and the full Film Scanning test. The current version is 1.0 beta; [CHANGELOG.md](CHANGELOG.md) lists what changed in each version.
+Every tool has been tried with a K-1 or a KP, and the K-3 Mark III has run Live View, tethered shooting, Focus Stacking, Pixel Shift, Camera Info, Hot Pixel Check, AF Fine-Tune Helper and the full Film Scanning test. The current version is 1.0 beta; [CHANGELOG.md](CHANGELOG.md) lists what changed in each version.
 
 ## Get started
 

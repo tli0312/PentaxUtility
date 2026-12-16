@@ -16,7 +16,7 @@ Done on 0.9.12 with a K-1: Lens Test measured the centre at every aperture from 
 
 ## Pixel Shift over USB on a K-3 Mark III (fixed in 1.0)
 
-Found on 0.9.12: a Pixel Shift DNG shot with Shoot read as three frames and wasn't merged, while the same file from the card worked.
+Found on 0.9.12: a Pixel Shift DNG shot with Shoot read as three frames and wasn't merged, while the same file from the card worked. Done on 1.0 (27) with a K-3 Mark III: the camera sent the same bad link, the app mended it, and the shot merged. The steps below stay as a record.
 
 1. With RAW (DNG) and Pixel Shift Resolution on, open Pixel Shift and shoot with Shoot. The merged picture should appear, and the log should have a line with "mended the link after the image directory".
 2. Copy the same file from the card and drop it on Pixel Shift. Both merges should look the same.

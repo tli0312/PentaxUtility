@@ -16,7 +16,7 @@ What changed in each version of PentaxUtility. The [README](README.md) describes
 | Film Scanning | Film (0.3); a full test on a K-3 Mark III (0.9.12) |
 | Focus Stacking | A KP (0.8.4); a K-1 in RAW+JPEG (0.9.12); a K-3 Mark III (0.9.12) |
 | Lens Test | A K-1 (0.9.2); a K-1 in RAW+JPEG (0.9.12) |
-| Pixel Shift | A KP file (0.9.1); memory use with a K-1 file |
+| Pixel Shift | A KP file (0.9.1); memory use with a K-1 file; shot over USB on a K-3 Mark III (1.0) |
 | Star Focus Meter | A K-1 indoors and under the night sky (0.9.12) |
 
 Before 1.0 three more checks were done on a K-1. Unplugging the camera while idle, during Live View and during a download: the app connected again by itself each time and left no partial file. Sensor Dust Check's grade limits from 0.9.8 were tried and kept. A Pixel Shift merge peaked at about 1.6 GB of memory and fell to about 340 MB after leaving Pixel Shift.
@@ -24,7 +24,7 @@ Before 1.0 three more checks were done on a K-1. Unplugging the camera while idl
 ## 1.0 beta
 
 - First release for everyone, as a beta. Every tool has been tried with a K-1 or a KP, and the checks before 1.0 (unplugging the camera, Sensor Dust Check's grade limits and Pixel Shift memory) are done.
-- Pixel Shift over USB on a K-3 Mark III: a DNG shot with Shoot read as three frames instead of four, so it wasn't merged, while the same file copied from the card worked. The camera sends the last link between frames with a value past the end of the file. The app now points that link at the fourth frame the camera sent, says so in the log, and leaves every other file as it came.
+- Pixel Shift over USB on a K-3 Mark III: a DNG shot with Shoot read as three frames instead of four, so it wasn't merged, while the same file copied from the card worked. The camera sends the last link between frames with a value past the end of the file. The app now points that link at the fourth frame the camera sent, says so in the log, and leaves every other file as it came. Tried on 1.0: a Pixel Shift DNG shot with Shoot on a K-3 Mark III was mended and merged.
 - A second round on a K-3 Mark III with 0.9.12: Live View, tethered shooting, a 4-shot focus stack, Camera Info with the clock set to the Mac's time, Hot Pixel Check and two AF Fine-Tune Helper series from −8 to +8 all worked, with no lost shots.
 
 ## 0.9.12
