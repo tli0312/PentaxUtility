@@ -52,7 +52,7 @@ You can also [build it yourself](#build-it-yourself).
 
 If the cable comes out, the app notices and connects again by itself when you plug it back in, also in the middle of Live View or a download.
 
-Each tool below starts with a screenshot of it connected to a K-1.
+Each tool below starts with a screenshot of it connected to a camera: a K-1, or a K-3 Mark III for Film Scanning.
 
 ## Shooting
 
