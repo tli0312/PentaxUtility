@@ -7,12 +7,14 @@ Before you start: `swift run RunTests` should end with "All 162 tests passed".
 ## Left before 1.0
 
 1. Sensor Dust Check: new grade limits set in 0.9.8 from a K-1 check (below).
-2. Unplugging the camera (below).
+2. Unplugging the camera during Live View and during a download (steps 1 and 3 below).
 3. Pixel Shift memory on a K-1 file (below).
 
 Done on 0.9.12 with a K-1: Lens Test measured the centre at every aperture from f/2 to f/22 with the 0.9.9 edge fit; Star Focus Meter's sweep, its warning at an end of the sweep and a clear night; and Lens Test, Focus Stacking and AF Fine-Tune Helper in RAW+JPEG. Their sections below stay as a record.
 
 ## Unplugging the camera
+
+Done on a K-1: the cable was pulled twice with the camera connected but idle (no live view, no download). Each time the app said the camera was gone within a second, stayed usable, and picked the camera up again by itself when it was plugged back in. Pulling it during Live View and during a download is still to try.
 
 1. Open Live View with the camera connected, then pull the USB cable while the picture is moving. Check the app says the camera is gone within a few seconds, doesn't freeze or quit, and that the window can still be used.
 2. Plug the camera back in. Check it connects again by itself, and that Live View can be started again.
