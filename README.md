@@ -25,14 +25,14 @@ No Java, no Rosetta and no driver to install: it talks to the camera through mac
 | | [AF Fine-Tune Helper](#af-fine-tune-helper) | Finds the AF Fine Adjustment value that gives the sharpest focus with a lens. |
 | | [Lens Test](#lens-test) | Measures sharpness from centre to corners at every aperture, and how much the corners darken, from a chart you print. |
 
-Every tool has been tried with a K-1 or a KP. The current version is 0.9.12 beta; [CHANGELOG.md](CHANGELOG.md) lists what changed in each version.
+Every tool has been tried with a K-1 or a KP, and the K-3 Mark III has run Live View, tethered shooting and the full Film Scanning test. The current version is 0.9.12 beta; [CHANGELOG.md](CHANGELOG.md) lists what changed in each version.
 
 ## Get started
 
 ### What you need
 
 - A Mac with Apple silicon and macOS 14 Sonoma or later.
-- For camera control, a Pentax K-1, K-1 Mark II, KP or K-3 Mark III and its USB cable. It has been tried on a K-1 and a KP.
+- For camera control, a Pentax K-1, K-1 Mark II, KP or K-3 Mark III and its USB cable. It has been tried on a K-1, a KP and a K-3 Mark III.
 - Several tools also work on photos you drop on them, with no camera connected.
 
 ### Install
@@ -102,6 +102,8 @@ Turns film negatives shot with the camera into positives. Put the negative on an
 Positives are saved as 16-bit TIFF files (LZW, sRGB) in a **Positives** folder beside each scan, named like `IMGP1234-positive.tif`. A K-1 frame is about 200 MB. Converting a frame again replaces its TIFF. RAW files are read with macOS's own RAW engine with the tone curve off, so the conversion works on the light that came through the film.
 
 The conversion is a straightforward one (film base, a density curve per channel, a stretch from the darkest to the brightest part of each channel), meant to give a good starting point for editing. Negative Lab Pro, RawTherapee's film negative tool or darktable's negadoctor go further if a roll needs it.
+
+Film Scanning has been tested in full on a K-3 Mark III: colour and black and white negatives, RAW, JPEG and RAW+JPEG, picking the base, rotating and flipping, and converting scans with the camera unplugged.
 
 ### Focus Stacking
 
