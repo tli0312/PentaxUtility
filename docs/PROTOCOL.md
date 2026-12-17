@@ -105,6 +105,8 @@ Read with 0x1014 GetDevicePropDesc (even when DeviceInfo doesn't list the proper
 | ISO | 0xD01E, else 0x500F | UINT32 / UINT16 | Format tested: 0 is Auto ISO, listed first on all three bodies. Writing not tried |
 | Exposure compensation | 0x5010 | INT16, 1/1000 EV | Unit tested: the K-1 lists -5000 to +5000 in steps of 300 and 400 (1/3 EV) and reported -300 when the camera was at -0.3 EV. Writing not tried |
 
+Other settings can be read, never written, with the engine's `readProperties` command (0x1014 for each code, in one queue step). Apps on the engine use it to show the camera's current settings; PentaxAI's Manual Helper asks for 0x5005 (WhiteBalance), 0x500A (FocusMode), 0x500B (ExposureMeteringMode) and 0x500E (ExposureProgramMode). Their values follow the PTP standard where the camera uses standard values (white balance 2 is Automatic, 4 Daylight; focus mode 1 is Manual, 2 Automatic), and values from 0x8000 up are Pentax's own and not decoded. Whether the K-1, KP and K-3 Mark III answer each of these is *not yet tried*; a code the camera refuses is not asked for again that session. `CameraLink` also keeps the latest status block (`conditions`) for such apps.
+
 The descriptor's "current value" can lag, and the K-1 Mark II sometimes accepted a change and ignored it. PentaxTether reads the setting back 0.35 s after a change and logs any difference. Sending data to the camera (a write) is the one direction where ImageCaptureCore's pass-through has been reported to time out on some cameras, so watch for that in the log.
 
 ## Live view and focus

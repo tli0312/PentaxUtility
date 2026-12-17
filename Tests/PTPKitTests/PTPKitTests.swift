@@ -301,6 +301,34 @@ final class EngineTests: XCTestCase {
         await task.value
     }
 
+    func testPropertiesAreReadAndMissingOnesAreSkipped() async throws {
+        let cam = FakePentaxCamera()
+        let events = EventBox()
+        let engine = makeEngine(cam, writer: MemoryWriter(), events: events)
+        let task = Task { await engine.run() }
+        await waitFor { events.connected != nil }
+        await engine.enqueue(.readProperties([0x5005, 0x500E, 0x500A]))
+        await waitFor { events.properties(count: 1) != nil }
+        let first = events.properties(count: 1) ?? []
+        XCTAssertEqual(first.map(\.code), [0x5005, 0x500A])
+        XCTAssertEqual(first.first?.current, 2)
+        XCTAssertEqual(first.first?.allowed, [2, 4, 5, 6, 7, 0x8001])
+        XCTAssertEqual(first.first?.writable, true)
+        XCTAssertEqual(first.last?.current, 0x8001)
+        XCTAssertEqual(first.last?.writable, false)
+
+        // 0x500E isn't on this camera, so the second read doesn't ask for it,
+        // and reading never writes anything.
+        await engine.enqueue(.readProperties([0x5005, 0x500E, 0x500A]))
+        await waitFor { events.properties(count: 2) != nil }
+        let asked = cam.lock.sync { cam.log.filter { $0.code == PTPCode.getDevicePropDesc && $0.params.first == 0x500E }.count }
+        XCTAssertEqual(asked, 1)
+        let writes = cam.lock.sync { cam.dataOutLog.count }
+        XCTAssertEqual(writes, 0)
+        await engine.stop()
+        await task.value
+    }
+
     func testUnknownModelFallsBackToBasicMode() async throws {
         let cam = FakePentaxCamera()
         cam.model = "PENTAX K-5"

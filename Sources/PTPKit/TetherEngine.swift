@@ -10,6 +10,10 @@ public enum TetherCommand: Sendable {
     case focus(steps: Int)
     case setProperty(code: UInt16, value: Int64)
     case refreshControls
+    /// Reads the current value of other camera properties, such as white
+    /// balance (0x5005) or focus mode (0x500A), and answers with one
+    /// `.properties` event. Read-only: nothing is changed on the camera.
+    case readProperties([UInt16])
     /// PC live view through 0xD035 and 0x9006.
     case liveView(Bool)
     /// Takes a photo for one of the tools and saves it to that tool's folder
@@ -107,6 +111,22 @@ public struct USBSerialNumber: Sendable, Equatable, CustomStringConvertible, Cus
     public var customMirror: Mirror { Mirror(self, children: [Mirror.Child]()) }
 }
 
+/// One camera property as the camera reported it: its current value and
+/// the values it allows. Read-only.
+public struct PropertyReading: Sendable, Equatable {
+    public var code: UInt16
+    public var current: Int64
+    public var allowed: [Int64]
+    public var writable: Bool
+
+    public init(code: UInt16, current: Int64, allowed: [Int64], writable: Bool) {
+        self.code = code
+        self.current = current
+        self.allowed = allowed
+        self.writable = writable
+    }
+}
+
 public struct ExposureControl: Sendable, Identifiable, Equatable {
     public enum Kind: String, Sendable { case aperture, shutter, iso, exposureComp }
     public var id: UInt16 { code }
@@ -174,6 +194,9 @@ public enum TetherEvent: Sendable {
     case connected(CameraSummary)
     case conditions(PentaxConditions)
     case controls([ExposureControl])
+    /// The answer to `.readProperties`: the properties the camera answered,
+    /// in the order asked. Sent even when none answered.
+    case properties([PropertyReading])
     case capture(CaptureState)
     case photoSaved(SavedPhoto)
     /// A tool's own photo, saved in that tool's folder.
@@ -411,6 +434,7 @@ public actor TetherEngine {
         case .focus(let steps): await focus(steps: steps)
         case .setProperty(let code, let value): await setProperty(code: code, value: value)
         case .refreshControls: await refreshControls()
+        case .readProperties(let codes): await readProperties(codes)
         case .liveView(let on): await setLiveView(on)
         case .discardStuckPhoto: await discardStuckPhoto()
         case .diagnostics(let environment): await runDiagnostics(environment: environment)
@@ -710,6 +734,25 @@ public actor TetherEngine {
             controls = result
             emit(.controls(result))
         }
+    }
+
+    /// Reads each property's descriptor. A property the camera says it
+    /// doesn't have is not asked for again this session.
+    private func readProperties(_ codes: [UInt16]) async {
+        var out: [PropertyReading] = []
+        for code in codes where !unsupportedProps.contains(code) {
+            do {
+                let desc = try await camera.propDesc(code)
+                out.append(PropertyReading(code: code, current: desc.current, allowed: desc.allowedValues,
+                                           writable: desc.writable))
+            } catch PTPError.response(let code2, _) {
+                log(String(format: "property 0x%04X not available (", code) + PTPCode.responseName(code2) + "); won't ask again this session")
+                unsupportedProps.insert(code)
+            } catch {
+                log(String(format: "reading property 0x%04X failed: ", code) + "\(error)")
+            }
+        }
+        emit(.properties(out))
     }
 
     private func setProperty(code: UInt16, value: Int64) async {

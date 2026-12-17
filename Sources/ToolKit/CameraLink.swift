@@ -28,6 +28,15 @@ public final class CameraLink: ObservableObject {
     @Published public private(set) var statusText = "Starting…"
     @Published public private(set) var camera: CameraSummary?
     @Published public private(set) var controls: [ExposureControl] = []
+    /// The camera's status block, read about every 0.15 s in control mode:
+    /// focus (AF or MF), drive, file format and the exposure mode's code.
+    /// Not published: with Auto ISO it changes as the light does, and every
+    /// screen watching the link would redraw each time. Read it when needed.
+    public private(set) var conditions: PentaxConditions?
+    /// The properties from the last `readSettings(properties:)`, by code.
+    @Published public private(set) var properties: [UInt16: PropertyReading] = [:]
+    /// When the camera last answered `readSettings(properties:)`.
+    @Published public private(set) var settingsReadAt: Date?
     @Published public private(set) var captureState: CaptureState = .idle
     @Published public private(set) var liveViewActive = false
     @Published public private(set) var problem: String?
@@ -114,6 +123,9 @@ public final class CameraLink: ObservableObject {
             device = nil
             camera = nil
             controls = []
+            conditions = nil
+            properties = [:]
+            settingsReadAt = nil
             captureState = .idle
             liveViewActive = false
             mode = .searching
@@ -168,6 +180,11 @@ public final class CameraLink: ObservableObject {
             if !summary.vendorMode { retryVendorModeIfCameraWasBusy() }
         case .controls(let list):
             controls = list
+        case .conditions(let c):
+            conditions = c
+        case .properties(let list):
+            properties = Dictionary(list.map { ($0.code, $0) }, uniquingKeysWith: { _, last in last })
+            settingsReadAt = Date()
         case .capture(let state):
             captureState = state
         case .sideShotSaved(let kind, let photo):
@@ -183,10 +200,13 @@ public final class CameraLink: ObservableObject {
             if let reason { showProblem(reason + " Choose Reconnect to try again.") }
             mode = .stopped
             statusText = "Not connected"
+            conditions = nil
+            properties = [:]
+            settingsReadAt = nil
             engine = nil
         case .shotMissed(let kind):
             if let kind { showProblem("\(kind.what) didn't come from the camera. Check the camera, its exposure and the memory card.") }
-        case .conditions, .photoSaved, .cameraInfo, .clock, .liveViewFrame, .stuckPhoto, .diagnosticsReport:
+        case .photoSaved, .cameraInfo, .clock, .liveViewFrame, .stuckPhoto, .diagnosticsReport:
             break
         }
     }
@@ -203,6 +223,20 @@ public final class CameraLink: ObservableObject {
     public func set(_ control: ExposureControl, to value: Int64) {
         record("Setting \(control.title) to \(ExposureControl.label(control.kind, value, allowed: control.allowed))")
         Task { await engine?.enqueue(.setProperty(code: control.code, value: value)) }
+    }
+
+    /// Reads the camera's settings again without changing any: the exposure
+    /// controls, then the given properties (such as 0x5005 white balance).
+    /// `settingsReadAt` moves on when the camera has answered. Returns false
+    /// when the camera isn't in Pentax control mode.
+    @discardableResult
+    public func readSettings(properties codes: [UInt16]) -> Bool {
+        guard isTethered, let engine else { return false }
+        Task {
+            await engine.enqueue(.refreshControls)
+            await engine.enqueue(.readProperties(codes))
+        }
+        return true
     }
 
     /// Takes a photo for a tool, stopping live view first. Returns false when

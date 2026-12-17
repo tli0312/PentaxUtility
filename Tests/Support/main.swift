@@ -23,6 +23,7 @@ await runTest("TransferTests.testGoodDirectoryChainIsLeftAlone") { try TransferT
 await runTest("EngineTests.testConnectCaptureDownloadAndQuit") { try await EngineTests().testConnectCaptureDownloadAndQuit() }
 await runTest("EngineTests.testDownloadFollowsTheCameraStartingTheFileOver") { try await EngineTests().testDownloadFollowsTheCameraStartingTheFileOver() }
 await runTest("EngineTests.testControlsAndSetting") { try await EngineTests().testControlsAndSetting() }
+await runTest("EngineTests.testPropertiesAreReadAndMissingOnesAreSkipped") { try await EngineTests().testPropertiesAreReadAndMissingOnesAreSkipped() }
 await runTest("EngineTests.testUnknownModelFallsBackToBasicMode") { try await EngineTests().testUnknownModelFallsBackToBasicMode() }
 await runTest("CameraInfoDatasetTests.testStorageInfo") { try CameraInfoDatasetTests().testStorageInfo() }
 await runTest("CameraInfoDatasetTests.testPlaceholderStorage") { try CameraInfoDatasetTests().testPlaceholderStorage() }

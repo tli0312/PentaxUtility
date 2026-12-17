@@ -330,6 +330,9 @@ final class CameraSession: ObservableObject {
             conditions = c
         case .controls(let list):
             controls = list
+        case .properties:
+            // Only other apps on the engine ask for these (PentaxAI's Manual Helper).
+            break
         case .capture(let state):
             captureState = state
         case .photoSaved(let photo):
