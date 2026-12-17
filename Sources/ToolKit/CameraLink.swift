@@ -43,6 +43,9 @@ public final class CameraLink: ObservableObject {
 
     /// Called for every side shot the camera sends back.
     public var onSideShot: ((SideShot, URL) -> Void)?
+    /// Called with each live view frame (a JPEG, about 720 × 480) while
+    /// live view runs. Frames are not kept.
+    public var onLiveViewFrame: ((Data) -> Void)?
     /// Called once a body is connected.
     public var onConnected: ((CameraSummary) -> Void)?
     /// Every log line, for the app's log view. Lines also go to `log`.
@@ -183,7 +186,8 @@ public final class CameraLink: ObservableObject {
         case .conditions(let c):
             conditions = c
         case .properties(let list):
-            properties = Dictionary(list.map { ($0.code, $0) }, uniquingKeysWith: { _, last in last })
+            // A write answers with the one property it changed, so keep the rest.
+            for reading in list { properties[reading.code] = reading }
             settingsReadAt = Date()
         case .capture(let state):
             captureState = state
@@ -206,7 +210,9 @@ public final class CameraLink: ObservableObject {
             engine = nil
         case .shotMissed(let kind):
             if let kind { showProblem("\(kind.what) didn't come from the camera. Check the camera, its exposure and the memory card.") }
-        case .photoSaved, .cameraInfo, .clock, .liveViewFrame, .stuckPhoto, .diagnosticsReport:
+        case .liveViewFrame(let data):
+            onLiveViewFrame?(data)
+        case .photoSaved, .cameraInfo, .clock, .stuckPhoto, .diagnosticsReport:
             break
         }
     }
@@ -223,6 +229,38 @@ public final class CameraLink: ObservableObject {
     public func set(_ control: ExposureControl, to value: Int64) {
         record("Setting \(control.title) to \(ExposureControl.label(control.kind, value, allowed: control.allowed))")
         Task { await engine?.enqueue(.setProperty(code: control.code, value: value)) }
+    }
+
+    /// Properties other than the exposure controls that `writeProperty` may
+    /// change: white balance (0x5005) only.
+    public static let writableProperties: Set<UInt16> = [0x5005]
+
+    /// Changes one of `writableProperties`, such as white balance. The engine
+    /// checks the camera lists the value first and reads it back after;
+    /// `properties` then holds what the camera reports. Returns false when
+    /// the camera isn't in Pentax control mode or the property isn't one of
+    /// `writableProperties`.
+    @discardableResult
+    public func writeProperty(_ code: UInt16, value: Int64) -> Bool {
+        guard Self.writableProperties.contains(code) else {
+            record(String(format: "Refused to write property 0x%04X: not one CameraLink writes", code))
+            return false
+        }
+        guard isTethered, let engine else { return false }
+        record(String(format: "Setting property 0x%04X to %lld", code, value))
+        Task { await engine.enqueue(.writeProperty(code: code, value: value)) }
+        return true
+    }
+
+    /// Starts or stops live view. Frames then arrive through
+    /// `onLiveViewFrame`, and `liveViewActive` follows the camera. Returns
+    /// false when the camera isn't in Pentax control mode.
+    @discardableResult
+    public func setLiveView(_ on: Bool) -> Bool {
+        guard isTethered, let engine else { return false }
+        record(on ? "Starting live view" : "Stopping live view")
+        Task { await engine.enqueue(.liveView(on)) }
+        return true
     }
 
     /// Reads the camera's settings again without changing any: the exposure

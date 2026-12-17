@@ -329,6 +329,31 @@ final class EngineTests: XCTestCase {
         await task.value
     }
 
+    func testWhiteBalanceIsWrittenOnlyWhenTheCameraListsIt() async throws {
+        let cam = FakePentaxCamera()
+        let events = EventBox()
+        let engine = makeEngine(cam, writer: MemoryWriter(), events: events)
+        let task = Task { await engine.run() }
+        await waitFor { events.connected != nil }
+
+        // Daylight (4) is listed: written as a uint16, then read back.
+        await engine.enqueue(.writeProperty(code: 0x5005, value: 4))
+        await waitFor { events.properties(count: 1) != nil }
+        XCTAssertEqual(cam.lock.sync { cam.whiteBalance }, 4)
+        let written: [UInt8]? = cam.lock.sync { cam.dataOutLog.last?.1 }
+        XCTAssertEqual(written, [0x04, 0x00])
+        XCTAssertEqual(events.properties(count: 1)?.first?.current, 4)
+
+        // 9 isn't listed, and focus mode (0x500A) is read-only: nothing is sent.
+        await engine.enqueue(.writeProperty(code: 0x5005, value: 9))
+        await engine.enqueue(.writeProperty(code: 0x500A, value: 1))
+        await waitFor { events.problems.count >= 2 }
+        XCTAssertEqual(cam.lock.sync { cam.dataOutLog.count }, 1)
+        XCTAssertEqual(cam.lock.sync { cam.whiteBalance }, 4)
+        await engine.stop()
+        await task.value
+    }
+
     func testUnknownModelFallsBackToBasicMode() async throws {
         let cam = FakePentaxCamera()
         cam.model = "PENTAX K-5"

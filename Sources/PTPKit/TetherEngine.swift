@@ -14,6 +14,11 @@ public enum TetherCommand: Sendable {
     /// balance (0x5005) or focus mode (0x500A), and answers with one
     /// `.properties` event. Read-only: nothing is changed on the camera.
     case readProperties([UInt16])
+    /// Writes one property that isn't an exposure control, such as white
+    /// balance (0x5005), after checking the camera says it is writable and
+    /// lists the value. Answers with a `.properties` event holding the value
+    /// read back, or a `.problem`.
+    case writeProperty(code: UInt16, value: Int64)
     /// PC live view through 0xD035 and 0x9006.
     case liveView(Bool)
     /// Takes a photo for one of the tools and saves it to that tool's folder
@@ -435,6 +440,7 @@ public actor TetherEngine {
         case .setProperty(let code, let value): await setProperty(code: code, value: value)
         case .refreshControls: await refreshControls()
         case .readProperties(let codes): await readProperties(codes)
+        case .writeProperty(let code, let value): await writeProperty(code: code, value: value)
         case .liveView(let on): await setLiveView(on)
         case .discardStuckPhoto: await discardStuckPhoto()
         case .diagnostics(let environment): await runDiagnostics(environment: environment)
@@ -753,6 +759,46 @@ public actor TetherEngine {
             }
         }
         emit(.properties(out))
+    }
+
+    /// Writes a property after checking its descriptor: it must be writable
+    /// and, when the camera lists values, list this one. Reads it back after
+    /// the same pause as an exposure change.
+    private func writeProperty(code: UInt16, value: Int64) async {
+        let name = String(format: "property 0x%04X", code)
+        guard requireVendorMode("Changing settings") else { return }
+        guard !unsupportedProps.contains(code) else {
+            emit(.problem("The camera doesn't have \(name)."))
+            return
+        }
+        do {
+            let desc = try await camera.propDesc(code)
+            guard desc.writable else {
+                emit(.problem("The camera doesn't allow changing \(name)."))
+                return
+            }
+            let allowed = desc.allowedValues
+            guard allowed.isEmpty || allowed.contains(value) else {
+                emit(.problem("The camera doesn't list \(value) for \(name)."))
+                return
+            }
+            log("Setting \(name) to \(value) (was \(desc.current))")
+            let result = try await camera.setProp(code, bytes: desc.dataType.encode(value))
+            if !result.isOK {
+                emit(.problem("The camera refused the change to \(name) (\(PTPCode.responseName(result.code)))."))
+            }
+            await sleep(0.35)
+            let after = try await camera.propDesc(code)
+            if after.current != value { log("after setting \(name) to \(value), the camera reports \(after.current)") }
+            emit(.properties([PropertyReading(code: code, current: after.current, allowed: after.allowedValues,
+                                              writable: after.writable)]))
+        } catch PTPError.response(let code2, _) {
+            log("\(name) not available (" + PTPCode.responseName(code2) + "); won't ask again this session")
+            unsupportedProps.insert(code)
+            emit(.problem("The camera doesn't have \(name)."))
+        } catch {
+            emit(.problem("Changing \(name) failed: \(error)"))
+        }
     }
 
     private func setProperty(code: UInt16, value: Int64) async {
