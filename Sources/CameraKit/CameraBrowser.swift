@@ -164,7 +164,7 @@ public final class CameraBrowser: NSObject, ICDeviceBrowserDelegate, ICCameraDev
         send(.log("Found device \"\(device.name ?? "?")\" USB \(hex4(vid)):\(hex4(pid))"))
         guard camera == nil, let cam = device as? ICCameraDevice else { return }
         guard vid == PentaxModel.usbVendorID else {
-            send(.log("Not a Pentax/Ricoh camera; ignoring it"))
+            send(.log(PentaxModel.ignoredDeviceNote(name: device.name, usbVendorID: vid)))
             return
         }
         camera = cam

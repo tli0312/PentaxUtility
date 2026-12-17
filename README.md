@@ -25,7 +25,7 @@ No Java, no Rosetta and no driver to install: it talks to the camera through mac
 | | [AF Fine-Tune Helper](#af-fine-tune-helper) | Finds the AF Fine Adjustment value that gives the sharpest focus with a lens. |
 | | [Lens Test](#lens-test) | Measures sharpness from centre to corners at every aperture, and how much the corners darken, from a chart you print. |
 
-Every tool has been tried with a K-1 or a KP, and the K-3 Mark III has run Live View, tethered shooting, Focus Stacking, Pixel Shift, Camera Info, Hot Pixel Check, AF Fine-Tune Helper and the full Film Scanning test. The current version is 1.0 beta; [CHANGELOG.md](CHANGELOG.md) lists what changed in each version.
+Every tool has been tried with a K-1 or a KP, and the K-3 Mark III has run Live View, tethered shooting, Focus Stacking, Pixel Shift, Camera Info, Hot Pixel Check, AF Fine-Tune Helper and the full Film Scanning test. Photos from a K10D have been tried in Camera Info, Hot Pixel Check, Sensor Dust Check and Camera Health Log. The current version is 1.0.1 beta; [CHANGELOG.md](CHANGELOG.md) lists what changed in each version.
 
 ## Get started
 
@@ -33,7 +33,7 @@ Every tool has been tried with a K-1 or a KP, and the K-3 Mark III has run Live 
 
 - A Mac with Apple silicon and macOS 14 Sonoma or later.
 - For camera control, a Pentax camera and a USB data cable. Charge-only cables look the same but carry no data, so the camera won't show up with one. It has been tried on the K-1, KP and K-3 Mark III. The K-1 Mark II and K-3 Mark III Monochrome share their commands and should work. The K-3, K-70, KF and 645Z are listed but untested, so some tools may not work on them. The K-3 II, K-30, K-50, K-S1 and K-S2 are not supported. If you try one that isn't confirmed, please send the log file so it can be added.
-- Several tools also work on photos you drop on them, with no camera connected.
+- Several tools also work on photos you drop on them, with no camera connected. Camera Info, Hot Pixel Check, Sensor Dust Check and Camera Health Log have been tried this way with photos from a K10D, which can't connect over USB.
 
 ### Install
 

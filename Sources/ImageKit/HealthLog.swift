@@ -83,8 +83,10 @@ public struct HealthReading<Value: Sendable & Equatable>: Sendable, Equatable {
 /// The newest value of each reading for one body, and how the shutter count
 /// and the hot pixel count have moved.
 public struct HealthSummary: Sendable, Equatable {
+    /// The highest shutter count in the history. A body's count only goes up,
+    /// so this is its latest count, even when an older photo was added later.
     public var shutterCount: HealthReading<Int>?
-    /// The first shutter count in the history, to show how many shots since.
+    /// The lowest shutter count in the history, to show how many shots since.
     public var firstShutterCount: HealthReading<Int>?
     public var temperature: HealthReading<Int>?
     /// The highest temperature in the history.
@@ -97,9 +99,10 @@ public struct HealthSummary: Sendable, Equatable {
     public var darkDustSpots: Int?
     public var previousDustSpots: HealthReading<Int>?
 
-    /// Shots since the first count in the history, or nil with fewer than two counts.
+    /// Shots since the lowest count in the history, or nil while the history
+    /// holds only one count.
     public var shotsSinceFirst: Int? {
-        guard let first = firstShutterCount, let last = shutterCount, last.date > first.date else { return nil }
+        guard let first = firstShutterCount, let last = shutterCount, last.value > first.value else { return nil }
         return last.value - first.value
     }
 }
@@ -110,6 +113,11 @@ public enum HealthLog {
     /// What the camera doesn't report over USB, shown and exported as is
     /// rather than guessed.
     public static let batteryHealthUnavailable = "Not reported over USB"
+
+    /// "1 shot", "350 shots".
+    public static func shots(_ count: Int) -> String {
+        count == 1 ? "1 shot" : "\(count.formatted()) shots"
+    }
 
     /// Groups the names a body goes by: "PENTAX KP" from the camera and
     /// "PENTAX KP " from a photo are the same body. Case and spacing are
@@ -151,15 +159,17 @@ public enum HealthLog {
             || entry.hotPixels != previous.hotPixels || entry.dustSpots != previous.dustSpots
     }
 
-    /// The newest of each reading. `entries` can be in any order.
+    /// The newest of each reading. `entries` can be in any order. Shutter
+    /// counts go by the count rather than by when they were added, since a
+    /// photo taken earlier can be added after a later check.
     public static func summary(_ entries: [HealthEntry]) -> HealthSummary {
         let sorted = entries.sorted { $0.date < $1.date }
         var s = HealthSummary()
         for e in sorted {
             if let v = e.shutterCount {
                 let reading = HealthReading(value: v, date: e.date, source: e.source)
-                if s.firstShutterCount == nil { s.firstShutterCount = reading }
-                s.shutterCount = reading
+                if s.firstShutterCount == nil || v < s.firstShutterCount!.value { s.firstShutterCount = reading }
+                if s.shutterCount == nil || v >= s.shutterCount!.value { s.shutterCount = reading }
             }
             if let v = e.temperature {
                 let reading = HealthReading(value: v, date: e.date, source: e.source)

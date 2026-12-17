@@ -80,6 +80,43 @@ public struct PentaxModel: Sendable, Equatable {
         PentaxModel(name: "K-3", modelPrefix: "PENTAX K-3", usbProductID: 0x0165, modelNumber: 77760, extensionVersion: 1, focusFamily: .old, testedWithPentaxTether: false),
     ]
 
+    /// Whether the body a photo or the camera names, like "PENTAX K10D", is
+    /// one of the bodies above, which connect to the app over USB.
+    public static func connectsOverUSB(model: String) -> Bool {
+        var name = model.split(whereSeparator: { $0 == " " || $0 == "\t" || $0 == "\n" }).joined(separator: " ")
+        if name.uppercased().hasPrefix("RICOH ") { name = String(name.dropFirst(6)) }
+        if !name.uppercased().hasPrefix("PENTAX ") { name = "PENTAX " + name }
+        let lower = name.lowercased()
+        return all.contains { candidate in
+            let prefix = candidate.modelPrefix.lowercased()
+            guard lower.hasPrefix(prefix) else { return false }
+            let rest = lower.dropFirst(prefix.count)
+            return rest.isEmpty || (rest.first == " " && !rest.dropFirst().hasPrefix("ii") && !rest.dropFirst().hasPrefix("mark"))
+        }
+    }
+
+    /// Whether a device's name looks like a Pentax camera: "PENTAX K-5",
+    /// "K10D", "K-x", "*ist DS", "645D".
+    public static func looksLikePentax(deviceName: String?) -> Bool {
+        guard let name = deviceName?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(), !name.isEmpty else { return false }
+        if name.contains("PENTAX") || name.contains("RICOH") { return true }
+        return name.range(of: #"^(K-?[0-9]|K-[A-Z0-9]{1,2}( |$)|\*IST|645[A-Z]?( |$))"#, options: .regularExpression) != nil
+    }
+
+    /// The log line for a device that isn't a camera this app opens over USB.
+    /// A Pentax body the app doesn't speak to (the K10D shows up with no USB
+    /// vendor ID at all) gets a note that its files still work.
+    public static func ignoredDeviceNote(name: String?, usbVendorID: Int) -> String {
+        let shown = name?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false ? "\"\(name!.trimmingCharacters(in: .whitespacesAndNewlines))\"" : "This device"
+        if looksLikePentax(deviceName: name) {
+            return "\(shown) looks like a Pentax camera that this app can't connect to over USB. Its photos can still be dropped on Camera Info, Hot Pixel Check, Sensor Dust Check and Camera Health Log."
+        }
+        if usbVendorID == 0 {
+            return "\(shown) gave no USB maker ID, so it isn't a camera this app can connect to. If it is an older Pentax, its photos can still be dropped on Camera Info, Hot Pixel Check, Sensor Dust Check and Camera Health Log."
+        }
+        return "Not a Pentax/Ricoh camera; ignoring it"
+    }
+
     /// Finds the body from the DeviceInfo model string (as IMAGE Transmitter 2
     /// does), falling back to the USB product ID when the string is unknown.
     /// "PENTAX K-3 II" must not match "PENTAX K-3", so a prefix only counts when

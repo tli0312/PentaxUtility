@@ -96,6 +96,33 @@ final class ModelTests: XCTestCase {
         XCTAssertEqual(PentaxModel.identify(deviceModel: "", usbProductID: 0x017F)?.name, "KP")
         XCTAssertEqual(PentaxModel.identify(deviceModel: "K-1", usbProductID: 0x0179)?.name, "K-1")
     }
+
+    func testWhichBodiesConnectOverUSB() {
+        XCTAssertTrue(PentaxModel.connectsOverUSB(model: "PENTAX KP"))
+        XCTAssertTrue(PentaxModel.connectsOverUSB(model: "PENTAX K-3 Mark III   "))
+        XCTAssertTrue(PentaxModel.connectsOverUSB(model: "RICOH PENTAX K-1 Mark II"))
+        XCTAssertTrue(PentaxModel.connectsOverUSB(model: "K-1"))
+        XCTAssertFalse(PentaxModel.connectsOverUSB(model: "PENTAX K10D       "))
+        XCTAssertFalse(PentaxModel.connectsOverUSB(model: "PENTAX K-3 II"))
+        XCTAssertFalse(PentaxModel.connectsOverUSB(model: "PENTAX K-30"))
+        XCTAssertFalse(PentaxModel.connectsOverUSB(model: "PENTAX K-5"))
+    }
+
+    func testOlderPentaxBodyIsNamedInTheLog() {
+        XCTAssertTrue(PentaxModel.looksLikePentax(deviceName: "K10D"))
+        XCTAssertTrue(PentaxModel.looksLikePentax(deviceName: "PENTAX K-5"))
+        XCTAssertTrue(PentaxModel.looksLikePentax(deviceName: "K-x"))
+        XCTAssertTrue(PentaxModel.looksLikePentax(deviceName: "*ist DS"))
+        XCTAssertFalse(PentaxModel.looksLikePentax(deviceName: "iPhone"))
+        XCTAssertFalse(PentaxModel.looksLikePentax(deviceName: "Kitchen scanner"))
+        XCTAssertFalse(PentaxModel.looksLikePentax(deviceName: nil))
+
+        let k10d = PentaxModel.ignoredDeviceNote(name: "K10D", usbVendorID: 0)
+        XCTAssertTrue(k10d.hasPrefix("\"K10D\" looks like a Pentax camera that this app can't connect to over USB"))
+        XCTAssertTrue(k10d.contains("dropped on Camera Info"))
+        XCTAssertTrue(PentaxModel.ignoredDeviceNote(name: "Scanner", usbVendorID: 0).contains("gave no USB maker ID"))
+        XCTAssertEqual(PentaxModel.ignoredDeviceNote(name: "iPhone", usbVendorID: 0x05AC), "Not a Pentax/Ricoh camera; ignoring it")
+    }
 }
 
 final class TransferTests: XCTestCase {

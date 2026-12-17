@@ -224,7 +224,7 @@ final class HealthLogModel: ObservableObject {
     /// The readings of one row in a line.
     nonisolated static func line(_ e: HealthEntry) -> String {
         var parts: [String] = []
-        if let v = e.shutterCount { parts.append("\(v.formatted()) shots") }
+        if let v = e.shutterCount { parts.append(HealthLog.shots(v)) }
         if let v = e.temperature { parts.append("\(v) °C") }
         if let v = e.firmware { parts.append("firmware \(v)") }
         if let v = e.batteryPercent { parts.append("battery \(v)%") }

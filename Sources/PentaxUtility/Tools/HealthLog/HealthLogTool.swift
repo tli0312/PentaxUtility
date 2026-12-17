@@ -44,7 +44,7 @@ struct HealthLogTool: View {
                         .frame(maxWidth: 520)
                     }
                     if let key { bodySection(key) }
-                    summarySection(HealthLog.summary(rows), name: name)
+                    summarySection(HealthLog.summary(rows), name: name, overUSB: Self.connectsOverUSB(rows))
                 }
                 addSection(rows: rows, name: name)
                 historySection(rows)
@@ -117,14 +117,25 @@ struct HealthLogTool: View {
 
     // MARK: Summary
 
-    private func summarySection(_ s: HealthSummary, name: String) -> some View {
+    /// False for a body that this app can't connect to over USB, like the
+    /// K10D, whose history comes only from photos and checks. True while no
+    /// row names the model, so the usual hints show.
+    private static func connectsOverUSB(_ rows: [HealthEntry]) -> Bool {
+        if rows.contains(where: { $0.source == .connection || $0.source == .cameraInfo }) { return true }
+        let named = rows.filter { !$0.model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && $0.model != "Unknown camera" }
+        return named.isEmpty || named.contains { PentaxModel.connectsOverUSB(model: $0.model) }
+    }
+
+    private func summarySection(_ s: HealthSummary, name: String, overUSB: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(name).font(.headline)
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 8) {
                 row("Shutter count",
                     s.shutterCount.map { $0.value.formatted() },
                     shutterNote(s),
-                    missing: "Not read yet. Take a photo while the camera is connected, or add a photo below.")
+                    missing: overUSB
+                        ? "Not read yet. Take a photo while the camera is connected, or add a photo below."
+                        : "Not read yet. Add a photo below.")
                 row("Temperature",
                     s.temperature.map { "\($0.value) °C" },
                     s.temperature.map { (reading: HealthReading<Int>) -> String in
@@ -136,10 +147,14 @@ struct HealthLogTool: View {
                     },
                     missing: "Not read yet. It comes from the same photos as the shutter count.")
                 row("Firmware", s.firmware?.value, s.firmware.map { Self.when($0) },
-                    missing: "Not read yet. It is noted when the camera connects.")
+                    missing: overUSB
+                        ? "Not read yet. It is noted when the camera connects."
+                        : "Not available. This app can't connect to this body over USB, which is where the firmware is read.")
                 row("Battery level", s.batteryPercent.map { "\($0.value)%" },
                     s.batteryPercent.map { Self.when($0) + ", as the camera reports it over USB" },
-                    missing: session.camera == nil
+                    missing: !overUSB
+                        ? "Not available. This app can't connect to this body over USB, which is where the battery level is read."
+                        : session.camera == nil
                         ? "Not read yet. Connect the camera and press Read Camera Now."
                         : "Not read yet. Press Read Camera Now.")
                 row("Battery health", "Not available",
@@ -168,7 +183,7 @@ struct HealthLogTool: View {
         guard let reading = s.shutterCount else { return nil }
         var text = Self.when(reading)
         if let shots = s.shotsSinceFirst, let first = s.firstShutterCount {
-            text += ". \(shots.formatted()) shots since \(first.date.formatted(date: .abbreviated, time: .omitted))"
+            text += ". \(HealthLog.shots(shots)) since the count of \(first.value.formatted())"
         }
         return text
     }

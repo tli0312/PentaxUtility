@@ -8,10 +8,10 @@ What changed in each version of PentaxUtility. The [README](README.md) describes
 | --- | --- |
 | Tether and the viewer | Carried over from PentaxTether 0.1.2 and Tether Viewer; a K-3 Mark III in JPEG, RAW and RAW+JPEG (0.9.12) |
 | Live View | A camera (0.1); a K-3 Mark III at about 12 frames a second (0.9.12) |
-| Camera Info | A camera (0.1); the clock on a KP (0.7); the clock on a K-3 Mark III (0.9.12) |
-| Hot Pixel Check | A camera (0.2); a K-3 Mark III (0.9.12) |
-| Sensor Dust Check | A K-1 (0.8); grade limits from a K-1 check (0.9.8) |
-| Camera Health Log | A K-1 (0.9) |
+| Camera Info | A camera (0.1); the clock on a KP (0.7); the clock on a K-3 Mark III (0.9.12); a dropped K10D photo (1.0) |
+| Hot Pixel Check | A camera (0.2); a K-3 Mark III (0.9.12); a dropped K10D dark frame (1.0) |
+| Sensor Dust Check | A K-1 (0.8); grade limits from a K-1 check (0.9.8); a dropped K10D photo (1.0) |
+| Camera Health Log | A K-1 (0.9); a K10D from dropped photos and checks (1.0) |
 | AF Fine-Tune Helper | A camera (0.2); a K-1 in RAW+JPEG (0.9.12); a K-3 Mark III (0.9.12) |
 | Film Scanning | Film (0.3); a full test on a K-3 Mark III (0.9.12) |
 | Focus Stacking | A KP (0.8.4); a K-1 in RAW+JPEG (0.9.12); a K-3 Mark III (0.9.12) |
@@ -20,6 +20,13 @@ What changed in each version of PentaxUtility. The [README](README.md) describes
 | Star Focus Meter | A K-1 indoors and under the night sky (0.9.12) |
 
 Before 1.0 three more checks were done on a K-1. Unplugging the camera while idle, during Live View and during a download: the app connected again by itself each time and left no partial file. Sensor Dust Check's grade limits from 0.9.8 were tried and kept. A Pixel Shift merge peaked at about 1.6 GB of memory and fell to about 340 MB after leaving Pixel Shift.
+
+## 1.0.1
+
+- Camera Health Log counts shots since by the shutter count itself, not by when each reading was added. A photo taken before a check but added after it no longer makes the count look smaller: the newest count is the highest, and shots since start from the lowest. The note reads like "3 shots since the count of 12,497", and one shot is "1 shot".
+- For a body this app can't connect to over USB, like the K10D, the Health Log says the firmware and battery level aren't available rather than asking you to connect the camera.
+- When an older Pentax body like the K10D is plugged in, the log says it's a Pentax camera the app can't connect to over USB and that its photos can be dropped on Camera Info, Hot Pixel Check, Sensor Dust Check and Camera Health Log, instead of "Not a Pentax/Ricoh camera". The K10D shows up with no USB maker ID.
+- Tried on 1.0 with a K10D, from files only: Camera Info read a dropped photo, Hot Pixel Check and Sensor Dust Check measured dropped photos, and the Health Log kept their shutter counts. The fixes above came from that round.
 
 ## 1.0 beta
 

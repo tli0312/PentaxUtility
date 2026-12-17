@@ -71,6 +71,32 @@ final class HealthLogTests: XCTestCase {
         XCTAssertNil(HealthLog.summary([entry(1, .photo, shutter: 5)]).shotsSinceFirst)
     }
 
+    func testShotsSinceGoByTheCountWhenAnOlderPhotoIsAddedLater() {
+        // A Hot Pixel Check, then a Dust Check, then a photo taken before both.
+        let entries = [
+            entry(0, .hotPixelCheck, model: "PENTAX K10D", shutter: 12_499, hot: 3),
+            entry(0.2, .dustCheck, model: "PENTAX K10D", shutter: 12_500, dust: 5),
+            entry(0.5, .photo, model: "PENTAX K10D", shutter: 12_497, temperature: 20),
+        ]
+        let s = HealthLog.summary(entries)
+        XCTAssertEqual(s.shutterCount?.value, 12_500)
+        XCTAssertEqual(s.shutterCount?.source, .dustCheck)
+        XCTAssertEqual(s.firstShutterCount?.value, 12_497)
+        XCTAssertEqual(s.shotsSinceFirst, 3)
+
+        let two = HealthLog.summary(Array(entries[1...]))
+        XCTAssertEqual(two.shotsSinceFirst, 3)
+        let one = HealthLog.summary([entries[0], entries[1]])
+        XCTAssertEqual(one.shotsSinceFirst, 1)
+        XCTAssertNil(HealthLog.summary([entries[1], entry(1, .photo, model: "PENTAX K10D", shutter: 12_500)]).shotsSinceFirst)
+    }
+
+    func testOneShotIsSingular() {
+        XCTAssertEqual(HealthLog.shots(1), "1 shot")
+        XCTAssertEqual(HealthLog.shots(3), "3 shots")
+        XCTAssertEqual(HealthLog.shots(0), "0 shots")
+    }
+
     func testCSVIsOldestFirstWithBatteryHealthNamed() {
         let utc = TimeZone(identifier: "UTC")!
         let csv = HealthLog.csv([

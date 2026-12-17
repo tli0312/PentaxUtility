@@ -13,6 +13,8 @@ await runTest("DatasetTests.testEnumerationDescriptor") { try DatasetTests().tes
 await runTest("DatasetTests.testSignedRangeDescriptor") { try DatasetTests().testSignedRangeDescriptor() }
 await runTest("DatasetTests.testConditions") { try DatasetTests().testConditions() }
 await runTest("ModelTests.testIdentify") { ModelTests().testIdentify() }
+await runTest("ModelTests.testWhichBodiesConnectOverUSB") { ModelTests().testWhichBodiesConnectOverUSB() }
+await runTest("ModelTests.testOlderPentaxBodyIsNamedInTheLog") { ModelTests().testOlderPentaxBodyIsNamedInTheLog() }
 await runTest("TransferTests.testCandidateInfo") { try TransferTests().testCandidateInfo() }
 await runTest("TransferTests.testUnsafeNamesAreRejected") { TransferTests().testUnsafeNamesAreRejected() }
 await runTest("TransferTests.testUniqueURL") { TransferTests().testUniqueURL() }
@@ -150,6 +152,8 @@ await runTest("HealthLogTests.testBodyKeyMatchesTheCameraAndPhotoNames") { Healt
 await runTest("HealthLogTests.testBatteryPercentUsesTheStatedRange") { HealthLogTests().testBatteryPercentUsesTheStatedRange() }
 await runTest("HealthLogTests.testOnlyChangesOrOldEntriesAreAdded") { HealthLogTests().testOnlyChangesOrOldEntriesAreAdded() }
 await runTest("HealthLogTests.testSummaryTakesTheNewestOfEachReading") { HealthLogTests().testSummaryTakesTheNewestOfEachReading() }
+await runTest("HealthLogTests.testShotsSinceGoByTheCountWhenAnOlderPhotoIsAddedLater") { HealthLogTests().testShotsSinceGoByTheCountWhenAnOlderPhotoIsAddedLater() }
+await runTest("HealthLogTests.testOneShotIsSingular") { HealthLogTests().testOneShotIsSingular() }
 await runTest("HealthLogTests.testCSVIsOldestFirstWithBatteryHealthNamed") { HealthLogTests().testCSVIsOldestFirstWithBatteryHealthNamed() }
 await runTest("BodyIdentityTests.testSerialIsNormalized") { BodyIdentityTests().testSerialIsNormalized() }
 await runTest("BodyIdentityTests.testBodyIDIsAKeyedHashOfTheSerial") { BodyIdentityTests().testBodyIDIsAKeyedHashOfTheSerial() }
