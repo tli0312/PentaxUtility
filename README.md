@@ -32,8 +32,8 @@ Every tool has been tried with a K-1 or a KP, and the K-3 Mark III has run Live 
 ### What you need
 
 - A Mac with Apple silicon and macOS 14 Sonoma or later.
-- For camera control, a Pentax camera and a USB data cable. Charge-only cables look the same but carry no data, so the camera won't show up with one. It has been tried on the K-1, KP and K-3 Mark III. The K-1 Mark II and K-3 Mark III Monochrome share their commands and should work. The K-3, K-70, KF and 645Z are listed but untested, so some tools may not work on them. The K-3 II, K-30, K-50, K-S1 and K-S2 are not supported. If you try one that isn't confirmed, please send the log file so it can be added.
-- Several tools also work on photos you drop on them, with no camera connected. Camera Info, Hot Pixel Check, Sensor Dust Check and Camera Health Log have been tried this way with photos from a K10D, which can't connect over USB.
+- For camera control, a Pentax camera and a USB data cable. Charge-only cables look the same but carry no data, so the camera won't show up with one. It has been tried on the K-1, KP and K-3 Mark III. The K-1 Mark II and K-3 Mark III Monochrome share their commands and should work. The K-3, K-70, KF and 645Z are listed but untested, so some tools may not work on them. The K-3 II, K-30, K-50, K-S1 and K-S2 can't connect over USB. If you try one that isn't confirmed, please send the log file so it can be added.
+- Several tools also work on photos you drop on them, with no camera connected, so cameras that can't connect over USB can still use them. See [Older and unsupported cameras](#older-and-unsupported-cameras).
 
 ### Install
 
@@ -51,6 +51,20 @@ You can also [build it yourself](#build-it-yourself).
 - **A full memory card slows connecting.** When the camera connects, macOS reads the list of every photo already on the card before it lets an app use the camera, and on a card with thousands of photos that takes a minute or more. The app asks the camera a harmless question (its battery level) while macOS reads, and starts as soon as the camera answers. Whether the camera answers that early depends on the body; if it doesn't, the header shows how far macOS has got. A fresh or emptier card in the first slot connects at once.
 
 If the cable comes out, the app notices and connects again by itself when you plug it back in, also in the middle of Live View or a download.
+
+### Older and unsupported cameras
+
+Bodies the app can't connect to over USB, such as the K-3 II, K-30, K-50, K-S1, K-S2 and older ones like the K10D, can still use the tools that work on photos you drop on them or choose:
+
+- **Camera Info:** the shutter count and camera temperature from a photo.
+- **Hot Pixel Check:** a dark frame you took with the lens cap on.
+- **Sensor Dust Check:** a photo of a plain sky or wall at f/16 to f/22.
+- **Camera Health Log:** photos you add, plus the Hot Pixel and Sensor Dust checks. Firmware and battery level are shown as not available, since those come over USB.
+- **Pixel Shift:** drop PEF or DNG files, or use Merge File or Merge Folder. This is the way in for K-3 II and K-70 Pixel Shift files.
+- **Lens Test:** chart shots you took yourself, with the aperture and lens read from each file.
+- **Film Scanning:** drop scans you took, or use Convert Folder.
+
+Photos from a K10D have been tried in Camera Info, Hot Pixel Check, Sensor Dust Check and Camera Health Log. Pixel Shift files from a K-3 II or K-70 haven't been tried yet. The oldest bodies may not write a shutter count or temperature into their photos; the K10D's photos give the shutter count.
 
 Each tool below starts with a screenshot of it connected to a camera: a K-1, or a K-3 Mark III for Film Scanning.
 
