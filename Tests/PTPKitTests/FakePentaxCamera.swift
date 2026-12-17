@@ -22,6 +22,8 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
     var falseStarts = 0
     var offset = 0
     var aperture: Int64 = 800
+    /// White balance (0x5005): 2 is the standard's Automatic.
+    var whiteBalance: Int64 = 2
     var changeable: UInt32 = 0x0F
     /// The camera's clock text; nil for a body without DateTime over USB.
     var clockText: String? = "20240101T120000"
@@ -139,6 +141,10 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
             if op.params[0] == 0x5007, let d = dataOut, d.count == 2 {
                 aperture = Int64(UInt16(d[0]) | UInt16(d[1]) << 8)
             }
+            if op.params[0] == 0x5005, let d = dataOut, d.count == 2 {
+                whiteBalance = Int64(UInt16(d[0]) | UInt16(d[1]) << 8)
+            }
+            if op.params[0] == 0x500A { return PTPResult(code: 0x200F) } // AccessDenied: read-only
             if op.params[0] == 0x5011 {
                 guard clockText != nil, let d = dataOut else { return PTPResult(code: 0x200A) }
                 var r = ByteReader(d)
@@ -222,6 +228,14 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
             guard let clockText else { return PTPResult(code: 0x200A) }
             w.u16(0x5011); w.u16(0xFFFF); w.u8(1)
             w.ptpString(""); w.ptpString(clockText); w.u8(0)
+        case 0x5005:
+            // White balance: uint16, writable, Automatic (2) of the standard values.
+            w.u16(0x5005); w.u16(0x0004); w.u8(1); w.u16(2); w.u16(UInt16(whiteBalance)); w.u8(2)
+            let values: [UInt16] = [2, 4, 5, 6, 7, 0x8001]
+            w.u16(UInt16(values.count)); values.forEach { w.u16($0) }
+        case 0x500A:
+            // Focus mode: uint16, read-only, a vendor value.
+            w.u16(0x500A); w.u16(0x0004); w.u8(0); w.u16(2); w.u16(0x8001); w.u8(0)
         case 0x5010:
             w.u16(0x5010); w.u16(0x0003); w.u8(1); w.u16(0); w.u16(0); w.u8(1)
             w.u16(UInt16(bitPattern: -3000)); w.u16(3000); w.u16(500)
@@ -328,6 +342,19 @@ final class EventBox: @unchecked Sendable {
             if case .controls(let c) = e, c.count == count { return c }
             return nil
         }
+    }
+
+    /// The `count`-th answer to `.readProperties`, from 1.
+    func properties(count: Int) -> [PropertyReading]? {
+        let all = lock.sync { events.compactMap { (e: TetherEvent) -> [PropertyReading]? in
+            if case .properties(let list) = e { return list }
+            return nil
+        } }
+        return all.count >= count ? all[count - 1] : nil
+    }
+
+    var problems: [String] {
+        lock.sync { events.compactMap { (e: TetherEvent) -> String? in if case .problem(let m) = e { return m }; return nil } }
     }
 
     func first<T>(_ pick: (TetherEvent) -> T?) -> T? {

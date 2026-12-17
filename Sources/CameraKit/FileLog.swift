@@ -1,9 +1,11 @@
 import Foundation
 
-/// Writes a timestamped session log to ~/Library/Logs/PentaxUtility.
+/// Writes a timestamped session log to ~/Library/Logs/<app>, named after the
+/// app it runs in (PentaxUtility, or another app on the engine such as PentaxAI).
 public final class FileLog: @unchecked Sendable {
     public static let folder: URL = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Logs/PentaxUtility", isDirectory: true)
+        .appendingPathComponent("Library/Logs", isDirectory: true)
+        .appendingPathComponent(SystemInfo.appName, isDirectory: true)
 
     public let url: URL
     private let queue = DispatchQueue(label: "PentaxUtility.log")
@@ -17,7 +19,7 @@ public final class FileLog: @unchecked Sendable {
         stamp = DateFormatter()
         stamp.locale = Locale(identifier: "en_US_POSIX")
         stamp.dateFormat = "HH:mm:ss.SSS"
-        url = FileLog.folder.appendingPathComponent("PentaxUtility-\(names.string(from: Date())).log")
+        url = FileLog.folder.appendingPathComponent("\(SystemInfo.appName)-\(names.string(from: Date())).log")
         try? FileManager.default.createDirectory(at: FileLog.folder, withIntermediateDirectories: true)
         FileManager.default.createFile(atPath: url.path, contents: nil)
         handle = try? FileHandle(forWritingTo: url)
@@ -64,6 +66,14 @@ public final class FileLog: @unchecked Sendable {
 }
 
 public enum SystemInfo {
+    /// The running app's name from its bundle, such as "PentaxUtility" or
+    /// "PentaxAI"; "PentaxUtility" when there is no app bundle (tests, swift run).
+    public static var appName: String {
+        let name = Bundle.main.infoDictionary?["CFBundleName"] as? String ?? ""
+        let safe = name.filter { $0.isLetter || $0.isNumber || $0 == " " || $0 == "-" }
+        return safe.isEmpty ? "PentaxUtility" : safe
+    }
+
     public static var appVersion: String {
         let info = Bundle.main.infoDictionary
         let short = info?["CFBundleShortVersionString"] as? String ?? "dev"
@@ -87,6 +97,6 @@ public enum SystemInfo {
         #else
         let arch = "x86_64"
         #endif
-        return "PentaxUtility \(appVersion), macOS \(os), \(macModel), \(arch)"
+        return "\(appName) \(appVersion), macOS \(os), \(macModel), \(arch)"
     }
 }

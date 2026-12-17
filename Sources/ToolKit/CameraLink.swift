@@ -28,12 +28,30 @@ public final class CameraLink: ObservableObject {
     @Published public private(set) var statusText = "Starting…"
     @Published public private(set) var camera: CameraSummary?
     @Published public private(set) var controls: [ExposureControl] = []
+    /// The camera's status block, read about every 0.15 s in control mode:
+    /// focus (AF or MF), drive, file format and the exposure mode's code.
+    /// Not published: with Auto ISO it changes as the light does, and every
+    /// screen watching the link would redraw each time. Read it when needed.
+    public private(set) var conditions: PentaxConditions?
+    /// The properties from the last `readSettings(properties:)`, by code.
+    @Published public private(set) var properties: [UInt16: PropertyReading] = [:]
+    /// When the camera last answered `readSettings(properties:)`.
+    @Published public private(set) var settingsReadAt: Date?
     @Published public private(set) var captureState: CaptureState = .idle
     @Published public private(set) var liveViewActive = false
+    /// The last ordinary photo saved to `saveFolder` (not a side shot).
+    @Published public private(set) var lastPhoto: URL?
     @Published public private(set) var problem: String?
 
     /// Called for every side shot the camera sends back.
     public var onSideShot: ((SideShot, URL) -> Void)?
+    /// Called with each live view frame (a JPEG, about 720 × 480) while
+    /// live view runs. Frames are not kept.
+    public var onLiveViewFrame: ((Data) -> Void)?
+    /// Called for every ordinary photo saved to `saveFolder`.
+    public var onPhotoSaved: ((URL) -> Void)?
+    /// Swaps near and far for `focus(steps:)`, for a body that turns the other way.
+    public var reverseFocus = false
     /// Called once a body is connected.
     public var onConnected: ((CameraSummary) -> Void)?
     /// Every log line, for the app's log view. Lines also go to `log`.
@@ -114,6 +132,9 @@ public final class CameraLink: ObservableObject {
             device = nil
             camera = nil
             controls = []
+            conditions = nil
+            properties = [:]
+            settingsReadAt = nil
             captureState = .idle
             liveViewActive = false
             mode = .searching
@@ -168,6 +189,12 @@ public final class CameraLink: ObservableObject {
             if !summary.vendorMode { retryVendorModeIfCameraWasBusy() }
         case .controls(let list):
             controls = list
+        case .conditions(let c):
+            conditions = c
+        case .properties(let list):
+            // A write answers with the one property it changed, so keep the rest.
+            for reading in list { properties[reading.code] = reading }
+            settingsReadAt = Date()
         case .capture(let state):
             captureState = state
         case .sideShotSaved(let kind, let photo):
@@ -183,10 +210,19 @@ public final class CameraLink: ObservableObject {
             if let reason { showProblem(reason + " Choose Reconnect to try again.") }
             mode = .stopped
             statusText = "Not connected"
+            conditions = nil
+            properties = [:]
+            settingsReadAt = nil
             engine = nil
         case .shotMissed(let kind):
             if let kind { showProblem("\(kind.what) didn't come from the camera. Check the camera, its exposure and the memory card.") }
-        case .conditions, .photoSaved, .cameraInfo, .clock, .liveViewFrame, .stuckPhoto, .diagnosticsReport:
+        case .liveViewFrame(let data):
+            onLiveViewFrame?(data)
+        case .photoSaved(let photo):
+            record("Photo saved: \(photo.url.lastPathComponent)")
+            lastPhoto = photo.url
+            onPhotoSaved?(photo.url)
+        case .cameraInfo, .clock, .stuckPhoto, .diagnosticsReport:
             break
         }
     }
@@ -203,6 +239,93 @@ public final class CameraLink: ObservableObject {
     public func set(_ control: ExposureControl, to value: Int64) {
         record("Setting \(control.title) to \(ExposureControl.label(control.kind, value, allowed: control.allowed))")
         Task { await engine?.enqueue(.setProperty(code: control.code, value: value)) }
+    }
+
+    /// Properties other than the exposure controls that `writeProperty` may
+    /// change: white balance (0x5005) only.
+    public static let writableProperties: Set<UInt16> = [0x5005]
+
+    /// Changes one of `writableProperties`, such as white balance. The engine
+    /// checks the camera lists the value first and reads it back after;
+    /// `properties` then holds what the camera reports. Returns false when
+    /// the camera isn't in Pentax control mode or the property isn't one of
+    /// `writableProperties`.
+    @discardableResult
+    public func writeProperty(_ code: UInt16, value: Int64) -> Bool {
+        guard Self.writableProperties.contains(code) else {
+            record(String(format: "Refused to write property 0x%04X: not one CameraLink writes", code))
+            return false
+        }
+        guard isTethered, let engine else { return false }
+        record(String(format: "Setting property 0x%04X to %lld", code, value))
+        Task { await engine.enqueue(.writeProperty(code: code, value: value)) }
+        return true
+    }
+
+    /// Starts or stops live view. Frames then arrive through
+    /// `onLiveViewFrame`, and `liveViewActive` follows the camera. Returns
+    /// false when the camera isn't in Pentax control mode.
+    @discardableResult
+    public func setLiveView(_ on: Bool) -> Bool {
+        guard isTethered, let engine else { return false }
+        record(on ? "Starting live view" : "Stopping live view")
+        Task { await engine.enqueue(.liveView(on)) }
+        return true
+    }
+
+    /// Takes an ordinary photo, saved to `saveFolder`. Live view stays on
+    /// (its frames pause for a moment after the shot). With `autofocus` the
+    /// camera focuses first; without it, focus stays where it is. Returns
+    /// false when the camera isn't in Pentax control mode.
+    @discardableResult
+    public func takePhoto(autofocus: Bool) -> Bool {
+        guard isTethered, let engine else {
+            showProblem("Taking a photo needs a camera in Pentax control mode.")
+            return false
+        }
+        record(autofocus ? "Taking a photo with autofocus" : "Taking a photo without autofocus")
+        Task { await engine.enqueue(.capture(autofocus: autofocus)) }
+        return true
+    }
+
+    /// Autofocus without taking a photo. Returns false when the camera isn't
+    /// in Pentax control mode.
+    @discardableResult
+    public func autofocus() -> Bool {
+        guard isTethered, let engine else { return false }
+        record("Autofocus")
+        Task { await engine.enqueue(.autofocusOnly) }
+        return true
+    }
+
+    /// Moves focus: positive steps farther, negative nearer (swapped with
+    /// `reverseFocus`). Pentax bodies move the lens only in live view, so
+    /// this returns false, with a problem shown, when live view is off.
+    @discardableResult
+    public func focus(steps: Int) -> Bool {
+        guard isTethered, let engine, steps != 0 else { return false }
+        guard liveViewActive else {
+            showProblem("Focus moves need live view on: the camera doesn't move the lens without it.")
+            return false
+        }
+        let sent = reverseFocus ? -steps : steps
+        record("Focus \(steps > 0 ? "farther" : "nearer") \(abs(steps))")
+        Task { await engine.enqueue(.focus(steps: sent)) }
+        return true
+    }
+
+    /// Reads the camera's settings again without changing any: the exposure
+    /// controls, then the given properties (such as 0x5005 white balance).
+    /// `settingsReadAt` moves on when the camera has answered. Returns false
+    /// when the camera isn't in Pentax control mode.
+    @discardableResult
+    public func readSettings(properties codes: [UInt16]) -> Bool {
+        guard isTethered, let engine else { return false }
+        Task {
+            await engine.enqueue(.refreshControls)
+            await engine.enqueue(.readProperties(codes))
+        }
+        return true
     }
 
     /// Takes a photo for a tool, stopping live view first. Returns false when
