@@ -109,6 +109,8 @@ Other settings can be read with the engine's `readProperties` command (0x1014 fo
 
 White balance (0x5005) is the one such property that can also be written, with `writeProperty` (0x1016 SetDevicePropValue, encoded in the descriptor's own data type). The engine first reads the descriptor and refuses when the camera marks it read-only or doesn't list the value, then reads it back after 0.35 s. `CameraLink.writeProperty` only passes 0x5005 on; PentaxAI's live view coach uses it for its Apply button, which you press for each change. Writing 0x5005 on the K-1, KP and K-3 Mark III is *not yet tried*.
 
+`CameraLink` also passes on ordinary capture (`takePhoto(autofocus:)`, the engine's `capture` command, saved to the app's `saveFolder` and reported through `onPhotoSaved` and `lastPhoto`), `autofocus()` (`autofocusOnly`) and `focus(steps:)` (the engine's `focus`, refused by `CameraLink` while live view is off, with its own `reverseFocus` for bodies that turn the other way). These run the same engine steps as the Tether tool's Take Photo, AF and focus buttons; PentaxAI's live view coach uses them, each only on a press.
+
 The descriptor's "current value" can lag, and the K-1 Mark II sometimes accepted a change and ignored it. PentaxTether reads the setting back 0.35 s after a change and logs any difference. Sending data to the camera (a write) is the one direction where ImageCaptureCore's pass-through has been reported to time out on some cameras, so watch for that in the log.
 
 ## Live view and focus
