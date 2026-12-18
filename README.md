@@ -286,3 +286,7 @@ The camera command formats come from published documentation and testing in the 
 Pixel Shift files are read with [LibRaw](https://www.libraw.org) 0.22.3, copyright LibRaw LLC, included unchanged in `ThirdParty/LibRaw` and used under the GNU LGPL version 2.1 (see `ThirdParty/LibRaw/LICENSE.LGPL` and `ThirdParty/LibRaw/COPYRIGHT`). The Pixel Shift merge itself is PentaxUtility's own code.
 
 The app bundle and the DMG include the licence texts (`Contents/Resources/Licenses`, and a `Licenses` folder beside the app on the disk image), and the About window lists the credits.
+
+## Related
+
+[PentaxAI](https://github.com/tli0312/PentaxAI) is a separate app built on the same camera engine. It uses an AI server you choose to give shooting tips, explain camera test results and answer questions from the camera's manual. PentaxUtility doesn't need it, and works fully without it.
