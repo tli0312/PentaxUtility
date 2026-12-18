@@ -98,7 +98,8 @@ struct CameraInfoTool: View {
     }
 
     private func controlModeText(_ info: CameraInfoReport) -> String {
-        info.vendorMode ? "Pentax control mode is on" : "Basic mode: shooting and download only"
+        if info.vendorMode { return "Pentax control mode is on" }
+        return session.canShoot ? "Basic mode: shooting and download only" : "Basic mode: reading only, as this camera has no capture command over USB"
     }
 
     private func supportText(_ info: CameraInfoReport) -> String {

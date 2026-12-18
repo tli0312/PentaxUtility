@@ -7,6 +7,8 @@ import Foundation
 final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
     let lock = NSLock()
     var model = "PENTAX K-1"
+    /// Lists the standard capture command (0x100E) in DeviceInfo.
+    var hasStandardCapture = false
     var file: [UInt8]
     var fileName = "IMGP0001.JPG"
     var readChunk = 300_000
@@ -68,7 +70,7 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
     private func answer(_ op: PTPOperation, dataOut: [UInt8]?) -> PTPResult {
         switch op.code {
         case PTPCode.getDeviceInfo:
-            return ok(FakePentaxCamera.deviceInfo(model: model, clock: clockText != nil))
+            return ok(FakePentaxCamera.deviceInfo(model: model, clock: clockText != nil, standardCapture: hasStandardCapture))
         case PentaxOp.setVendorMode:
             guard op.params.count == 5, op.params[0] == 13, op.params[1] == 77970 else {
                 return PTPResult(code: PTPCode.generalError)
@@ -263,12 +265,12 @@ final class FakePentaxCamera: PTPTransport, @unchecked Sendable {
         return w.bytes
     }
 
-    static func deviceInfo(model: String, clock: Bool = true) -> [UInt8] {
+    static func deviceInfo(model: String, clock: Bool = true, standardCapture: Bool = false) -> [UInt8] {
         var w = ByteWriter()
         w.u16(100); w.u32(6); w.u16(100)
         ptpString("microsoft.com: 1.0", into: &w)
         w.u16(0)
-        let ops: [UInt16] = [0x1001, 0x1002, 0x1003, 0x1004, 0x1014, 0x1015, 0x1016, 0x9001, 0x900F]
+        let ops: [UInt16] = [0x1001, 0x1002, 0x1003, 0x1004, 0x1014, 0x1015, 0x1016, 0x9001, 0x900F] + (standardCapture ? [0x100E] : [])
         w.u32(UInt32(ops.count)); ops.forEach { w.u16($0) }
         w.u32(1); w.u16(0x4002)
         let props: [UInt16] = [0x5007, 0x500F, 0xD00F] + (clock ? [0x5011] : [])

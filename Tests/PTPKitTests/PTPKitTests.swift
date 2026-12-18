@@ -395,4 +395,29 @@ final class EngineTests: XCTestCase {
         await engine.stop()
         await task.value
     }
+
+    func testBasicModeKnowsWhenTheCameraCantTakePhotos() async throws {
+        for standardCapture in [false, true] {
+            let cam = FakePentaxCamera()
+            cam.model = "PENTAX K-3 II"
+            cam.hasStandardCapture = standardCapture
+            let events = EventBox()
+            let engine = TetherEngine(transport: cam, usbProductID: 0x017B,
+                                      config: EngineConfig(folder: URL(fileURLWithPath: "/tmp/x"), pollInterval: 0.01),
+                                      writer: MemoryWriter(), log: { _ in }, emit: { events.add($0) })
+            let task = Task { await engine.run() }
+            await waitFor { events.connected != nil && !events.problems.isEmpty }
+            XCTAssertEqual(events.connected?.vendorMode, false)
+            XCTAssertEqual(events.connected?.canInitiateCapture, standardCapture)
+            let problem = events.problems.first ?? ""
+            if standardCapture {
+                XCTAssertTrue(problem.contains("only basic mode is available"))
+            } else {
+                XCTAssertTrue(problem.contains("Take Photo is off"))
+                XCTAssertTrue(problem.contains("Camera Info"))
+            }
+            await engine.stop()
+            await task.value
+        }
+    }
 }

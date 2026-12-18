@@ -102,6 +102,9 @@ public struct CameraSummary: Sendable, Equatable {
     /// From DeviceInfo, only for telling bodies of one model apart. It never
     /// shows when printed or logged.
     public var serialNumber: USBSerialNumber?
+    /// Whether DeviceInfo lists the standard capture command (0x100E), which
+    /// basic mode uses to take a photo. The K-3 II, for one, doesn't.
+    public var canInitiateCapture: Bool = true
 }
 
 /// The serial number a camera gives over USB. Its text never shows when the
@@ -333,8 +336,14 @@ public actor TetherEngine {
         let name = model.map { "PENTAX \($0.name)" } ?? deviceInfo?.model ?? "Camera"
         guard let model else {
             log("No vendor-mode entry for model \"\(deviceInfo?.model ?? "?")\" pid=\(usbProductID.map { String(format: "0x%04X", $0) } ?? "?")")
-            emit(.connected(summary(name: name)))
-            emit(.problem("PentaxUtility doesn't know this camera model, so only basic mode is available."))
+            let connected = summary(name: name)
+            emit(.connected(connected))
+            if connected.canInitiateCapture {
+                emit(.problem("PentaxUtility doesn't know this camera model, so only basic mode is available."))
+            } else {
+                log("No standard capture command (0x100E) either, so basic mode can't take photos with this camera")
+                emit(.problem("PentaxUtility can't control this camera over USB, and it has no capture command, so Take Photo is off. Camera Info can still read its battery, memory cards and clock, and its photos can be dropped on the file tools."))
+            }
             return
         }
         log("Identified \(model.name): model number \(model.modelNumber), extension \(model.extensionVersion), focus \(model.focusFamily.rawValue)")
@@ -371,7 +380,8 @@ public actor TetherEngine {
         let serial = deviceInfo?.serialNumber.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return CameraSummary(displayName: name, deviceModel: deviceInfo?.model ?? "", firmware: deviceInfo?.deviceVersion ?? "",
                              model: model, vendorMode: vendorMode, vendorFlags: vendorFlags,
-                             serialNumber: serial.isEmpty ? nil : USBSerialNumber(serial))
+                             serialNumber: serial.isEmpty ? nil : USBSerialNumber(serial),
+                             canInitiateCapture: deviceInfo?.operations.contains(PTPCode.initiateCapture) ?? true)
     }
 
     private func disconnect() async {

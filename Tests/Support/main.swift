@@ -28,6 +28,7 @@ await runTest("EngineTests.testControlsAndSetting") { try await EngineTests().te
 await runTest("EngineTests.testPropertiesAreReadAndMissingOnesAreSkipped") { try await EngineTests().testPropertiesAreReadAndMissingOnesAreSkipped() }
 await runTest("EngineTests.testWhiteBalanceIsWrittenOnlyWhenTheCameraListsIt") { try await EngineTests().testWhiteBalanceIsWrittenOnlyWhenTheCameraListsIt() }
 await runTest("EngineTests.testUnknownModelFallsBackToBasicMode") { try await EngineTests().testUnknownModelFallsBackToBasicMode() }
+await runTest("EngineTests.testBasicModeKnowsWhenTheCameraCantTakePhotos") { try await EngineTests().testBasicModeKnowsWhenTheCameraCantTakePhotos() }
 await runTest("CameraInfoDatasetTests.testStorageInfo") { try CameraInfoDatasetTests().testStorageInfo() }
 await runTest("CameraInfoDatasetTests.testPlaceholderStorage") { try CameraInfoDatasetTests().testPlaceholderStorage() }
 await runTest("CameraInfoDatasetTests.testPhotosLeft") { try CameraInfoDatasetTests().testPhotosLeft() }

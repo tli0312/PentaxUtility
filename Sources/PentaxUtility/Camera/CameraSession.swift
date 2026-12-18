@@ -146,7 +146,9 @@ final class CameraSession: ObservableObject {
     }
 
     var hasCamera: Bool { device != nil }
-    var canShoot: Bool { mode == .tethered || mode == .basic }
+    /// Basic mode shoots with the standard capture command, so a camera that
+    /// doesn't list it (like the K-3 II) can't shoot at all.
+    var canShoot: Bool { mode == .tethered || (mode == .basic && camera?.canInitiateCapture != false) }
     var isTethered: Bool { mode == .tethered }
 
     // MARK: Logging
@@ -321,9 +323,11 @@ final class CameraSession: ObservableObject {
                 Task { await engine.enqueue(.setClock) }
             }
             mode = summary.vendorMode ? .tethered : .basic
-            statusText = summary.vendorMode ? "Ready" : "Basic mode"
+            statusText = summary.vendorMode ? "Ready" : (summary.canInitiateCapture ? "Basic mode" : "Basic mode: no shooting")
             if !summary.vendorMode {
-                record("Basic mode: the camera's own capture command and automatic download of new files")
+                record(summary.canInitiateCapture
+                    ? "Basic mode: the camera's own capture command and automatic download of new files"
+                    : "Basic mode: reading only, since the camera has no capture command")
                 retryVendorModeIfCameraWasBusy()
             }
         case .conditions(let c):
@@ -446,6 +450,10 @@ final class CameraSession: ObservableObject {
             let af = settings.autofocusOnCapture
             Task { await engine?.enqueue(.capture(autofocus: af)) }
         case .basic:
+            guard canShoot else {
+                record("Basic mode: Take Photo isn't available, since the camera has no capture command")
+                return
+            }
             record("Basic mode: asking the camera to take a picture")
             browser?.takePictureBasic()
         default:

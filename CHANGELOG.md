@@ -24,6 +24,8 @@ Before 1.0 three more checks were done on a K-1. Unplugging the camera while idl
 ## Next version
 
 - `scripts/make-dmg.sh` builds the Apple silicon DMG (no argument, as before), the universal DMG (`universal`) or both (`both`), named `PentaxUtility-<version>-AppleSilicon.dmg` and `PentaxUtility-<version>-Universal.dmg` to match the release files. The universal build uses full Xcode from `/Applications` when only the Command Line Tools are selected, and builds in its own `.build-universal` folder so the two don't get in each other's way. Each DMG is opened after it's made to check the app's architectures. The way it works follows PentaxAI's script. Both DMGs were built and checked on an Apple silicon Mac with `make-dmg.sh both`.
+- In basic mode, Take Photo and Shoot are off when the camera has no standard capture command, and the app says so, instead of the button doing nothing. A K-3 II on 1.0.1 showed this: it connected in basic mode and Camera Info read its battery, memory card, clock and firmware, but Take Photo did nothing. Tools that need Pentax control mode now say that the app can't control a camera that isn't in its list over USB, rather than suggesting Reconnect.
+- The README says a K-3 II connects in basic mode with Camera Info's readings, tried on an Intel Mac.
 - The README says which DMG to pick: Apple silicon Macs can use either, and Intel Macs need the Universal DMG, which has been reported working on one Intel Mac.
 
 ## 1.0.1

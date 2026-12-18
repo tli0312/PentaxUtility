@@ -195,8 +195,8 @@ struct LiveViewTool: View {
             }
             .buttonStyle(.borderedProminent)
             .keyboardShortcut(.space, modifiers: [])
-            .disabled(isWaitingForCamera)
-            .help("Take a photo and save it to the save folder (Space)")
+            .disabled(isWaitingForCamera || !session.canShoot)
+            .help(session.canShoot ? "Take a photo and save it to the save folder (Space)" : "This camera can't take photos from the Mac")
         }
     }
 

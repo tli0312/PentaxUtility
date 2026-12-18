@@ -101,6 +101,9 @@ struct NeedsControlMode: View {
         case .searching:
             return "Connect a K-1, K-1 Mark II, KP or K-3 Mark III by USB, with USB set to PTP (MTP) in the camera's menu."
         case .basic:
+            if session.camera?.model == nil {
+                return "PentaxUtility can't control this camera over USB, so this tool isn't available with it. Camera Info can still read its battery, memory cards and clock, and the tools that take photo files work with its photos."
+            }
             return "The camera is connected in basic mode, which can shoot and download but not do this. Check that the camera shows its normal shooting screen, then choose Reconnect."
         default:
             return "Choose Reconnect, or unplug the camera and plug it in again."

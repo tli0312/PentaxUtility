@@ -71,6 +71,7 @@ struct FilmScanTool: View {
             }
             Button("Shoot") { shoot() }
                 .buttonStyle(.borderedProminent)
+                .disabled(!session.canShoot)
                 .keyboardShortcut(.return, modifiers: .command)
                 .help("Takes the frame into the session folder. With Convert each new shot on, its positive follows.")
         }

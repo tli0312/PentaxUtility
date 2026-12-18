@@ -32,7 +32,7 @@ Every tool has been tried with a K-1 or a KP, and the K-3 Mark III has run Live 
 ### What you need
 
 - A Mac with macOS 14 Sonoma or later. Apple silicon Macs can use either DMG. Intel Macs need the Universal DMG, which has been reported working on one Intel Mac; the app was made and tested on Apple silicon.
-- For camera control, a Pentax camera and a USB data cable. Charge-only cables look the same but carry no data, so the camera won't show up with one. It has been tried on the K-1, KP and K-3 Mark III. The K-1 Mark II and K-3 Mark III Monochrome share their commands and should work. The K-3, K-70, KF and 645Z are listed but untested, so some tools may not work on them. The K-3 II, K-30, K-50, K-S1 and K-S2 can't connect over USB. If you try one that isn't confirmed, please send the log file so it can be added.
+- For camera control, a Pentax camera and a USB data cable. Charge-only cables look the same but carry no data, so the camera won't show up with one. It has been tried on the K-1, KP and K-3 Mark III. The K-1 Mark II and K-3 Mark III Monochrome share their commands and should work. The K-3, K-70, KF and 645Z are listed but untested, so some tools may not work on them. The K-3 II, K-30, K-50, K-S1 and K-S2 can't be controlled over USB. A K-3 II has been tried on an Intel Mac: it connects in basic mode, where Camera Info reads its battery, memory cards, clock and firmware, but the camera has no capture command, so Take Photo is off. If you try one that isn't confirmed, please send the log file so it can be added.
 - Several tools also work on photos you drop on them, with no camera connected, so cameras that can't connect over USB can still use them. See [Older and unsupported cameras](#older-and-unsupported-cameras).
 
 ### Install
@@ -54,7 +54,7 @@ If the cable comes out, the app notices and connects again by itself when you pl
 
 ### Older and unsupported cameras
 
-Bodies the app can't connect to over USB, such as the K-3 II, K-30, K-50, K-S1, K-S2 and older ones like the K10D, can still use the tools that work on photos you drop on them or choose:
+Bodies the app can't control over USB, such as the K-3 II, K-30, K-50, K-S1, K-S2 and older ones like the K10D, can still use the tools that work on photos you drop on them or choose:
 
 - **Camera Info:** the shutter count and camera temperature from a photo.
 - **Hot Pixel Check:** a dark frame you took with the lens cap on.
