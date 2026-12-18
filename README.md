@@ -25,7 +25,7 @@ No Java, no Rosetta and no driver to install: it talks to the camera through mac
 | | [AF Fine-Tune Helper](#af-fine-tune-helper) | Finds the AF Fine Adjustment value that gives the sharpest focus with a lens. |
 | | [Lens Test](#lens-test) | Measures sharpness from centre to corners at every aperture, and how much the corners darken, from a chart you print. |
 
-Every tool has been tried with a K-1 or a KP, and the K-3 Mark III has run Live View, tethered shooting, Focus Stacking, Pixel Shift, Camera Info, Hot Pixel Check, AF Fine-Tune Helper and the full Film Scanning test. Photos from a K10D have been tried in Camera Info, Hot Pixel Check, Sensor Dust Check and Camera Health Log. The current version is 1.0.1 beta; [CHANGELOG.md](CHANGELOG.md) lists what changed in each version.
+Every tool has been tried with a K-1 or a KP, and the K-3 Mark III has run Live View, tethered shooting, Focus Stacking, Pixel Shift, Camera Info, Hot Pixel Check, AF Fine-Tune Helper and the full Film Scanning test. Photos from a K10D have been tried in Camera Info, Hot Pixel Check, Sensor Dust Check and Camera Health Log. A K-3 II has connected in basic mode on an Intel Mac. The current version is 1.0.2 beta; [CHANGELOG.md](CHANGELOG.md) lists what changed in each version.
 
 ## Get started
 

@@ -21,7 +21,9 @@ What changed in each version of PentaxUtility. The [README](README.md) describes
 
 Before 1.0 three more checks were done on a K-1. Unplugging the camera while idle, during Live View and during a download: the app connected again by itself each time and left no partial file. Sensor Dust Check's grade limits from 0.9.8 were tried and kept. A Pixel Shift merge peaked at about 1.6 GB of memory and fell to about 340 MB after leaving Pixel Shift.
 
-## Next version
+## 1.0.2
+
+- Two DMGs from now on: Apple silicon and Universal, which also runs on Intel Macs.
 
 - `scripts/make-dmg.sh` builds the Apple silicon DMG (no argument, as before), the universal DMG (`universal`) or both (`both`), named `PentaxUtility-<version>-AppleSilicon.dmg` and `PentaxUtility-<version>-Universal.dmg` to match the release files. The universal build uses full Xcode from `/Applications` when only the Command Line Tools are selected, and builds in its own `.build-universal` folder so the two don't get in each other's way. Each DMG is opened after it's made to check the app's architectures. The way it works follows PentaxAI's script. Both DMGs were built and checked on an Apple silicon Mac with `make-dmg.sh both`.
 - In basic mode, Take Photo and Shoot are off when the camera has no standard capture command, and the app says so, instead of the button doing nothing. A K-3 II on 1.0.1 showed this: it connected in basic mode and Camera Info read its battery, memory card, clock and firmware, but Take Photo did nothing. Tools that need Pentax control mode now say that the app can't control a camera that isn't in its list over USB, rather than suggesting Reconnect.

@@ -1,8 +1,17 @@
-# Trying 1.0.1 with a camera
+# Trying 1.0.2 with a camera
 
 A short checklist for a K-1, KP or K-3 Mark III. Live View and Camera Info were checked in 0.1, Hot Pixel Check and AF Fine-Tune Helper in 0.2, and Film Scanning in 0.3. Focus Stacking and Lens Test came in 0.4, Pixel Shift in 0.5, Star Focus Meter in 0.6, Sensor Dust Check in 0.8 and Camera Health Log in 0.9. The camera clock from 0.7 and Focus Stacking (0.8.4) were checked on a KP, and Lens Test (0.9.2), Sensor Dust Check and Camera Health Log on a K-1. On 0.9.12, Star Focus Meter worked on a K-1 indoors and under the night sky, and Lens Test, Focus Stacking and AF Fine-Tune Helper worked on a K-1 in RAW+JPEG, so every tool has now been tried with a camera. The checks for unplugging, Sensor Dust Check's grade limits and Pixel Shift memory were done on a K-1 too, and the full Film Scanning test on a K-3 Mark III. On 16 December a K-3 Mark III also ran Live View, tethered shooting, Focus Stacking, Camera Info with the clock set, Hot Pixel Check and AF Fine-Tune Helper on 0.9.12, and Pixel Shift over USB on 1.0 after its fix. Star Focus Meter and Lens Test haven't been tried on a K-3 Mark III. On 17 December photos from a K10D, which can't connect over USB, were dropped on Camera Info, Hot Pixel Check, Sensor Dust Check and Camera Health Log on 1.0, and all four worked. Nothing here changes a camera setting except the ones you change yourself, and the clock when you set it. The log is in `~/Library/Logs/PentaxUtility/` (Camera > Show Log Files).
 
 Before you start: `swift run RunTests` should end with "All 171 tests passed".
+
+## A camera with no capture command (new in 1.0.2)
+
+Found on 1.0.1 with a K-3 II on an Intel Mac: it connected in basic mode, Camera Info read its battery, card, clock and firmware, but Take Photo did nothing, because the camera has no standard capture command over USB.
+
+1. Connect a K-3 II (or another body outside the camera list). The header should say "Basic mode: no shooting", and the message should say Take Photo is off and what still works.
+2. Take Photo in Tether and Live View, and Shoot in Film Scanning, should be greyed out. Camera Info should read the battery, cards and clock as before.
+3. A tool that needs control mode, such as Focus Stacking, should say the camera can't be controlled over USB rather than suggesting Reconnect.
+4. With a K-1, KP or K-3 Mark III, Take Photo and Shoot should work as before.
 
 ## A body that doesn't connect over USB (new in 1.0.1)
 
