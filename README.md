@@ -1,10 +1,10 @@
 # PentaxUtility
 
-**Twelve tools for your Pentax camera, in one native Mac app.** Shoot tethered, focus on stars, find your lens's sharpest aperture, check the sensor for dust and hot pixels, scan film with the camera and merge Pixel Shift photos, all over a USB cable on an Apple silicon Mac.
+**Twelve tools for your Pentax camera, in one native Mac app.** Shoot tethered, focus on stars, find your lens's sharpest aperture, check the sensor for dust and hot pixels, scan film with the camera and merge Pixel Shift photos, all over a USB cable on a Mac.
 
 No Java, no Rosetta and no driver to install: it talks to the camera through macOS's own Image Capture framework.
 
-**[Download the latest version](https://github.com/tli0312/PentaxUtility/releases)** · macOS 14 Sonoma or later · Apple silicon · free and open source (GPLv3)
+**[Download the latest version](https://github.com/tli0312/PentaxUtility/releases)** · macOS 14 Sonoma or later · Apple silicon and Intel · free and open source (GPLv3)
 
 ![Star Focus Meter on a K-1 with test shots, the star size graphed against the focus position, and Find Best Focus](docs/screenshots/star-focus-meter.png)
 
@@ -31,13 +31,13 @@ Every tool has been tried with a K-1 or a KP, and the K-3 Mark III has run Live 
 
 ### What you need
 
-- A Mac with Apple silicon and macOS 14 Sonoma or later.
+- A Mac with macOS 14 Sonoma or later. Apple silicon Macs can use either DMG. Intel Macs need the Universal DMG, which has been reported working on one Intel Mac; the app was made and tested on Apple silicon.
 - For camera control, a Pentax camera and a USB data cable. Charge-only cables look the same but carry no data, so the camera won't show up with one. It has been tried on the K-1, KP and K-3 Mark III. The K-1 Mark II and K-3 Mark III Monochrome share their commands and should work. The K-3, K-70, KF and 645Z are listed but untested, so some tools may not work on them. The K-3 II, K-30, K-50, K-S1 and K-S2 can't connect over USB. If you try one that isn't confirmed, please send the log file so it can be added.
 - Several tools also work on photos you drop on them, with no camera connected, so cameras that can't connect over USB can still use them. See [Older and unsupported cameras](#older-and-unsupported-cameras).
 
 ### Install
 
-1. Download the DMG from the [Releases page](https://github.com/tli0312/PentaxUtility/releases).
+1. Download a DMG from the [Releases page](https://github.com/tli0312/PentaxUtility/releases): `PentaxUtility-<version>-AppleSilicon.dmg` for an Apple silicon Mac (smaller), or `PentaxUtility-<version>-Universal.dmg` for an Intel Mac or if you're not sure. The app in the Apple silicon DMG won't run on an Intel Mac.
 2. Open it and drag PentaxUtility to Applications.
 3. The app isn't notarized by Apple, so the first time you open it macOS says it can't check it. Open System Settings > Privacy & Security, press **Open Anyway** for PentaxUtility, and open it again.
 

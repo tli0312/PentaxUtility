@@ -23,7 +23,8 @@ Before 1.0 three more checks were done on a K-1. Unplugging the camera while idl
 
 ## Next version
 
-- `scripts/make-dmg.sh` builds the Apple silicon DMG (no argument, as before), the universal DMG (`universal`) or both (`both`), named `PentaxUtility-<version>-AppleSilicon.dmg` and `PentaxUtility-<version>-Universal.dmg` to match the release files. The universal build uses full Xcode from `/Applications` when only the Command Line Tools are selected, and builds in its own `.build-universal` folder so the two don't get in each other's way. Each DMG is opened after it's made to check the app's architectures. The way it works follows PentaxAI's script.
+- `scripts/make-dmg.sh` builds the Apple silicon DMG (no argument, as before), the universal DMG (`universal`) or both (`both`), named `PentaxUtility-<version>-AppleSilicon.dmg` and `PentaxUtility-<version>-Universal.dmg` to match the release files. The universal build uses full Xcode from `/Applications` when only the Command Line Tools are selected, and builds in its own `.build-universal` folder so the two don't get in each other's way. Each DMG is opened after it's made to check the app's architectures. The way it works follows PentaxAI's script. Both DMGs were built and checked on an Apple silicon Mac with `make-dmg.sh both`.
+- The README says which DMG to pick: Apple silicon Macs can use either, and Intel Macs need the Universal DMG, which has been reported working on one Intel Mac.
 
 ## 1.0.1
 
