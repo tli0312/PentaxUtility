@@ -266,10 +266,12 @@ PentaxTether and Tether Viewer still work and can stay installed. Run only one c
 You need the Xcode Command Line Tools (or full Xcode). If `swift --version` doesn't print a version, install them with `xcode-select --install`.
 
 ```sh
-bash scripts/make-dmg.sh
+bash scripts/make-dmg.sh              # Apple silicon
+bash scripts/make-dmg.sh universal    # Apple silicon and Intel
+bash scripts/make-dmg.sh both         # both, one after the other
 ```
 
-This builds `build/PentaxUtility.app` (arm64, ad-hoc signed) and `build/PentaxUtility-<version>.dmg`. The first build compiles LibRaw as well, so it takes a few minutes longer than later ones. An ad-hoc signed app runs on the Mac that built it. To give it to other Macs without a security warning, build with a Developer ID and notarize it (needs a paid Apple Developer membership):
+These make `build/PentaxUtility-<version>-AppleSilicon.dmg` and `build/PentaxUtility-<version>-Universal.dmg`, with the app in `build/PentaxUtility.app` (ad-hoc signed). The universal build needs full Xcode from the Mac App Store; if only the Command Line Tools are selected, the script uses `/Applications/Xcode.app` for that build without changing `xcode-select`. It builds in its own folder, `.build-universal`, so both can be built in one run. After each DMG is made, the script opens it and checks that the app inside has the right architectures. The universal app has run on an Intel Mac. The first build compiles LibRaw as well, so it takes a few minutes longer than later ones. An ad-hoc signed app runs on the Mac that built it. To give it to other Macs without a security warning, build with a Developer ID and notarize it (needs a paid Apple Developer membership):
 
 ```sh
 SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" NOTARY_PROFILE=yourprofile scripts/make-dmg.sh

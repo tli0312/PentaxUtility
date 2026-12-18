@@ -21,6 +21,10 @@ What changed in each version of PentaxUtility. The [README](README.md) describes
 
 Before 1.0 three more checks were done on a K-1. Unplugging the camera while idle, during Live View and during a download: the app connected again by itself each time and left no partial file. Sensor Dust Check's grade limits from 0.9.8 were tried and kept. A Pixel Shift merge peaked at about 1.6 GB of memory and fell to about 340 MB after leaving Pixel Shift.
 
+## Next version
+
+- `scripts/make-dmg.sh` builds the Apple silicon DMG (no argument, as before), the universal DMG (`universal`) or both (`both`), named `PentaxUtility-<version>-AppleSilicon.dmg` and `PentaxUtility-<version>-Universal.dmg` to match the release files. The universal build uses full Xcode from `/Applications` when only the Command Line Tools are selected, and builds in its own `.build-universal` folder so the two don't get in each other's way. Each DMG is opened after it's made to check the app's architectures. The way it works follows PentaxAI's script.
+
 ## 1.0.1
 
 - Camera Health Log counts shots since by the shutter count itself, not by when each reading was added. A photo taken before a check but added after it no longer makes the count look smaller: the newest count is the highest, and shots since start from the lowest. The note reads like "3 shots since the count of 12,497", and one shot is "1 shot".

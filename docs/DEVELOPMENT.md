@@ -7,10 +7,12 @@ How the code is laid out, how to build it and how to run the tests. The [README]
 You need the Xcode Command Line Tools (or full Xcode).
 
 ```sh
-bash scripts/make-dmg.sh
+bash scripts/make-dmg.sh              # Apple silicon
+bash scripts/make-dmg.sh universal    # Apple silicon and Intel (needs full Xcode)
+bash scripts/make-dmg.sh both
 ```
 
-This builds `build/PentaxUtility.app` (arm64, ad-hoc signed) and `build/PentaxUtility-<version>.dmg`, named after the version in `Resources/Info.plist`. To build only the app, run `bash scripts/build-app.sh`. The first build compiles LibRaw (in `ThirdParty/LibRaw`) as well, so it takes a few minutes longer than later ones. The build writes source file names without their folders and strips the debugger's list of object files, so the app holds no folder path from the Mac that built it (no `/Users/<name>/`); it says so at the end, or warns if any are left.
+This builds `build/PentaxUtility.app` (ad-hoc signed) and `build/PentaxUtility-<version>-AppleSilicon.dmg` or `-Universal.dmg`, named after the version in `Resources/Info.plist`. The universal build goes in `.build-universal`, apart from the Apple silicon build in `.build`, since switching architectures in one build folder can break the next build. `DRY_RUN=1` prints which DMGs would be made. To build only the app, run `bash scripts/build-app.sh`, or `ARCHS="arm64 x86_64" bash scripts/build-app.sh` for a universal app. The first build compiles LibRaw (in `ThirdParty/LibRaw`) as well, so it takes a few minutes longer than later ones. The build writes source file names without their folders and strips the debugger's list of object files, so the app holds no folder path from the Mac that built it (no `/Users/<name>/`); it says so at the end, or warns if any are left.
 
 ## Tests
 

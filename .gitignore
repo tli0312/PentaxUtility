@@ -1,4 +1,5 @@
 .build/
+.build-universal/
 build/
 .swiftpm/
 *.xcodeproj
