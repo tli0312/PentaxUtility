@@ -293,6 +293,8 @@ Want a tool that isn't here, support for another body, or a different take on a 
 
 PentaxUtility is free software under the GNU GPL version 3 (see [LICENSE](LICENSE)).
 
+**Written by [Claude](https://claude.ai), Anthropic's AI assistant.** Claude wrote the Mac app's code, tests, build scripts and documents, starting from PentaxTether. The maintainer set the goals, chose the plan and tested each build on a K-1, a KP and a K-3 Mark III, sending back logs until it worked.
+
 The camera command formats come from published documentation and testing in the ian-morgan99 fork of libgphoto2 (LGPL-2.1), which describes Ricoh IMAGE Transmitter 2's USB protocol, and from PentaxWifi's USB feature list. No code from either project, and nothing from Ricoh's closed camera SDK, is included.
 
 Pixel Shift files are read with [LibRaw](https://www.libraw.org) 0.22.3, copyright LibRaw LLC, included unchanged in `ThirdParty/LibRaw` and used under the GNU LGPL version 2.1 (see `ThirdParty/LibRaw/LICENSE.LGPL` and `ThirdParty/LibRaw/COPYRIGHT`). The Pixel Shift merge itself is PentaxUtility's own code.
