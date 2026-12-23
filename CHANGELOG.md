@@ -21,6 +21,10 @@ What changed in each version of PentaxUtility. The [README](README.md) describes
 
 Before 1.0 three more checks were done on a K-1. Unplugging the camera while idle, during Live View and during a download: the app connected again by itself each time and left no partial file. Sensor Dust Check's grade limits from 0.9.8 were tried and kept. A Pixel Shift merge peaked at about 1.6 GB of memory and fell to about 340 MB after leaving Pixel Shift.
 
+## Next version
+
+- The README points Windows and Linux users to their versions, adds a section inviting forks, and links a new [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), the same overview as the Linux repository's, on how the three apps are built and how the repositories share code.
+
 ## 1.0.2
 
 - Two DMGs from now on: Apple silicon and Universal, which also runs on Intel Macs.
